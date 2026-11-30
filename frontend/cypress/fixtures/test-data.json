@@ -1,0 +1,14 @@
+{
+  "admin": {
+    "username": "superadmin",
+    "password": "Admin@1234!"
+  },
+  "samplePortfolio": {
+    "title": "Test Property Renovation",
+    "description": "A sample renovation project for testing",
+    "category": "Residential",
+    "location": "Lagos, Nigeria",
+    "projectValue": "$150,000",
+    "visible": true
+  }
+}

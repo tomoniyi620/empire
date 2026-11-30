@@ -1,0 +1,69 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply font-body text-empire-charcoal bg-white antialiased;
+  }
+
+  h1, h2, h3, h4, h5 {
+    @apply font-heading;
+  }
+}
+
+@layer components {
+  .btn-gold {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3
+           bg-empire-gold text-empire-navy font-semibold rounded-sm
+           hover:bg-empire-gold-light active:bg-empire-gold-dark
+           transition-all duration-200 shadow-md hover:shadow-lg
+           focus:outline-none focus:ring-2 focus:ring-empire-gold focus:ring-offset-2;
+  }
+
+  .btn-outline-gold {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3
+           border-2 border-empire-gold text-empire-gold font-semibold rounded-sm
+           hover:bg-empire-gold hover:text-empire-navy
+           transition-all duration-200
+           focus:outline-none focus:ring-2 focus:ring-empire-gold focus:ring-offset-2;
+  }
+
+  .btn-navy {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3
+           bg-empire-navy text-white font-semibold rounded-sm
+           hover:bg-empire-navy-light active:bg-empire-navy-dark
+           transition-all duration-200 shadow-md hover:shadow-lg;
+  }
+
+  .section-title {
+    @apply text-3xl md:text-4xl lg:text-5xl font-heading font-bold text-empire-navy;
+  }
+
+  .section-subtitle {
+    @apply text-lg text-gray-600 max-w-2xl mx-auto;
+  }
+
+  .gold-divider {
+    @apply w-16 h-1 bg-empire-gold mx-auto my-4;
+  }
+
+  .card {
+    @apply bg-white rounded-sm shadow-md hover:shadow-xl transition-shadow duration-300;
+  }
+
+  .admin-card {
+    @apply bg-white rounded-lg shadow-sm border border-gray-100 p-6;
+  }
+}
+
+/* Leaflet map fix */
+.leaflet-container {
+  z-index: 1;
+}
