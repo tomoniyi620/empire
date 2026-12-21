@@ -1,0 +1,481 @@
+[
+ {
+  "no": 2,
+  "title": "Pre-installation: delivery and site checks",
+  "items": [
+   {
+    "id": "2.1",
+    "text": "Work Order, package list and site contact confirmed with the customer"
+   },
+   {
+    "id": "2.2",
+    "text": "Equipment delivered matches the package: panels, inverter(s), battery(ies), shut-off device, breakers, cables, accessories (check quantities)"
+   },
+   {
+    "id": "2.3",
+    "text": "Equipment undamaged: no cracks, dents, swollen batteries or loose parts"
+   },
+   {
+    "id": "2.4",
+    "text": "Make, model and serial number of every panel, inverter, battery and the shut-off device noted from the nameplates"
+   },
+   {
+    "id": "2.5",
+    "text": "Equipment matches the approved make and model (no unapproved substitutes)"
+   },
+   {
+    "id": "2.6",
+    "text": "Roof or mounting surface sound and strong enough; no leaks, rust or loose sheets"
+   },
+   {
+    "id": "2.7",
+    "text": "Array position has no shading from trees, buildings or tanks for most of the day"
+   },
+   {
+    "id": "2.8",
+    "text": "Roof access and cable route are safe and planned"
+   },
+   {
+    "id": "2.9",
+    "text": "Battery and inverter location chosen: dry, ventilated, away from direct sun, heat, flammables, bedrooms and escape routes, on a firm base"
+   },
+   {
+    "id": "2.10",
+    "text": "Existing wiring and distribution board checked and safe to connect to"
+   },
+   {
+    "id": "2.11",
+    "text": "Existing earthing checked (record condition)"
+   },
+   {
+    "id": "2.12",
+    "text": "Customer's load list taken and matches the package, using the load guide"
+   },
+   {
+    "id": "2.13",
+    "text": "Customer told what will happen, how long it will take, and where work will be done"
+   },
+   {
+    "id": "2.14",
+    "text": "PPE, safe ladder or access gear, insulated tools, fire extinguisher and first aid kit on site"
+   }
+  ],
+  "measured": false
+ },
+ {
+  "no": 3,
+  "title": "Solar array (mark N/A for Basic Series)",
+  "items": [
+   {
+    "id": "3.1",
+    "text": "Mounting rails and hooks suitable for the roof type and fixed securely to the structure"
+   },
+   {
+    "id": "3.2",
+    "text": "Rails straight, level and correctly spaced; clamps and bolts tightened to the maker's torque"
+   },
+   {
+    "id": "3.3",
+    "text": "Roof penetrations sealed against water"
+   },
+   {
+    "id": "3.4",
+    "text": "Panels face the planned direction and tilt, with no shading"
+   },
+   {
+    "id": "3.5",
+    "text": "Panels undamaged after fitting; no cracks or scratches; clean surface"
+   },
+   {
+    "id": "3.6",
+    "text": "Number of panels and strings matches the design"
+   },
+   {
+    "id": "3.7",
+    "text": "PV cables correct size and type, UV-resistant, supported and protected from sharp edges and heat"
+   },
+   {
+    "id": "3.8",
+    "text": "MC4 connectors matched pairs, fully clicked in, none under strain"
+   },
+   {
+    "id": "3.9",
+    "text": "String open-circuit voltage and polarity checked before connecting to the inverter (record in Section 8)"
+   },
+   {
+    "id": "3.10",
+    "text": "Panel frames and rails bonded and earthed"
+   },
+   {
+    "id": "3.11",
+    "text": "Lightning arrester and earth rod fitted and connected"
+   },
+   {
+    "id": "3.12",
+    "text": "DC isolator, DC breakers and DC surge protector fitted and labelled"
+   },
+   {
+    "id": "3.13",
+    "text": "Cable entry into the building sealed and neat"
+   },
+   {
+    "id": "3.14",
+    "text": "Whole array photographed from the ground and the roof"
+   }
+  ],
+  "measured": false
+ },
+ {
+  "no": 4,
+  "title": "Batteries and DC wiring",
+  "items": [
+   {
+    "id": "4.1",
+    "text": "Batteries on the rack or stand, secure, upright, with clear space around them"
+   },
+   {
+    "id": "4.2",
+    "text": "Ventilation adequate; no flammable items nearby; fire extinguisher within reach"
+   },
+   {
+    "id": "4.3",
+    "text": "Battery cables of the right size, as short as practical, with crimped lugs"
+   },
+   {
+    "id": "4.4",
+    "text": "Terminal connections tightened to the maker's torque and checked again"
+   },
+   {
+    "id": "4.5",
+    "text": "Polarity correct before first connection"
+   },
+   {
+    "id": "4.6",
+    "text": "DC breaker or fuse between batteries and inverter, correct rating, labelled"
+   },
+   {
+    "id": "4.7",
+    "text": "Several batteries: same type, same charge level and connected in the correct way (parallel or series)"
+   },
+   {
+    "id": "4.8",
+    "text": "Battery communication cable (BMS) connected where the battery requires it"
+   },
+   {
+    "id": "4.9",
+    "text": "Charge and discharge settings set to the battery maker's values (record in Section 8)"
+   },
+   {
+    "id": "4.10",
+    "text": "Battery state of charge and voltage recorded before connecting"
+   },
+   {
+    "id": "4.11",
+    "text": "No damage, swelling, leaks or hot spots on any battery"
+   }
+  ],
+  "measured": false
+ },
+ {
+  "no": 5,
+  "title": "Inverter and AC wiring",
+  "items": [
+   {
+    "id": "5.1",
+    "text": "Inverter on a solid wall or stand, level, with clearances from the maker, away from rain and heat"
+   },
+   {
+    "id": "5.2",
+    "text": "Inverter rating matches the package (3, 6 or 10 kVA; one or two units)"
+   },
+   {
+    "id": "5.3",
+    "text": "Two inverters (Heavy packages): parallel kit and settings done to the maker's instructions"
+   },
+   {
+    "id": "5.4",
+    "text": "AC input and output breakers fitted, correct rating, labelled"
+   },
+   {
+    "id": "5.5",
+    "text": "AC surge protector fitted"
+   },
+   {
+    "id": "5.6",
+    "text": "Changeover or ATS fitted and the generator or grid source clearly separated from the solar supply"
+   },
+   {
+    "id": "5.7",
+    "text": "Distribution board neat, every circuit labelled, no overloaded circuits"
+   },
+   {
+    "id": "5.8",
+    "text": "Neutral and earth connected as the maker and standards require; no earth-neutral mistakes"
+   },
+   {
+    "id": "5.9",
+    "text": "Inverter body earthed; earth resistance measured and recorded (Section 8)"
+   },
+   {
+    "id": "5.10",
+    "text": "Heavy loads (air conditioners, pump) on circuits sized for them"
+   },
+   {
+    "id": "5.11",
+    "text": "Control switch fitted where the design includes one"
+   },
+   {
+    "id": "5.12",
+    "text": "No loose strands, bare conductors or open knock-outs"
+   }
+  ],
+  "measured": false
+ },
+ {
+  "no": 6,
+  "title": "Shut-off device and monitoring",
+  "items": [
+   {
+    "id": "6.1",
+    "text": "Shut-off device is the Empire-supplied unit; make, model and serial number recorded"
+   },
+   {
+    "id": "6.2",
+    "text": "Fitted and wired as per Empire's instructions, in the correct place in the circuit"
+   },
+   {
+    "id": "6.3",
+    "text": "Test with Empire's office: remote switch-off works"
+   },
+   {
+    "id": "6.4",
+    "text": "Test with Empire's office: remote restore works and the system returns to normal"
+   },
+   {
+    "id": "6.5",
+    "text": "Fitted so that it cannot be bypassed by accident; customer told not to open or move it"
+   },
+   {
+    "id": "6.6",
+    "text": "Remote monitoring and/ WiFi connected and showing data (where fitted)"
+   },
+   {
+    "id": "6.7",
+    "text": "Customer shown the notice about remote monitoring and the shut-off device and where the terms are in the Customer Agreement"
+   }
+  ],
+  "measured": false
+ },
+ {
+  "no": 7,
+  "title": "Workmanship, labelling and safety",
+  "items": [
+   {
+    "id": "7.1",
+    "text": "Cables neat, clipped or in conduit or trunking, not under strain, not crossing walkways"
+   },
+   {
+    "id": "7.2",
+    "text": "Cables protected where they pass through walls, floors or roofs"
+   },
+   {
+    "id": "7.3",
+    "text": "DC and AC cables separated and clearly marked"
+   },
+   {
+    "id": "7.4",
+    "text": "All breakers, isolators, batteries and inverters labelled; warning signs fitted (battery, DC, shut-off)"
+   },
+   {
+    "id": "7.5",
+    "text": "Simple wiring diagram left on or near the distribution board"
+   },
+   {
+    "id": "7.6",
+    "text": "No exposed live parts reachable by children or the public"
+   },
+   {
+    "id": "7.7",
+    "text": "Drill holes, dust and waste cleaned up; unused cable and packaging removed"
+   },
+   {
+    "id": "7.8",
+    "text": "Customer's property not damaged (report any damage)"
+   },
+   {
+    "id": "7.9",
+    "text": "Safe behaviour observed: PPE worn, no work at height without protection, no unsafe lifting"
+   },
+   {
+    "id": "7.10",
+    "text": "Any accident, injury or near miss recorded and reported to Empire the same day"
+   }
+  ],
+  "measured": false
+ },
+ {
+  "no": 8,
+  "title": "Testing and commissioning",
+  "items": [
+   {
+    "id": "8.1",
+    "text": "Continuity of earthing and bonding"
+   },
+   {
+    "id": "8.2",
+    "text": "Earth resistance at the earth rod"
+   },
+   {
+    "id": "8.3",
+    "text": "Insulation resistance of PV and AC circuits (where equipment permits)"
+   },
+   {
+    "id": "8.4",
+    "text": "Panel string 1: open-circuit voltage and polarity"
+   },
+   {
+    "id": "8.5",
+    "text": "Panel string 2: open-circuit voltage and polarity"
+   },
+   {
+    "id": "8.6",
+    "text": "Panel string 3 and further strings (list)"
+   },
+   {
+    "id": "8.7",
+    "text": "Battery voltage and state of charge before connection"
+   },
+   {
+    "id": "8.8",
+    "text": "Inverter start-up with batteries only: no alarms or error codes"
+   },
+   {
+    "id": "8.9",
+    "text": "AC output voltage and frequency"
+   },
+   {
+    "id": "8.10",
+    "text": "Inverter settings checked: output priority, charge current, charge and cut-off voltages, grid or generator limits"
+   },
+   {
+    "id": "8.11",
+    "text": "Solar charging test: PV power and charge current at the time of test"
+   },
+   {
+    "id": "8.12",
+    "text": "Load test: switch on typical loads (lights, fridge, freezer, TV, fans, one air conditioner) and watch voltage and current"
+   },
+   {
+    "id": "8.13",
+    "text": "Heavy-load test where the package allows (pump, washing machine, kettle, further air conditioners): inverter does not trip or overheat"
+   },
+   {
+    "id": "8.14",
+    "text": "Changeover test between solar and generator or grid"
+   },
+   {
+    "id": "8.15",
+    "text": "Breakers and protective devices operate when tested"
+   },
+   {
+    "id": "8.16",
+    "text": "Thermal check after [30] minutes under load: no hot cables, lugs, breakers or terminals"
+   },
+   {
+    "id": "8.17",
+    "text": "Shut-off device test completed (see 6.3 and 6.4)"
+   },
+   {
+    "id": "8.18",
+    "text": "Final check of all error codes, alarms and indicator lights"
+   }
+  ],
+  "measured": true
+ },
+ {
+  "no": 9,
+  "title": "Handover to the customer",
+  "items": [
+   {
+    "id": "9.1",
+    "text": "Customer walked through the whole system and shown where each part is"
+   },
+   {
+    "id": "9.2",
+    "text": "Customer shown how to switch the system on and off safely, and the emergency shut-down"
+   },
+   {
+    "id": "9.3",
+    "text": "Customer shown what the display, lights and alarms mean"
+   },
+   {
+    "id": "9.4",
+    "text": "Load guide explained: which appliances can run and for how long, using Daytime, Either and Staggered guidance"
+   },
+   {
+    "id": "9.5",
+    "text": "Rainy-season output explained: it can drop 25% to 40% on systems with panels"
+   },
+   {
+    "id": "9.6",
+    "text": "Customer told to use electric cookers and heating elements mainly in the day on solar, and not to add loads without asking"
+   },
+   {
+    "id": "9.7",
+    "text": "Customer told what not to do: do not open the equipment, move the shut-off device, change settings, or let others work on the system"
+   },
+   {
+    "id": "9.8",
+    "text": "Warranty explained: panels 10 years, inverters 1 year, batteries 5 years; what voids it"
+   },
+   {
+    "id": "9.9",
+    "text": "Customer told how to report a fault: call or chat 09066059936"
+   },
+   {
+    "id": "9.10",
+    "text": "Finance and access terms in the Customer Agreement briefly confirmed (instalments, access rights, remote shut-off)"
+   },
+   {
+    "id": "9.11",
+    "text": "Customer's questions answered; customer satisfied with the site left clean"
+   }
+  ],
+  "measured": false
+ },
+ {
+  "no": 10,
+  "title": "Records and documents",
+  "items": [
+   {
+    "id": "10.1",
+    "text": "Installed Equipment Record completed: make, model, quantity and serial number of every panel, inverter, battery and the shut-off device"
+   },
+   {
+    "id": "10.2",
+    "text": "Customer Agreement Schedule C (delivery, installed equipment and access acknowledgement) signed by the customer and Empire"
+   },
+   {
+    "id": "10.3",
+    "text": "Test readings from Section 8 filled in"
+   },
+   {
+    "id": "10.4",
+    "text": "Photos taken and named with the Work Order number: site before, roof and array, cable routes, earthing, batteries, inverter, distribution board, shut-off device, all nameplates, labels, finished site"
+   },
+   {
+    "id": "10.5",
+    "text": "Unused Equipment and materials counted and returned, with the reconciliation signed"
+   },
+   {
+    "id": "10.6",
+    "text": "Signed checklist, photos and Schedule C sent to Empire within [24 hours]"
+   },
+   {
+    "id": "10.7",
+    "text": "Customer file updated in Empire's records"
+   }
+  ],
+  "measured": false
+ }
+]

@@ -1,13 +1,28 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Save, Globe, Phone, Mail, MapPin, Clock, ImageIcon, X } from 'lucide-react'
+import { Save, Globe, Phone, Mail, MapPin, Clock, ImageIcon, X, Megaphone, Upload, Landmark } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { bulkUpsertContent } from '@/lib/api'
+import { bulkUpsertContent, uploadMedia } from '@/lib/api'
+import { CAMPAIGN_DEFAULTS, CASH_FLIER } from '@/components/public/Campaign'
 import type { SiteContent } from '@/lib/types'
 import MediaPicker from '@/components/admin/MediaPicker'
+import { IMAGE_SLOTS } from '@/lib/siteImages'
 
-const ABOUT_IMAGE_DEFAULT = '/images/about.webp'
+/** Client Stories on the homepage (site_content section 'testimonials'). A story with no name is not shown. */
+const STORY_KEYS = ['title', ...[1, 2, 3].flatMap((i) => [`item${i}_name`, `item${i}_role`, `item${i}_text`])]
+
+/** Current campaign: the button in the homepage hero that opens the flier (site_content section 'campaign'). */
+const CAMPAIGN_KEYS = ['enabled', 'button_label', 'title', 'text', 'flier_url', 'preview_url', 'preview2_url'] as const
+
+/** Customer financing switch and the flier / booklet versions without finance plans (site_content section 'features'). */
+const FEATURE_KEYS = ['financing', 'flier_url_no_finance', 'preview_url_no_finance', 'preview2_url_no_finance', 'booklet_url_no_finance'] as const
+const NO_FINANCE_FILES = [
+  ['flier_url_no_finance', 'Flier without finance plans (PDF or image)', 'application/pdf,image/*', CASH_FLIER.flier_url],
+  ['preview_url_no_finance', 'Picture of that flier, for the homepage pop-up', 'image/*', CASH_FLIER.preview_url],
+  ['preview2_url_no_finance', 'Picture of page 2 of that flier (if it has 2 pages)', 'image/*', CASH_FLIER.preview2_url],
+  ['booklet_url_no_finance', 'Booklet without finance plans (PDF), for the customer and marketer portals', 'application/pdf', CASH_FLIER.booklet_url],
+] as const
 
 // Inline SVG icons for social platforms (Lucide deprecated branded icons)
 function SocialIcon({ platform, color }: Readonly<{ platform: string; color: string }>) {
@@ -41,9 +56,9 @@ const SOCIAL_PLATFORMS = [
 ]
 
 const GENERAL_FIELDS = [
-  { key: 'site_title',  label: 'Site Title',          placeholder: 'Empire Investments Int\'l' },
-  { key: 'tagline',     label: 'Tagline',             placeholder: 'Building Wealth. Creating Legacies.' },
-  { key: 'copyright',   label: 'Copyright Text',      placeholder: '© 2024 Empire Investments Int\'l. All rights reserved.' },
+  { key: 'site_title',  label: 'Site Title',          placeholder: 'Empire International' },
+  { key: 'tagline',     label: 'Tagline',             placeholder: 'Own your power.' },
+  { key: 'copyright',   label: 'Copyright Text',      placeholder: '© 2024 Empire International. All rights reserved.' },
 ]
 
 const CONTACT_FIELDS = [
@@ -60,7 +75,36 @@ export default function SiteSettingsPage() {
   const qc = useQueryClient()
   const [values, setValues] = useState<SettingsMap>({})
   const [dirty, setDirty] = useState<Set<string>>(new Set())
-  const [showImagePicker, setShowImagePicker] = useState(false)
+  const [pickerFor, setPickerFor] = useState<(typeof IMAGE_SLOTS)[number] | null>(null)
+  const [uploading, setUploading] = useState<string | null>(null)
+
+  async function uploadTo(key: 'flier_url' | 'preview_url' | 'preview2_url', file: File | undefined) {
+    if (!file) return
+    setUploading(key)
+    try {
+      const media = await uploadMedia(file, key === 'flier_url' ? 'Campaign flier' : 'Campaign flier preview')
+      set('campaign', key, media.publicUrl)
+      toast.success('Uploaded. Press Save Campaign to put it live.')
+    } catch {
+      toast.error(key === 'flier_url' ? 'Upload failed (PDF or image, up to 10 MB)' : 'Upload failed (image up to 10 MB)')
+    } finally {
+      setUploading(null)
+    }
+  }
+
+  async function uploadFeature(key: (typeof FEATURE_KEYS)[number], file: File | undefined) {
+    if (!file) return
+    setUploading(key)
+    try {
+      const media = await uploadMedia(file, 'Without finance: ' + key.replace(/_/g, ' '))
+      set('features', key, media.publicUrl)
+      toast.success('Uploaded. Press Save to put it live.')
+    } catch {
+      toast.error('Upload failed (up to 10 MB)')
+    } finally {
+      setUploading(null)
+    }
+  }
 
   const { data: allContent = [] } = useQuery<SiteContent[]>({
     queryKey: ['admin-content'],
@@ -123,7 +167,10 @@ export default function SiteSettingsPage() {
       buildDto('seo', 'site_title'),
       buildDto('seo', 'description'),
       buildDto('seo', 'keywords'),
-      buildDto('about', 'image', 'IMAGE_URL'),
+      ...IMAGE_SLOTS.map(sl => buildDto(sl.section, sl.key, 'IMAGE_URL')),
+      ...STORY_KEYS.map(k => buildDto('testimonials', k)),
+      ...CAMPAIGN_KEYS.map(k => buildDto('campaign', k)),
+      ...FEATURE_KEYS.map(k => buildDto('features', k)),
     ]
     save(dtos)
   }
@@ -137,7 +184,7 @@ export default function SiteSettingsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-xl font-heading font-bold text-empire-navy">Site Settings</h2>
-          <p className="text-gray-500 text-sm mt-1">Manage global website settings and social media links</p>
+          <p className="text-gray-500 text-sm mt-1">Manage website images, global settings and social media links</p>
         </div>
         <button
           onClick={saveAll}
@@ -148,59 +195,246 @@ export default function SiteSettingsPage() {
         </button>
       </div>
 
-      {/* About Image */}
+      {/* Website Images */}
       <section className="admin-card space-y-4">
-        <h3 className="font-heading font-semibold text-empire-navy border-b pb-3">About Section Image</h3>
-        <div className="flex items-start gap-5">
-          <div className="relative flex-shrink-0">
-            <img
-              src={get('about', 'image') || ABOUT_IMAGE_DEFAULT}
-              alt="About section"
-              className="w-40 h-28 object-cover rounded border border-gray-200"
-              onError={(e) => { (e.target as HTMLImageElement).src = ABOUT_IMAGE_DEFAULT }}
-            />
-            {get('about', 'image') && (
-              <button
-                onClick={() => set('about', 'image', '')}
-                className="absolute -top-2 -right-2 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600"
-                title="Revert to default image"
-              >
-                <X size={10} />
-              </button>
-            )}
-          </div>
-          <div className="flex-1 space-y-2">
-            <p className="text-sm text-gray-600">
-              This image appears in the About section on the homepage. If no image is uploaded, the default placeholder is used.
-            </p>
-            <div className="flex gap-2 flex-wrap">
-              <button
-                onClick={() => setShowImagePicker(true)}
-                className="flex items-center gap-2 px-4 py-2 bg-empire-navy text-white text-sm rounded hover:bg-empire-navy/90 transition-colors"
-              >
-                <ImageIcon size={14} /> Choose from Media Library
-              </button>
-              {get('about', 'image') && (
-                <button
-                  onClick={() => set('about', 'image', '')}
-                  className="flex items-center gap-2 px-4 py-2 border border-gray-300 text-gray-600 text-sm rounded hover:border-red-400 hover:text-red-500 transition-colors"
-                >
-                  <X size={14} /> Use Default Image
-                </button>
-              )}
-            </div>
-            {dirty.has('about.image') && (
-              <p className="text-xs text-yellow-600">Unsaved — click Save below to apply</p>
-            )}
-          </div>
+        <div className="border-b pb-3">
+          <h3 className="font-heading font-semibold text-empire-navy">Website Images</h3>
+          <p className="text-sm text-gray-500 mt-1">
+            Choose any image from the Media Library. Remove one to go back to the built-in default.
+          </p>
+        </div>
+        <div className="divide-y divide-gray-100">
+          {IMAGE_SLOTS.map((slot) => {
+            const current = get(slot.section, slot.key)
+            const shown = current || slot.fallback
+            const mapKey = `${slot.section}.${slot.key}`
+            return (
+              <div key={slot.id} className="flex items-start gap-4 py-4">
+                <div className="relative flex-shrink-0 w-32 h-24 rounded-lg border border-gray-200 bg-gray-50 overflow-hidden flex items-center justify-center">
+                  {shown ? (
+                    <img src={shown} alt={slot.label} className="w-full h-full object-contain" />
+                  ) : (
+                    <span className="text-[11px] text-gray-400 text-center px-2">Built-in design</span>
+                  )}
+                  {current && (
+                    <button
+                      onClick={() => set(slot.section, slot.key, '')}
+                      className="absolute top-1 right-1 w-5 h-5 bg-red-500 text-white rounded-full flex items-center justify-center hover:bg-red-600"
+                      title="Use default"
+                    >
+                      <X size={10} />
+                    </button>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div>
+                    <p className="text-sm font-semibold text-empire-navy">{slot.label}</p>
+                    <p className="text-xs text-gray-500">{slot.where}</p>
+                  </div>
+                  <div className="flex gap-2 flex-wrap items-center">
+                    <button
+                      onClick={() => setPickerFor(slot)}
+                      className="flex items-center gap-2 px-3 py-1.5 bg-empire-navy text-white text-xs rounded hover:bg-empire-navy/90 transition-colors"
+                    >
+                      <ImageIcon size={13} /> {current ? 'Change' : 'Choose image'}
+                    </button>
+                    {current && (
+                      <button
+                        onClick={() => set(slot.section, slot.key, '')}
+                        className="px-3 py-1.5 border border-gray-300 text-gray-600 text-xs rounded hover:border-red-400 hover:text-red-500 transition-colors"
+                      >
+                        Use default
+                      </button>
+                    )}
+                    {dirty.has(mapKey) && <span className="text-xs text-yellow-600">Unsaved</span>}
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </div>
         <div className="pt-1">
           <button
-            onClick={() => saveSection('about', ['image'], 'IMAGE_URL')}
+            onClick={() => save(IMAGE_SLOTS.map(sl => buildDto(sl.section, sl.key, 'IMAGE_URL')))}
             disabled={saving}
             className="btn-gold text-sm"
           >
-            <Save size={14} /> Save About Image
+            <Save size={14} /> Save Images
+          </button>
+        </div>
+      </section>
+
+      {/* Customer financing */}
+      <section className="admin-card space-y-4">
+        <div className="border-b pb-3">
+          <h3 className="font-heading font-semibold text-empire-navy flex items-center gap-2"><Landmark size={18} /> Customer financing</h3>
+          <p className="text-sm text-gray-500 mt-1">
+            Off until a finance company is on board. When off, customers do not see finance plans, instalments, the
+            &quot;Solar Financing&quot; service or the finance application in their portal, and the cash-only flier and booklet
+            are used instead. Leave the boxes below blank to use the built-in cash versions, or upload newer ones. Staff tools
+            such as the loan simulator keep working.
+          </p>
+        </div>
+        <div className="max-w-xs">
+          <label className="block text-sm font-medium text-gray-700 mb-1">Offer financed packages to customers</label>
+          <select value={(get('features', 'financing') || 'Off').toLowerCase() === 'on' ? 'On' : 'Off'}
+            onChange={(e) => set('features', 'financing', e.target.value)}
+            className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold">
+            <option value="Off">Off (hide all finance information)</option>
+            <option value="On">On (show finance plans)</option>
+          </select>
+          {dirty.has('features.financing') && <p className="text-xs text-yellow-600 mt-0.5">Unsaved</p>}
+        </div>
+        {NO_FINANCE_FILES.map(([key, label, accept, builtIn]) => (
+          <div key={key}>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+            <div className="flex gap-2">
+              <input value={get('features', key)} onChange={(e) => set('features', key, e.target.value)} placeholder={builtIn}
+                className="flex-1 min-w-0 border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold" />
+              <label className="btn-navy text-xs px-4 cursor-pointer whitespace-nowrap">
+                <Upload size={14} /> {uploading === key ? 'Uploading…' : 'Upload'}
+                <input type="file" accept={accept} className="hidden" disabled={!!uploading}
+                  onChange={(e) => { uploadFeature(key, e.target.files?.[0]); e.target.value = '' }} />
+              </label>
+            </div>
+            {dirty.has(`features.${key}`) && <p className="text-xs text-yellow-600 mt-0.5">Unsaved</p>}
+          </div>
+        ))}
+        <div className="pt-1">
+          <button onClick={() => saveSection('features', [...FEATURE_KEYS])} disabled={saving} className="btn-gold text-sm">
+            <Save size={14} /> Save Customer financing
+          </button>
+        </div>
+      </section>
+
+      {/* Current campaign */}
+      <section className="admin-card space-y-4">
+        <div className="border-b pb-3">
+          <h3 className="font-heading font-semibold text-empire-navy flex items-center gap-2"><Megaphone size={18} /> Current Campaign</h3>
+          <p className="text-sm text-gray-500 mt-1">
+            The gold button at the top of the homepage. It opens the flier with a Download button. Leave a field blank to use
+            the built-in Own Your Power flier and wording.
+          </p>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Show the button</label>
+            <select value={get('campaign', 'enabled') || 'Yes'} onChange={(e) => set('campaign', 'enabled', e.target.value)}
+              className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold">
+              <option value="Yes">Yes</option>
+              <option value="No">No (hide it)</option>
+            </select>
+          </div>
+          <Field label="Button label" value={get('campaign', 'button_label')} placeholder={CAMPAIGN_DEFAULTS.button_label}
+            onChange={(v) => set('campaign', 'button_label', v)} dirty={dirty.has('campaign.button_label')} />
+        </div>
+        <Field label="Campaign name" value={get('campaign', 'title')} placeholder={CAMPAIGN_DEFAULTS.title}
+          onChange={(v) => set('campaign', 'title', v)} dirty={dirty.has('campaign.title')} />
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Short description</label>
+          <textarea rows={3} value={get('campaign', 'text')} placeholder={CAMPAIGN_DEFAULTS.text}
+            onChange={(e) => set('campaign', 'text', e.target.value)}
+            className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold" />
+        </div>
+        {([
+          ['flier_url', 'Flier to download (PDF or image)', 'application/pdf,image/*'],
+          ['preview_url', 'Preview picture shown in the pop-up (an image of the flier)', 'image/*'],
+          ['preview2_url', 'Picture of page 2 (if the flier has 2 pages)', 'image/*'],
+        ] as const).map(([key, label, accept]) => (
+          <div key={key}>
+            <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+            <div className="flex gap-2">
+              <input value={get('campaign', key)} onChange={(e) => set('campaign', key, e.target.value)}
+                placeholder={CAMPAIGN_DEFAULTS[key]}
+                className="flex-1 min-w-0 border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold" />
+              <label className="btn-navy text-xs px-4 cursor-pointer whitespace-nowrap">
+                <Upload size={14} /> {uploading === key ? 'Uploading…' : 'Upload'}
+                <input type="file" accept={accept} className="hidden" disabled={!!uploading}
+                  onChange={(e) => { uploadTo(key, e.target.files?.[0]); e.target.value = '' }} />
+              </label>
+            </div>
+            {dirty.has(`campaign.${key}`) && <p className="text-xs text-yellow-600 mt-0.5">Unsaved</p>}
+          </div>
+        ))}
+        <div className="flex gap-2">
+          {[get('campaign', 'preview_url') || CAMPAIGN_DEFAULTS.preview_url,
+            get('campaign', 'preview2_url') || (get('campaign', 'preview_url') ? '' : CAMPAIGN_DEFAULTS.preview2_url)]
+            .filter(Boolean).map((src, i) => (
+              <img key={i} src={src} alt={`Flier preview, page ${i + 1}`} className="h-40 w-auto rounded border border-gray-200" />
+            ))}
+        </div>
+        <p className="text-xs text-gray-500">New flier? Upload the PDF, then a picture of page 1 as the preview and, for a 2-page flier, a picture of page 2 (screenshots are fine).</p>
+        <div className="pt-1">
+          <button onClick={() => saveSection('campaign', [...CAMPAIGN_KEYS])} disabled={saving} className="btn-gold text-sm">
+            <Save size={14} /> Save Campaign
+          </button>
+        </div>
+      </section>
+
+      {/* Client Stories */}
+      <section className="admin-card space-y-4">
+        <div className="border-b pb-3">
+          <h3 className="font-heading font-semibold text-empire-navy">Client Stories</h3>
+          <p className="text-sm text-gray-500 mt-1">
+            Up to three customer reviews on the homepage. A story shows only when it has a name; the
+            whole section stays hidden until at least one is filled in. Use real customers&apos; words, with their permission.
+          </p>
+        </div>
+        <Field
+          label="Section heading"
+          value={get('testimonials', 'title')}
+          placeholder="What Our Clients Say"
+          onChange={(v) => set('testimonials', 'title', v)}
+          dirty={dirty.has('testimonials.title')}
+        />
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="rounded-lg border border-gray-100 bg-gray-50/60 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-semibold text-empire-navy">Story {i}</p>
+              {(get('testimonials', `item${i}_name`) || get('testimonials', `item${i}_text`)) && (
+                <button
+                  onClick={() => ['name', 'role', 'text'].forEach((f) => set('testimonials', `item${i}_${f}`, ''))}
+                  className="text-xs text-gray-500 hover:text-red-500"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="grid sm:grid-cols-2 gap-3">
+              <Field
+                label="Customer name"
+                value={get('testimonials', `item${i}_name`)}
+                placeholder="e.g. Adaeze N."
+                onChange={(v) => set('testimonials', `item${i}_name`, v)}
+                dirty={dirty.has(`testimonials.item${i}_name`)}
+              />
+              <Field
+                label="Who they are"
+                value={get('testimonials', `item${i}_role`)}
+                placeholder="e.g. Homeowner, Lekki"
+                onChange={(v) => set('testimonials', `item${i}_role`, v)}
+                dirty={dirty.has(`testimonials.item${i}_role`)}
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">What they said</label>
+              <textarea
+                rows={3}
+                value={get('testimonials', `item${i}_text`)}
+                onChange={(e) => set('testimonials', `item${i}_text`, e.target.value)}
+                className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold"
+              />
+              {dirty.has(`testimonials.item${i}_text`) && <p className="text-xs text-yellow-600 mt-0.5">Unsaved</p>}
+            </div>
+          </div>
+        ))}
+        <div className="pt-1">
+          <button
+            onClick={() => saveSection('testimonials', STORY_KEYS)}
+            disabled={saving}
+            className="btn-gold text-sm"
+          >
+            <Save size={14} /> Save Client Stories
           </button>
         </div>
       </section>
@@ -233,9 +467,9 @@ export default function SiteSettingsPage() {
       <section className="admin-card space-y-5">
         <h3 className="font-heading font-semibold text-empire-navy border-b pb-3">SEO</h3>
         {[
-          { key: 'site_title',   label: 'Page Title',        placeholder: 'Empire Investments | Real Estate' },
+          { key: 'site_title',   label: 'Page Title',        placeholder: 'Empire International | Solar & Battery Storage' },
           { key: 'description',  label: 'Meta Description',   placeholder: '160-char page description…' },
-          { key: 'keywords',     label: 'Meta Keywords',      placeholder: 'real estate, property development, Nigeria' },
+          { key: 'keywords',     label: 'Meta Keywords',      placeholder: 'solar, battery storage, inverter, Nigeria' },
         ].map(({ key, label, placeholder }) => (
           <Field
             key={key}
@@ -334,13 +568,13 @@ export default function SiteSettingsPage() {
         </div>
       </section>
 
-      {showImagePicker && (
+      {pickerFor && (
         <MediaPicker
           onSelect={(url) => {
-            set('about', 'image', url)
-            setShowImagePicker(false)
+            set(pickerFor.section, pickerFor.key, url)
+            setPickerFor(null)
           }}
-          onClose={() => setShowImagePicker(false)}
+          onClose={() => setPickerFor(null)}
         />
       )}
     </div>

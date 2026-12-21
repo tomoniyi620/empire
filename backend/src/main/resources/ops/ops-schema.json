@@ -1,0 +1,6831 @@
+{
+ "version": 1,
+ "settings": {
+  "companyName": "Empire International Limited",
+  "rcNumber": "RC 1224024",
+  "address": "11 Crescent C Close, House 7, Kado Estate, Abuja",
+  "phone": "09066059936",
+  "email": "Empireoyop@gmail.com",
+  "bankName": "UBA",
+  "accountName": "Empire Investments International Limited",
+  "accountNumber": "1018827533",
+  "vatRate": 0.075,
+  "vatSuspended": "No",
+  "vatSuspendedFrom": "",
+  "markup": 0.2,
+  "minMarkupFrom": "2026-12-16",
+  "priceRounding": 1000,
+  "installSplitPanels": 0.05,
+  "installSplitInverter": 0.05,
+  "installSplitBattery": 0.15,
+  "installSplitProtective": 0.25,
+  "installSplitCabling": 0.25,
+  "installSplitOther": 0.25,
+  "minDeposit": 0.6,
+  "apr": 0.25,
+  "termMonths": 12,
+  "maintInLoan": "Yes",
+  "loanSimulator": "Yes",
+  "referralPct": 0.01,
+  "referralTier2From": 20000000,
+  "referralPct2": 0.02,
+  "referralTier3From": 50000000,
+  "referralPct3": 0.03,
+  "graceDays": 2,
+  "paymentReminderDays": 3,
+  "checkInDays": "7,30,90,180,365",
+  "checkInMessages": [
+   {
+    "key": "7",
+    "label": "1 week after installation",
+    "text": "Hello {name}, this is Empire International. It is one week since we installed your solar system. Is everything working well? If anything needs attention, reply to this message or call 09066059936."
+   },
+   {
+    "key": "30",
+    "label": "1 month after installation",
+    "text": "Hello {name}, this is Empire International. Your solar system has been running for one month. How are the batteries holding up at night? Please keep the panels clear of dust and shade. Reply here or call 09066059936 if you need us."
+   },
+   {
+    "key": "90",
+    "label": "3 months after installation",
+    "text": "Hello {name}, this is Empire International checking in, three months after your installation. Is the system still meeting your power needs? Tip: rinse the panels with clean water early in the morning to keep them working well. Call 09066059936 for anything."
+   },
+   {
+    "key": "180",
+    "label": "6 months after installation",
+    "text": "Hello {name}, this is Empire International. It is six months since we installed your solar system. Would you like us to book a check-up visit? Reply to this message or call 09066059936."
+   },
+   {
+    "key": "365",
+    "label": "1 year after installation",
+    "text": "Hello {name}, this is Empire International. Your solar system is one year old today. Your yearly maintenance is now due, and your inverter's one-year warranty is ending: ask us about extending it with Solarcare. Reply here or call 09066059936 to book your maintenance visit."
+   },
+   {
+    "key": "no-answer",
+    "label": "Follow-up: could not reach the customer",
+    "text": "Hello {name}, this is Empire International. We tried to reach you about your solar system. Please reply to this message or call 09066059936 when it is convenient for you."
+   },
+   {
+    "key": "fault",
+    "label": "Reply: customer reported a problem",
+    "text": "Hello {name}, thank you for letting us know. We have logged your report and a technician will call you to arrange a visit. For anything urgent, call 09066059936."
+   },
+   {
+    "key": "thanks",
+    "label": "Reply: everything is working well",
+    "text": "Hello {name}, thank you for the update. We are glad your system is working well. Remember that we reward referrals: tell a friend about Empire International. We are always here on 09066059936."
+   }
+  ],
+  "supplierDepositPct": 0.7,
+  "supplierCreditDays": 30,
+  "retentionPct": 0.1,
+  "retentionDays": 30,
+  "reportingYear": 2026,
+  "warrantyAlertDays": 60,
+  "maintAlertDays": 30,
+  "pdcAlertDays": 7,
+  "defaultInstalments": 3,
+  "defaultDays": 90,
+  "defaultChargePct": 0.01,
+  "employeeReferralPct": 0.01,
+  "vatFilingDay": 21,
+  "accountsPayroll": "No",
+  "accountsReviewLimit": 500000,
+  "booksClosedThrough": "",
+  "ewPackageRates": {
+   "Starter (1 bed)": {
+    "annual": 60400,
+    "prepaid5": 881000,
+    "prepaid10": 4189200
+   },
+   "Standard (2 bed)": {
+    "annual": 74400,
+    "prepaid5": 1082900,
+    "prepaid10": 5188300
+   },
+   "Premium (3 bed)": {
+    "annual": 104700,
+    "prepaid5": 1343600,
+    "prepaid10": 7604600
+   },
+   "Heavy (4 bed)": {
+    "annual": 164500,
+    "prepaid5": 2169700,
+    "prepaid10": 12030400
+   },
+   "Heavy (5 bed)": {
+    "annual": 198900,
+    "prepaid5": 2484100,
+    "prepaid10": 14603000
+   },
+   "Basic Lite": {
+    "annual": 30400,
+    "prepaid5": 429000,
+    "prepaid10": 2198800
+   },
+   "Basic Plus": {
+    "annual": 45400,
+    "prepaid5": 615000,
+    "prepaid10": 3401200
+   },
+   "Basic Max": {
+    "annual": 51100,
+    "prepaid5": 672000,
+    "prepaid10": 3845500
+   }
+  },
+  "ewPrepaidPerMillion": [
+   11500,
+   38500,
+   67400,
+   98400,
+   131600,
+   235800,
+   347500,
+   467100,
+   595300,
+   732600
+  ],
+  "ewAnnualPerMillion": 10000,
+  "ewRounding": 100,
+  "insightsOn": "Yes",
+  "insightsSolar": "Yes",
+  "insightsAuto": "Yes",
+  "insightsMarketOn": "Yes",
+  "marketFeedOn": "Yes",
+  "powerWatchOn": "Yes",
+  "genHoursPerDay": 8,
+  "genPetrolLitresPerHour": 1.0,
+  "genDieselLitresPerHour": 2.5,
+  "costsAtUsdRate": 0,
+  "quoteRunningCostsOn": "Yes",
+  "genServicePerMonth": 15000,
+  "gridTariffPerKwh": 209.5,
+  "insightsProjectionsOn": "Yes",
+  "insightsSlowStockDays": 90,
+  "insightsMinMonths": 6,
+  "assessBatteryShare": 0.6,
+  "panelAreaM2": 2.6,
+  "assessQuoteDays": 3,
+  "bankChargesFrom": "2026-12-18",
+  "bankFeeTier1Max": 5000,
+  "bankFee1": 10,
+  "bankFeeTier2Max": 50000,
+  "bankFee2": 25,
+  "bankFee3": 50,
+  "bankFeeVatRate": 0.075,
+  "stampDuty": 50,
+  "stampDutyFrom": 10000,
+  "cyberLevy": "No",
+  "cyberLevyPct": 0.005,
+  "boxAutoSend": "No",
+  "boxDailyCheck": "Yes",
+  "marketerOverridePct": 0.0025
+ },
+ "packages": [
+  {
+   "name": "Starter (1 bed)",
+   "installCost": 600000,
+   "maintFee": 210000,
+   "dailyUse": "4-7",
+   "priceCheck": 5904000,
+   "bomKey": "starter_1_bed",
+   "genKva": 5
+  },
+  {
+   "name": "Standard (2 bed)",
+   "installCost": 600000,
+   "maintFee": 250000,
+   "dailyUse": "8-14",
+   "priceCheck": 7506000,
+   "bomKey": "standard_2_bed",
+   "genKva": 7.5
+  },
+  {
+   "name": "Premium (3 bed)",
+   "installCost": 700000,
+   "maintFee": 320000,
+   "dailyUse": "15-22",
+   "priceCheck": 10830000,
+   "bomKey": "premium_3_bed",
+   "genKva": 10
+  },
+  {
+   "name": "Heavy (4 bed)",
+   "installCost": 900000,
+   "maintFee": 450000,
+   "dailyUse": "25-40",
+   "priceCheck": 16374000,
+   "bomKey": "heavy_4_bed",
+   "genKva": 15
+  },
+  {
+   "name": "Heavy (5 bed)",
+   "installCost": 1100000,
+   "maintFee": 550000,
+   "dailyUse": "35-60",
+   "priceCheck": 20832000,
+   "bomKey": "heavy_5_bed",
+   "genKva": 20
+  },
+  {
+   "name": "Basic Lite",
+   "installCost": 300000,
+   "maintFee": 100000,
+   "dailyUse": "2-4",
+   "priceCheck": 2622000,
+   "bomKey": "basic_lite"
+  },
+  {
+   "name": "Basic Plus",
+   "installCost": 350000,
+   "maintFee": 150000,
+   "dailyUse": "6-11",
+   "priceCheck": 3900000,
+   "bomKey": "basic_plus"
+  },
+  {
+   "name": "Basic Max",
+   "installCost": 450000,
+   "maintFee": 180000,
+   "dailyUse": "13-22",
+   "priceCheck": 4464000,
+   "bomKey": "basic_max"
+  }
+ ],
+ "departments": {
+  "SALES": {
+   "label": "Sales",
+   "edit": [
+    "Leads",
+    "Site_Assessments",
+    "Customers",
+    "Quotations",
+    "Quotation_Lines",
+    "Sales",
+    "Marketers",
+    "Extended_Warranty"
+   ],
+   "view": [
+    "Leads",
+    "Site_Assessments",
+    "Customers",
+    "Quotations",
+    "Quotation_Lines",
+    "Sales",
+    "Marketers",
+    "Extended_Warranty",
+    "Invoices",
+    "Invoice_Lines",
+    "Payments",
+    "Referral_Payments",
+    "Work_Orders",
+    "Feedback",
+    "Items",
+    "Package_BOM",
+    "Employees",
+    "Warranty_Register",
+    "Power_Sector_Watch",
+    "Shutdown_Boxes"
+   ]
+  },
+  "FINANCE": {
+   "label": "Finance",
+   "edit": [
+    "Invoices",
+    "Invoice_Lines",
+    "Payments",
+    "PDC_Register",
+    "Referral_Payments",
+    "Expenses",
+    "Misc_Costs",
+    "Shutdown_Boxes"
+   ],
+   "view": [
+    "Customers",
+    "Quotations",
+    "Quotation_Lines",
+    "Sales",
+    "Marketers",
+    "Extended_Warranty",
+    "Invoices",
+    "Invoice_Lines",
+    "Payments",
+    "PDC_Register",
+    "Referral_Payments",
+    "Expenses",
+    "Misc_Costs",
+    "Purchase_Orders",
+    "PO_Lines",
+    "Work_Orders",
+    "Inventory",
+    "Employees",
+    "Warranty_Register",
+    "Shutdown_Boxes"
+   ]
+  },
+  "OPERATIONS": {
+   "label": "Operations and warehouse",
+   "edit": [
+    "Purchase_Orders",
+    "PO_Lines",
+    "Site_Assessments",
+    "Work_Orders",
+    "WO_Lines",
+    "Inventory",
+    "Stock_Movements",
+    "Maintenance",
+    "Warranty_Register",
+    "Warranty_Claims",
+    "Suppliers",
+    "Technicians",
+    "Feedback",
+    "Shutdown_Boxes"
+   ],
+   "view": [
+    "Customers",
+    "Quotation_Lines",
+    "Sales",
+    "Invoices",
+    "Payments",
+    "Purchase_Orders",
+    "PO_Lines",
+    "Site_Assessments",
+    "Work_Orders",
+    "WO_Lines",
+    "Inventory",
+    "Stock_Movements",
+    "Maintenance",
+    "Warranty_Register",
+    "Warranty_Claims",
+    "Suppliers",
+    "Technicians",
+    "Feedback",
+    "Items",
+    "Package_BOM",
+    "Shutdown_Boxes"
+   ]
+  }
+ },
+ "sheets": [
+  {
+   "name": "Leads",
+   "title": "Leads",
+   "prefix": "LD-",
+   "digits": 4,
+   "trigger": "lead_name",
+   "columns": [
+    {
+     "key": "lead_id",
+     "label": "Lead ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_received",
+     "label": "Date received",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "lead_name",
+     "label": "Lead name",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "location_address",
+     "label": "Location / address",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "source",
+     "label": "Source",
+     "col": "G",
+     "input": true,
+     "options": [
+      "Marketer referral",
+      "Customer referral",
+      "Walk-in",
+      "Social media",
+      "Website",
+      "Phone call",
+      "Event",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "marketer",
+     "label": "Marketer",
+     "col": "H",
+     "input": true,
+     "ref": {
+      "sheet": "Marketers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "assigned_employee",
+     "label": "Assigned employee",
+     "col": "I",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "package_interest",
+     "label": "Package interest",
+     "col": "J",
+     "input": true,
+     "options": [
+      "Starter (1 bed)",
+      "Standard (2 bed)",
+      "Premium (3 bed)",
+      "Heavy (4 bed)",
+      "Heavy (5 bed)",
+      "Basic Lite",
+      "Basic Plus",
+      "Basic Max",
+      "Custom"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "est_value_override_excl_vat",
+     "label": "Est. value override excl. VAT (₦)",
+     "col": "K",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "est_value_used",
+     "label": "Est. value used (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "M",
+     "input": true,
+     "options": [
+      "New",
+      "Contacted",
+      "Qualified",
+      "Assessment booked",
+      "Assessed",
+      "Converted",
+      "Lost"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "last_contact",
+     "label": "Last contact",
+     "col": "N",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "next_follow_up",
+     "label": "Next follow-up",
+     "col": "O",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "lost_reason",
+     "label": "Lost reason",
+     "col": "P",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "converted_sale_id",
+     "label": "Converted Sale ID",
+     "col": "Q",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "conversion_date",
+     "label": "Conversion date",
+     "col": "R",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "days_to_convert",
+     "label": "Days to convert",
+     "col": "S",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "invoice_no",
+     "label": "Invoice no.",
+     "col": "T",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "invoiced_to_date",
+     "label": "Invoiced to date (₦)",
+     "col": "U",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "check",
+     "label": "Check",
+     "col": "V",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "converted_sale_key_helper",
+     "label": "Converted sale key (helper)",
+     "col": "W",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "X",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "customer_id",
+     "label": "Customer ID",
+     "col": "Y",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "quote_no",
+     "label": "Quote no.",
+     "col": "Z",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "quote_status",
+     "label": "Quote status",
+     "col": "AA",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "simulation",
+     "label": "Solar energy audit",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "load_list",
+     "label": "Power needs (appliance list)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "sim_quote",
+     "label": "Simulated custom system (for the quote builder)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "loan_simulation",
+     "label": "Loan simulation (finance estimate given)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Customers",
+   "title": "Customers",
+   "prefix": "CUST-",
+   "digits": 4,
+   "trigger": "full_name",
+   "columns": [
+    {
+     "key": "customer_id",
+     "label": "Customer ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "full_name",
+     "label": "Full name",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "whatsapp",
+     "label": "WhatsApp",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address_with_landmark",
+     "label": "Address (with landmark)",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "type",
+     "label": "Type",
+     "col": "G",
+     "input": true,
+     "options": [
+      "Home",
+      "Business"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "referred_by_marketer",
+     "label": "Referred by / marketer",
+     "col": "H",
+     "input": true,
+     "ref": {
+      "sheet": "Marketers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "guarantor_1_name",
+     "label": "Guarantor 1 name",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "guarantor_1_phone",
+     "label": "Guarantor 1 phone",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "guarantor_2_name",
+     "label": "Guarantor 2 name",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "guarantor_2_phone",
+     "label": "Guarantor 2 phone",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "kyc_and_both_guarantors_documents_complete",
+     "label": "KYC and both guarantors' documents complete?",
+     "col": "M",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "date_added",
+     "label": "Date added",
+     "col": "N",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "total_payable_on_sales",
+     "label": "Total payable on sales (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "outstanding_balance",
+     "label": "Outstanding balance (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "test_account",
+     "label": "Test account (training: left out of the books, reports and dashboards)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "Q",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "lead_id_if_from_a_lead",
+     "label": "Lead ID (if from a lead)",
+     "col": "R",
+     "input": true,
+     "ref": {
+      "sheet": "Leads",
+      "col": "A"
+     },
+     "type": "ref"
+    }
+   ]
+  },
+  {
+   "name": "Site_Assessments",
+   "title": "Site Assessments",
+   "prefix": "SA-",
+   "digits": 4,
+   "trigger": "customer_name",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "assessment_id",
+     "label": "Assessment ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "lead_id",
+     "label": "Lead ID",
+     "col": "B",
+     "input": true,
+     "ref": {
+      "sheet": "Leads",
+      "col": "A"
+     },
+     "fill": {
+      "customer_name": "lead_name",
+      "phone": "phone",
+      "site_address": "location_address"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer_name",
+     "label": "Customer name",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Customers",
+      "col": "B"
+     },
+     "fill": {
+      "phone": "phone",
+      "site_address": "address_with_landmark"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "site_contact_name",
+     "label": "Contact on site (if someone else will meet us)",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "site_contact_phone",
+     "label": "Contact on site: phone",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "site_address",
+     "label": "Site address",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "booked_for",
+     "label": "Booked for (date)",
+     "col": "H",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "booked_time",
+     "label": "Time (e.g. 10:00)",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "assessor_staff",
+     "label": "Assessor (staff)",
+     "col": "J",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "assessor_technician",
+     "label": "Assessor (technician)",
+     "col": "K",
+     "input": true,
+     "ref": {
+      "sheet": "Technicians",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "L",
+     "input": true,
+     "options": [
+      "Booked",
+      "Done",
+      "Cancelled",
+      "No-show"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "date_done",
+     "label": "Date done",
+     "col": "M",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "property_type",
+     "label": "Property type",
+     "col": "N",
+     "input": true,
+     "options": [
+      "Home",
+      "Business",
+      "School / church",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "roof_type",
+     "label": "Roof type",
+     "col": "O",
+     "input": true,
+     "options": [
+      "Concrete / flat",
+      "Long-span aluminium",
+      "Stone-coated",
+      "Asbestos",
+      "Ground mount",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "roof_direction",
+     "label": "Roof faces",
+     "col": "P",
+     "input": true,
+     "options": [
+      "South",
+      "East",
+      "West",
+      "North",
+      "Flat"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "shading",
+     "label": "Shading on the roof",
+     "col": "Q",
+     "input": true,
+     "options": [
+      "None",
+      "Some",
+      "Heavy"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "usable_roof_m2",
+     "label": "Usable roof space (m²)",
+     "col": "R",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "panels_that_fit",
+     "label": "Panels that fit on the roof",
+     "col": "S",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "cable_run_m",
+     "label": "Cable run, roof to inverter (m)",
+     "col": "T",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "earthing",
+     "label": "Earthing",
+     "col": "U",
+     "input": true,
+     "options": [
+      "Good",
+      "Needs work",
+      "None",
+      "Not checked"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "grid_hours_day",
+     "label": "Grid power (hours a day)",
+     "col": "V",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "generator_kva",
+     "label": "Generator size (kVA, 0 if none)",
+     "col": "W",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "existing_inverter_kva",
+     "label": "Customer already has: inverter (kVA)",
+     "col": "X",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "existing_battery_kwh",
+     "label": "Customer already has: battery (kWh)",
+     "col": "Y",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "existing_panels",
+     "label": "Customer already has: panels (how many)",
+     "col": "Z",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "existing_condition",
+     "label": "Condition of their equipment",
+     "col": "AA",
+     "input": true,
+     "options": [
+      "Good",
+      "Fair",
+      "Faulty",
+      "No equipment"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "load_list",
+     "label": "Power needs (appliance list)",
+     "col": "AB",
+     "input": true,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "peak_load_w",
+     "label": "Peak load (W)",
+     "col": "AC",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "daily_kwh",
+     "label": "Energy used a day (kWh)",
+     "col": "AD",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "suggested_inverter",
+     "label": "Suggested inverter",
+     "col": "AE",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "suggested_battery",
+     "label": "Suggested battery",
+     "col": "AF",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "suggested_panels",
+     "label": "Suggested panels",
+     "col": "AG",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "s_inv_code",
+     "label": "s_inv_code",
+     "col": "AH",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "s_inv_n",
+     "label": "s_inv_n",
+     "col": "AI",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "s_bat_code",
+     "label": "s_bat_code",
+     "col": "AJ",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "s_bat_n",
+     "label": "s_bat_n",
+     "col": "AK",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "s_panel_code",
+     "label": "s_panel_code",
+     "col": "AL",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "s_panel_n",
+     "label": "s_panel_n",
+     "col": "AM",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "own_inv_code",
+     "label": "own_inv_code",
+     "col": "AN",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "own_bat_code",
+     "label": "own_bat_code",
+     "col": "AO",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "own_panels",
+     "label": "own_panels",
+     "col": "AP",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "quote_no",
+     "label": "Quotation made from it",
+     "col": "AQ",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "check",
+     "label": "Check",
+     "col": "AR",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "AS",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Quotations",
+   "title": "Quotations",
+   "prefix": "QT-",
+   "digits": 4,
+   "trigger": "customer",
+   "columns": [
+    {
+     "key": "quote_no",
+     "label": "Quote no.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "quote_date",
+     "label": "Quote date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Customers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer_id",
+     "label": "Customer ID",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "lead_id",
+     "label": "Lead ID",
+     "col": "E",
+     "input": true,
+     "ref": {
+      "sheet": "Leads",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "assessment_id",
+     "label": "Site assessment",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "ref": {
+      "sheet": "Site_Assessments",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "package",
+     "label": "Package",
+     "col": "F",
+     "input": true,
+     "options": [
+      "Starter (1 bed)",
+      "Standard (2 bed)",
+      "Premium (3 bed)",
+      "Heavy (4 bed)",
+      "Heavy (5 bed)",
+      "Basic Lite",
+      "Basic Plus",
+      "Basic Max",
+      "Custom"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "sale_type",
+     "label": "Sale type",
+     "col": "G",
+     "input": true,
+     "options": [
+      "Cash",
+      "Financed"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "valid_until",
+     "label": "Valid until",
+     "col": "H",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "prepared_by",
+     "label": "Prepared by",
+     "col": "I",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "J",
+     "input": true,
+     "options": [
+      "Draft",
+      "Sent",
+      "Accepted",
+      "Rejected"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "subtotal_excl_vat",
+     "label": "Subtotal excl. VAT (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "total_incl_vat",
+     "label": "Total incl. VAT (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "sale_id_when_accepted",
+     "label": "Sale ID (when accepted)",
+     "col": "N",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "invoice_no",
+     "label": "Invoice no.",
+     "col": "O",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "invoiced_to_date",
+     "label": "Invoiced to date (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "validity",
+     "label": "Validity",
+     "col": "Q",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "check",
+     "label": "Check",
+     "col": "R",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "S",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "package_price_excl_vat",
+     "label": "Package price excl. VAT (₦)",
+     "col": "T",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_on_package_blank_yes",
+     "label": "VAT on package? (blank = Yes)",
+     "col": "U",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "warranty_plan",
+     "label": "Extended warranty (Solarcare)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "options": [
+      "Annual",
+      "Prepaid"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "warranty_years",
+     "label": "Warranty term (years, 1-10, Prepaid)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "warranty_price_excl_vat",
+     "label": "Extended warranty price excl. VAT (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "yearly_maintenance",
+     "label": "Yearly maintenance (optional for cash; in the loan when financed)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "maintenance_fee_override",
+     "label": "Yearly maintenance fee (₦, blank = from the package)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "maintenance_price_excl_vat",
+     "label": "Yearly maintenance, year 1, excl. VAT (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "running_costs",
+     "label": "Show the running-cost comparison on the quote (blank = Yes)",
+     "col": "",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "appOnly": true
+    },
+    {
+     "key": "package_vat",
+     "label": "Package VAT (₦)",
+     "col": "V",
+     "input": false,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "Quotation_Lines",
+   "title": "Quotation Lines",
+   "prefix": null,
+   "digits": 4,
+   "trigger": null,
+   "columns": [
+    {
+     "key": "quote_no",
+     "label": "Quote no.",
+     "col": "A",
+     "input": true,
+     "ref": {
+      "sheet": "Quotations",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "line_key",
+     "label": "Line key",
+     "col": "B",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "item_code_optional",
+     "label": "Item code (optional)",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "description_overrides_item_name",
+     "label": "Description (overrides item name)",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "description_used",
+     "label": "Description used",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "qty",
+     "label": "Qty",
+     "col": "F",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "unit_price_excl_vat",
+     "label": "Unit price excl. VAT (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "vat_applies",
+     "label": "VAT applies?",
+     "col": "H",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "line_total_excl_vat",
+     "label": "Line total excl. VAT (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "line_total_incl_vat",
+     "label": "Line total incl. VAT (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "extended_warranty_no_optional",
+     "label": "Extended warranty no. (optional)",
+     "col": "L",
+     "input": true,
+     "ref": {
+      "sheet": "Extended_Warranty",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "unit_price_used",
+     "label": "Unit price used (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "warranty_plan",
+     "label": "Extended warranty plan (priced from Warranty rates)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "options": [
+      "Annual",
+      "Prepaid"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "warranty_years",
+     "label": "Warranty term (years, 1-10, Prepaid)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    }
+   ],
+   "parent": [
+    "Quotations",
+    "quote_no"
+   ]
+  },
+  {
+   "name": "Sales",
+   "title": "Sales",
+   "prefix": "SL-",
+   "digits": 4,
+   "trigger": "customer",
+   "columns": [
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "sale_date",
+     "label": "Sale date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Customers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer_id",
+     "label": "Customer ID",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "package",
+     "label": "Package",
+     "col": "E",
+     "input": true,
+     "options": [
+      "Starter (1 bed)",
+      "Standard (2 bed)",
+      "Premium (3 bed)",
+      "Heavy (4 bed)",
+      "Heavy (5 bed)",
+      "Basic Lite",
+      "Basic Plus",
+      "Basic Max",
+      "Custom"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "sale_type",
+     "label": "Sale type",
+     "col": "F",
+     "input": true,
+     "options": [
+      "Cash",
+      "Financed"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "price_override_excl_vat",
+     "label": "Price override excl. VAT (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "discount",
+     "label": "Discount (₦)",
+     "col": "H",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "net_price_excl_vat",
+     "label": "Net price excl. VAT (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "J",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "total_incl_vat",
+     "label": "Total incl. VAT (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "deposit_override",
+     "label": "Deposit % override",
+     "col": "L",
+     "input": true,
+     "type": "percent"
+    },
+    {
+     "key": "deposit_excl_vat",
+     "label": "Deposit excl. VAT (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "yearly_maintenance",
+     "label": "Yearly maintenance (optional for cash; in the loan when financed)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "maintenance_fee_override",
+     "label": "Maintenance fee override (₦)",
+     "col": "N",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "yearly_maintenance_fee",
+     "label": "Yearly maintenance fee (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "maintenance_added_to_loan",
+     "label": "Maintenance added to loan (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "amount_financed",
+     "label": "Amount financed (₦)",
+     "col": "Q",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "term_override_months",
+     "label": "Term override (months)",
+     "col": "R",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "term_used_months",
+     "label": "Term used (months)",
+     "col": "S",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "monthly_instalment",
+     "label": "Monthly instalment (₦)",
+     "col": "T",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "total_payable_by_customer_incl_vat",
+     "label": "Total payable by customer incl. VAT (₦)",
+     "col": "U",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "first_instalment_date",
+     "label": "First instalment date",
+     "col": "V",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "referred_by_marketer",
+     "label": "Referred by (marketer)",
+     "col": "W",
+     "input": true,
+     "ref": {
+      "sheet": "Marketers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "referral_commission",
+     "label": "Referral commission when fully paid (₦)",
+     "col": "X",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "referral_earned_so_far",
+     "label": "Referral commission earned so far (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "referral_paid",
+     "label": "Referral paid?",
+     "col": "Y",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "override_marketer",
+     "label": "Override goes to (marketer who brought in the referrer)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "override_commission",
+     "label": "Override when fully paid (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "override_earned_so_far",
+     "label": "Override earned so far (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "agreement_signed",
+     "label": "Agreement signed?",
+     "col": "Z",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "AA",
+     "input": true,
+     "options": [
+      "Pending installation",
+      "Installed",
+      "Closed",
+      "Cancelled"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "work_order",
+     "label": "Work order",
+     "col": "AB",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "paid_to_date",
+     "label": "Paid to date (₦)",
+     "col": "AC",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance_outstanding",
+     "label": "Balance outstanding (₦)",
+     "col": "AD",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "AE",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "lead_id",
+     "label": "Lead ID",
+     "col": "AF",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "sales_employee_override",
+     "label": "Sales employee (override)",
+     "col": "AG",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "employee_credited",
+     "label": "Employee credited",
+     "col": "AH",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "quote_no",
+     "label": "Quote no.",
+     "col": "AI",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "guarantors_financed_sales_need_2",
+     "label": "Guarantors (financed sales need 2)",
+     "col": "AJ",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "referred_by_employee",
+     "label": "Referred by (employee)",
+     "col": "AK",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "employee_referral_bonus",
+     "label": "Employee referral bonus when fully paid (₦)",
+     "col": "AL",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "employee_bonus_earned_so_far",
+     "label": "Employee bonus earned so far (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "bonus_paid_on_payroll",
+     "label": "Bonus paid on Payroll?",
+     "col": "AM",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    }
+   ]
+  },
+  {
+   "name": "Marketers",
+   "title": "Marketers",
+   "prefix": "MKT-",
+   "digits": 4,
+   "trigger": "name",
+   "columns": [
+    {
+     "key": "marketer_id",
+     "label": "Marketer ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "name",
+     "label": "Name",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "bank_name",
+     "label": "Bank name",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_name",
+     "label": "Account name",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_no",
+     "label": "Account no.",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "H",
+     "input": true,
+     "options": [
+      "Active",
+      "Inactive"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "recruited_by",
+     "label": "Brought in by (marketer)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "ref": {
+      "sheet": "Marketers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "recruits",
+     "label": "Marketers they brought in",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "sales_referred",
+     "label": "Sales referred",
+     "col": "I",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "commission_earned",
+     "label": "Commission earned so far (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "commission_when_all_paid",
+     "label": "Commission when customers finish paying (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "override_earned",
+     "label": "Override earned so far on recruits' sales (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "override_when_all_paid",
+     "label": "Override when recruits' customers finish paying (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "paid_per_register",
+     "label": "Paid per register (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance_owed",
+     "label": "Balance owed (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid_per_sales_flags",
+     "label": "Paid per Sales flags (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "reconciliation",
+     "label": "Reconciliation",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "test_account",
+     "label": "Test account (training: left out of the books; never sees or hears of a portal job)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "O",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Extended_Warranty",
+   "title": "Extended Warranty",
+   "prefix": "EW-",
+   "digits": 4,
+   "trigger": "sale_id",
+   "columns": [
+    {
+     "key": "ew_no",
+     "label": "EW no.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_sold_quoted",
+     "label": "Date sold / quoted",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "package",
+     "label": "Package",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "covered_value_override",
+     "label": "Covered value override (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "covered_system_value_used",
+     "label": "Covered system value used (₦)",
+     "col": "G",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "plan_type",
+     "label": "Plan type",
+     "col": "H",
+     "input": true,
+     "options": [
+      "Annual",
+      "Prepaid"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "prepaid_term_years_1_10",
+     "label": "Prepaid term (years, 1-10)",
+     "col": "I",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "years_covered",
+     "label": "Years covered",
+     "col": "J",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "solarcare_price_excl_vat",
+     "label": "Solarcare price excl. VAT (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "price_override_excl_vat",
+     "label": "Price override excl. VAT (₦)",
+     "col": "L",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "price_used_excl_vat",
+     "label": "Price used excl. VAT (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "description_on_quote_invoice",
+     "label": "Description on quote / invoice",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "cover_starts_installed_on",
+     "label": "Cover starts (installed on)",
+     "col": "O",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "cover_ends",
+     "label": "Cover ends",
+     "col": "P",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "quote_no",
+     "label": "Quote no.",
+     "col": "Q",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "invoice_no",
+     "label": "Invoice no.",
+     "col": "R",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "invoiced_excl_vat",
+     "label": "Invoiced excl. VAT (₦)",
+     "col": "S",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "invoice_status",
+     "label": "Invoice status",
+     "col": "T",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "plan_status",
+     "label": "Plan status",
+     "col": "U",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "check",
+     "label": "Check",
+     "col": "V",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "sold_by",
+     "label": "Sold by",
+     "col": "W",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "X",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Invoices",
+   "title": "Invoices",
+   "prefix": "INV-",
+   "digits": 4,
+   "trigger": "sale_id",
+   "columns": [
+    {
+     "key": "invoice_no",
+     "label": "Invoice no.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "invoice_date",
+     "label": "Invoice date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "invoice_type",
+     "label": "Invoice type",
+     "col": "E",
+     "input": true,
+     "options": [
+      "Sale invoice",
+      "Maintenance fee",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "due_date",
+     "label": "Due date",
+     "col": "F",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "subtotal_excl_vat",
+     "label": "Subtotal excl. VAT (₦)",
+     "col": "G",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "total",
+     "label": "Total (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid",
+     "label": "Paid (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance",
+     "label": "Balance (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "L",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "lead_id",
+     "label": "Lead ID",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "sales_employee",
+     "label": "Sales employee",
+     "col": "O",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "quote_no",
+     "label": "Quote no.",
+     "col": "P",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "quote_subtotal_excl_vat",
+     "label": "Quote subtotal excl. VAT (₦)",
+     "col": "Q",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "difference_vs_quote",
+     "label": "Difference vs quote (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "Invoice_Lines",
+   "title": "Invoice Lines",
+   "prefix": null,
+   "digits": 4,
+   "trigger": null,
+   "columns": [
+    {
+     "key": "invoice_no",
+     "label": "Invoice no.",
+     "col": "A",
+     "input": true,
+     "ref": {
+      "sheet": "Invoices",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "line_key",
+     "label": "Line key",
+     "col": "B",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "qty",
+     "label": "Qty",
+     "col": "D",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "unit_price_excl_vat",
+     "label": "Unit price excl. VAT (₦)",
+     "col": "E",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "vat_applies",
+     "label": "VAT applies?",
+     "col": "F",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "line_total_excl_vat",
+     "label": "Line total excl. VAT (₦)",
+     "col": "G",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "line_total_incl_vat",
+     "label": "Line total incl. VAT (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "extended_warranty_no_optional",
+     "label": "Extended warranty no. (optional)",
+     "col": "J",
+     "input": true,
+     "ref": {
+      "sheet": "Extended_Warranty",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "description_used",
+     "label": "Description used",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "unit_price_used",
+     "label": "Unit price used (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    }
+   ],
+   "parent": [
+    "Invoices",
+    "invoice_no"
+   ]
+  },
+  {
+   "name": "Payments",
+   "title": "Payments",
+   "prefix": "PAY-",
+   "digits": 5,
+   "trigger": "sale_id",
+   "columns": [
+    {
+     "key": "payment_id",
+     "label": "Payment ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "payment_type",
+     "label": "Payment type",
+     "col": "E",
+     "input": true,
+     "options": [
+      "Deposit + VAT",
+      "Deposit",
+      "VAT",
+      "Instalment",
+      "Full payment",
+      "Maintenance fee",
+      "Other",
+      "Default charge"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "method",
+     "label": "Method (Bank transfer = transfer to our UBA account; Cash only for monthly instalments)",
+     "col": "F",
+     "input": true,
+     "options": [
+      "Paystack (card or transfer)",
+      "Bank transfer",
+      "POS",
+      "Cash",
+      "Direct debit",
+      "Post-dated cheque",
+      "Cheque"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "amount_expected",
+     "label": "Amount expected (₦): the invoice total, or the sale total when no invoice",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "still_to_pay",
+     "label": "Still to pay now (₦), after all payments",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "amount",
+     "label": "Amount (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "payment_status",
+     "label": "Payment status: Pending until checked; Confirmed issues the receipt; Rejected or Reversed (with a reason) never count",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Pending",
+      "Confirmed",
+      "Rejected",
+      "Reversed"
+     ]
+    },
+    {
+     "key": "status_reason",
+     "label": "Reason (needed to reject or reverse)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "reported_at",
+     "label": "Reported on (date and time)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "confirmed_by",
+     "label": "Confirmed / rejected / reversed by",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "confirmed_at",
+     "label": "Status set on (date and time)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "reference_receipt_no",
+     "label": "Reference / receipt no.",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "invoice_no",
+     "label": "Invoice no.",
+     "col": "I",
+     "input": true,
+     "ref": {
+      "sheet": "Invoices",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "instalment_no_maintenance_year",
+     "label": "Instalment no. / maintenance year",
+     "col": "J",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "received_by",
+     "label": "Received by",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "instalments_paid_to_date_this_sale",
+     "label": "Instalments paid to date, this sale (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "PDC_Register",
+   "title": "Post-dated cheques",
+   "prefix": "PDC-",
+   "digits": 4,
+   "trigger": "sale_id",
+   "columns": [
+    {
+     "key": "pdc_id",
+     "label": "PDC ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "B",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "C",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "instalment_no",
+     "label": "Instalment no.",
+     "col": "D",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "cheque_no",
+     "label": "Cheque no.",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "bank",
+     "label": "Bank",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "cheque_date",
+     "label": "Cheque date",
+     "col": "G",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "amount",
+     "label": "Amount (₦)",
+     "col": "H",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "I",
+     "input": true,
+     "options": [
+      "Held",
+      "Presented",
+      "Cleared",
+      "Bounced",
+      "Replaced",
+      "Returned"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "date_presented",
+     "label": "Date presented",
+     "col": "J",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "date_cleared",
+     "label": "Date cleared",
+     "col": "K",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "replaced_by_cheque_no",
+     "label": "Replaced by cheque no.",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "days_to_cheque_date",
+     "label": "Days to cheque date",
+     "col": "N",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "alert",
+     "label": "Alert",
+     "col": "O",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Referral_Payments",
+   "title": "Referral Payments",
+   "prefix": "RFP-",
+   "digits": 4,
+   "trigger": "marketer",
+   "columns": [
+    {
+     "key": "payment_no",
+     "label": "Payment no.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_paid",
+     "label": "Date paid",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "marketer",
+     "label": "Marketer",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Marketers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "marketer_id",
+     "label": "Marketer ID",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "sale_id_optional",
+     "label": "Sale ID (optional)",
+     "col": "E",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "payment_for",
+     "label": "For (commission on own referrals, or override on a recruit's sale)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "options": [
+      "Commission",
+      "Override"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "date_due",
+     "label": "Date due (added by the app when commission is earned)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "amount_due",
+     "label": "Amount due (₦)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "amount_paid",
+     "label": "Amount paid (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "payout_status",
+     "label": "Payout status",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "G",
+     "input": true,
+     "options": [
+      "Bank transfer",
+      "POS",
+      "Cash",
+      "Direct debit",
+      "Post-dated cheque",
+      "Cheque"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "paid_by",
+     "label": "Paid by",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "commission_due_on_that_sale",
+     "label": "Commission due on that sale (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "referred_by_on_that_sale",
+     "label": "Referred by on that sale",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "check",
+     "label": "Check",
+     "col": "L",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Expenses",
+   "title": "Expenses",
+   "prefix": "EXP-",
+   "digits": 4,
+   "trigger": "amount_excl_vat",
+   "columns": [
+    {
+     "key": "expense_no",
+     "label": "Expense no.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "C",
+     "input": true,
+     "options": [
+      "Rent",
+      "Utilities",
+      "Fuel and generator",
+      "Transport",
+      "Office supplies",
+      "Marketing",
+      "Software and subscriptions",
+      "Professional fees",
+      "Insurance",
+      "Bank charges",
+      "Repairs and maintenance",
+      "Staff welfare",
+      "Taxes and levies",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "cost_type",
+     "label": "Cost type",
+     "col": "D",
+     "input": true,
+     "options": [
+      "Recurring",
+      "Non-recurring"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "payee_vendor",
+     "label": "Payee / vendor",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount_excl_vat",
+     "label": "Amount excl. VAT (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "vat_applies",
+     "label": "VAT applies?",
+     "col": "H",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "total_incl_vat",
+     "label": "Total incl. VAT (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid_by",
+     "label": "Paid by",
+     "col": "K",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "L",
+     "input": true,
+     "options": [
+      "Bank transfer",
+      "POS",
+      "Cash",
+      "Direct debit",
+      "Post-dated cheque",
+      "Cheque"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "reference_receipt_no",
+     "label": "Reference / receipt no.",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "reimbursable_to_staff",
+     "label": "Reimbursable to staff?",
+     "col": "N",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "reimbursed",
+     "label": "Reimbursed?",
+     "col": "O",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "P",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "po_no_optional",
+     "label": "PO no. (optional)",
+     "col": "Q",
+     "input": true,
+     "ref": {
+      "sheet": "Purchase_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "wo_no_optional",
+     "label": "WO no. (optional)",
+     "col": "R",
+     "input": true,
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "sale_id_linked",
+     "label": "Sale ID (linked)",
+     "col": "S",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "assessment_id",
+     "label": "Site assessment no. (cost of an assessment)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Site_Assessments",
+      "col": "A"
+     }
+    },
+    {
+     "key": "link_check",
+     "label": "Link check",
+     "col": "T",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "category_2",
+     "label": "Category",
+     "col": "V",
+     "input": false,
+     "type": "text",
+     "hidden": true
+    },
+    {
+     "key": "this_year",
+     "label": "This year (₦)",
+     "col": "W",
+     "input": false,
+     "type": "money",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "name": "Misc_Costs",
+   "title": "Misc costs",
+   "prefix": "MC-",
+   "digits": 4,
+   "trigger": "amount_excl_vat",
+   "columns": [
+    {
+     "key": "cost_id",
+     "label": "Cost ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "po_no",
+     "label": "PO no.",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Purchase_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "wo_no",
+     "label": "WO no.",
+     "col": "D",
+     "input": true,
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "linked_to",
+     "label": "Linked to",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "supplier_customer",
+     "label": "Supplier / customer",
+     "col": "F",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "G",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "assessment_id",
+     "label": "Site assessment no. (cost of an assessment)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Site_Assessments",
+      "col": "A"
+     }
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "H",
+     "input": true,
+     "options": [
+      "Freight",
+      "Customs duty",
+      "Clearing and port charges",
+      "Local transport",
+      "Fuel",
+      "Accommodation",
+      "Permits and levies",
+      "Tools and equipment hire",
+      "Packaging",
+      "Waste disposal",
+      "Bank charges",
+      "Other",
+      "Additional materials"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "payee",
+     "label": "Payee",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount_excl_vat",
+     "label": "Amount excl. VAT (₦)",
+     "col": "K",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "vat_applies",
+     "label": "VAT applies?",
+     "col": "L",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "total_incl_vat",
+     "label": "Total incl. VAT (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid",
+     "label": "Paid?",
+     "col": "O",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "payment_date",
+     "label": "Payment date",
+     "col": "P",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "Q",
+     "input": true,
+     "options": [
+      "Bank transfer",
+      "POS",
+      "Cash",
+      "Direct debit",
+      "Post-dated cheque",
+      "Cheque"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "reference_receipt_no",
+     "label": "Reference / receipt no.",
+     "col": "R",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "total_misc_cost_on_this_po_wo",
+     "label": "Total misc cost on this PO / WO (₦)",
+     "col": "S",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "T",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Purchase_Orders",
+   "title": "Purchase Orders",
+   "prefix": "PO-",
+   "digits": 4,
+   "trigger": "supplier",
+   "columns": [
+    {
+     "key": "po_no",
+     "label": "PO no.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "po_date",
+     "label": "PO date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "supplier",
+     "label": "Supplier",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Suppliers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "supplier_id",
+     "label": "Supplier ID",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "expected_delivery",
+     "label": "Expected delivery",
+     "col": "E",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "quote_no",
+     "label": "Quotation (fills the lines from its parts list)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Quotations",
+      "col": "A"
+     }
+    },
+    {
+     "key": "order_state",
+     "label": "Order state",
+     "col": "F",
+     "input": true,
+     "options": [
+      "Draft",
+      "Sent",
+      "Received",
+      "Confirmed",
+      "Backlogged",
+      "Cancelled"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "receipt_status",
+     "label": "Receipt status",
+     "col": "G",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "subtotal_excl_vat",
+     "label": "Subtotal excl. VAT (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "total_incl_vat",
+     "label": "Total incl. VAT (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "qty_ordered",
+     "label": "Qty ordered",
+     "col": "K",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "qty_received",
+     "label": "Qty received",
+     "col": "L",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "deposit_due",
+     "label": "Deposit due (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "deposit_paid",
+     "label": "Deposit paid (₦)",
+     "col": "N",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "balance_due_date",
+     "label": "Balance due date",
+     "col": "O",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "balance_paid",
+     "label": "Balance paid (₦)",
+     "col": "P",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "amount_outstanding",
+     "label": "Amount outstanding (₦)",
+     "col": "Q",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "R",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "PO_Lines",
+   "title": "PO lines",
+   "prefix": null,
+   "digits": 4,
+   "trigger": null,
+   "columns": [
+    {
+     "key": "po_no",
+     "label": "PO no.",
+     "col": "A",
+     "input": true,
+     "ref": {
+      "sheet": "Purchase_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "line_key",
+     "label": "Line key",
+     "col": "B",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "item_code",
+     "label": "Item code",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "brand_model_ordered",
+     "label": "Brand / model ordered",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "qty_ordered",
+     "label": "Qty ordered",
+     "col": "F",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "unit_cost_override",
+     "label": "Unit cost override (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "unit_cost_used",
+     "label": "Unit cost used (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "supplier_charges_vat",
+     "label": "Supplier charges VAT?",
+     "col": "I",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "line_total_excl_vat",
+     "label": "Line total excl. VAT (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true,
+     "adminOnly": true
+    },
+    {
+     "key": "line_total_incl_vat",
+     "label": "Line total incl. VAT (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "qty_received",
+     "label": "Qty received",
+     "col": "M",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "po_state",
+     "label": "PO state",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "qty_outstanding",
+     "label": "Qty outstanding",
+     "col": "O",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "supplier_invoice_no",
+     "label": "Supplier invoice no.",
+     "col": "P",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "supplier_invoice_date",
+     "label": "Supplier invoice date",
+     "col": "Q",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "R",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "parent": [
+    "Purchase_Orders",
+    "po_no"
+   ]
+  },
+  {
+   "name": "Work_Orders",
+   "title": "Work Orders",
+   "prefix": "WO-",
+   "digits": 4,
+   "trigger": "sale_id",
+   "columns": [
+    {
+     "key": "wo_no",
+     "label": "WO no.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_issued",
+     "label": "Date issued",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "package",
+     "label": "Package",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "site_address",
+     "label": "Site address",
+     "col": "F",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "technician",
+     "label": "Technician",
+     "col": "G",
+     "input": true,
+     "ref": {
+      "sheet": "Technicians",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "technician_id",
+     "label": "Technician ID",
+     "col": "H",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "scheduled_start",
+     "label": "Scheduled start",
+     "col": "I",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "target_completion",
+     "label": "Target completion",
+     "col": "J",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "K",
+     "input": true,
+     "options": [
+      "Planned",
+      "Equipment issued",
+      "In progress",
+      "Completed",
+      "QC passed",
+      "Closed",
+      "Cancelled"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "equipment_issued_on",
+     "label": "Equipment issued on",
+     "col": "L",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "actual_completion",
+     "label": "Actual completion",
+     "col": "M",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "qc_result_qc_01",
+     "label": "QC result (QC-01)",
+     "col": "N",
+     "input": true,
+     "options": [
+      "Accepted",
+      "Accepted with punch list",
+      "Rejected"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "schedule_c_signed",
+     "label": "Schedule C signed?",
+     "col": "O",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "fee_override",
+     "label": "Fee override (₦)",
+     "col": "P",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "technician_fee",
+     "label": "Technician fee (₦)",
+     "col": "Q",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "retention_held",
+     "label": "Retention held (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "retention_release_date",
+     "label": "Retention release date",
+     "col": "S",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "paid_to_technician",
+     "label": "Paid to technician (₦)",
+     "col": "T",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "balance_owed_to_technician",
+     "label": "Balance owed to technician (₦)",
+     "col": "U",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "empire_trainees_on_site",
+     "label": "Empire trainees on site",
+     "col": "V",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "W",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "paid_to_date",
+     "label": "Paid to date (₦)",
+     "col": "X",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "deposit_vat_required",
+     "label": "Deposit + VAT required (₦)",
+     "col": "Y",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "deposit_status",
+     "label": "Deposit status",
+     "col": "Z",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "payment_check",
+     "label": "Payment check",
+     "col": "AA",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "WO_Lines",
+   "title": "Work order lines",
+   "prefix": null,
+   "digits": 4,
+   "trigger": null,
+   "columns": [
+    {
+     "key": "wo_no",
+     "label": "WO no.",
+     "col": "A",
+     "input": true,
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "line_key",
+     "label": "Line key",
+     "col": "B",
+     "input": false,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "item_code",
+     "label": "Item code",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "unit",
+     "label": "Unit",
+     "col": "F",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "qty_required",
+     "label": "Qty required",
+     "col": "G",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "qty_issued",
+     "label": "Qty issued",
+     "col": "H",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "qty_installed",
+     "label": "Qty installed",
+     "col": "I",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "qty_still_to_issue",
+     "label": "Qty still to issue",
+     "col": "J",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "line_status",
+     "label": "Line status",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "unit_cost",
+     "label": "Unit cost (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "line_cost",
+     "label": "Line cost (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "N",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "parent": [
+    "Work_Orders",
+    "wo_no"
+   ]
+  },
+  {
+   "name": "Inventory",
+   "title": "Inventory",
+   "prefix": "STK-",
+   "digits": 5,
+   "trigger": "item_code",
+   "columns": [
+    {
+     "key": "stock_id",
+     "label": "Stock ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_received",
+     "label": "Date received",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "item_code",
+     "label": "Item code",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "make_actual",
+     "label": "Make (actual)",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "model_actual",
+     "label": "Model (actual)",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "serial_number",
+     "label": "Serial number",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "po_no",
+     "label": "PO no.",
+     "col": "I",
+     "input": true,
+     "ref": {
+      "sheet": "Purchase_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "supplier",
+     "label": "Supplier",
+     "col": "J",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "unit_cost",
+     "label": "Unit cost (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "warranty_months",
+     "label": "Warranty (months)",
+     "col": "L",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "M",
+     "input": true,
+     "options": [
+      "In stock",
+      "Reserved",
+      "Issued to technician",
+      "Installed",
+      "Sold",
+      "Returned to supplier",
+      "Faulty - RMA",
+      "Written off"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "location",
+     "label": "Location",
+     "col": "N",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "O",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "P",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "work_order_no",
+     "label": "Work order no.",
+     "col": "Q",
+     "input": true,
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "installed_date",
+     "label": "Installed date",
+     "col": "R",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "warranty_start",
+     "label": "Warranty start",
+     "col": "S",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "warranty_end",
+     "label": "Warranty end",
+     "col": "T",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "days_of_warranty_left",
+     "label": "Days of warranty left",
+     "col": "U",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "warranty_status",
+     "label": "Warranty status",
+     "col": "V",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "W",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "duplicate_serial",
+     "label": "Duplicate serial?",
+     "col": "X",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Stock_Movements",
+   "title": "Stock Movements",
+   "prefix": "MOV-",
+   "digits": 4,
+   "trigger": "item_code",
+   "columns": [
+    {
+     "key": "movement_id",
+     "label": "Movement ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "type",
+     "label": "Type",
+     "col": "C",
+     "input": true,
+     "options": [
+      "Receipt",
+      "Issue to WO",
+      "Return from site",
+      "Sale to customer",
+      "Adjustment",
+      "Write-off"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "item_code",
+     "label": "Item code",
+     "col": "D",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "qty_in",
+     "label": "Qty in",
+     "col": "F",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "qty_out",
+     "label": "Qty out",
+     "col": "G",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "po_no",
+     "label": "PO no.",
+     "col": "H",
+     "input": true,
+     "ref": {
+      "sheet": "Purchase_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "work_order_no",
+     "label": "Work order no.",
+     "col": "I",
+     "input": true,
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID (materials sold to a customer)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     }
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "unit_cost",
+     "label": "Unit cost (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "value_issued",
+     "label": "Value issued (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "sale_id_via_wo",
+     "label": "Sale ID (typed, or via the WO)",
+     "col": "M",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Maintenance",
+   "title": "Maintenance",
+   "prefix": "MNT-",
+   "digits": 4,
+   "trigger": "sale_id",
+   "columns": [
+    {
+     "key": "maintenance_id",
+     "label": "Maintenance ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "B",
+     "input": true,
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "C",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "package",
+     "label": "Package",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "maintenance_year_1_2_3",
+     "label": "Maintenance year (1, 2, 3...)",
+     "col": "E",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "installed_on",
+     "label": "Installed on",
+     "col": "F",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "cover_starts",
+     "label": "Cover starts",
+     "col": "G",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "cover_ends",
+     "label": "Cover ends",
+     "col": "H",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "fee_override",
+     "label": "Fee override (₦)",
+     "col": "I",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "yearly_fee",
+     "label": "Yearly fee (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "how_billed",
+     "label": "How billed",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "amount_to_invoice_excl_vat",
+     "label": "Amount to invoice excl. VAT (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "total_due",
+     "label": "Total due (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "invoice_no",
+     "label": "Invoice no.",
+     "col": "O",
+     "input": true,
+     "ref": {
+      "sheet": "Invoices",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "paid",
+     "label": "Paid (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance",
+     "label": "Balance (₦)",
+     "col": "Q",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "visit_date",
+     "label": "Visit date",
+     "col": "R",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "technician",
+     "label": "Technician",
+     "col": "S",
+     "input": true,
+     "ref": {
+      "sheet": "Technicians",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "visit_status",
+     "label": "Visit status",
+     "col": "T",
+     "input": true,
+     "options": [
+      "Scheduled",
+      "Completed",
+      "Missed",
+      "Rescheduled"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "alert",
+     "label": "Alert",
+     "col": "U",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "visit_report_notes",
+     "label": "Visit report / notes",
+     "col": "V",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Warranty_Register",
+   "title": "Warranty Register",
+   "prefix": "WR-",
+   "digits": 5,
+   "trigger": "wo_no",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "register_id",
+     "label": "Register no.",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "wo_no",
+     "label": "Work order",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     }
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     }
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "site_address",
+     "label": "Site address",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "cover",
+     "label": "Cover",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Manufacturer warranty",
+      "Extended warranty (Solarcare)"
+     ]
+    },
+    {
+     "key": "item_code",
+     "label": "Item code",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     }
+    },
+    {
+     "key": "description",
+     "label": "Item / plan",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "serial_number",
+     "label": "Serial number",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "qty",
+     "label": "Qty",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "stock_id",
+     "label": "Stock unit",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "ew_no",
+     "label": "Extended warranty no.",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Extended_Warranty",
+      "col": "A"
+     }
+    },
+    {
+     "key": "installed_on",
+     "label": "Installed on (cover starts)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "warranty_months",
+     "label": "Warranty (months)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "warranty_ends",
+     "label": "Cover ends",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "days_left",
+     "label": "Days of cover left",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "warranty_status",
+     "label": "Warranty status",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes (claims, replacements)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Warranty_Claims",
+   "title": "Warranty Claims",
+   "prefix": "CLM-",
+   "digits": 4,
+   "trigger": "serial_number",
+   "columns": [
+    {
+     "key": "claim_id",
+     "label": "Claim ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_reported",
+     "label": "Date reported",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "serial_number",
+     "label": "Serial number",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Inventory",
+      "col": "H"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "item",
+     "label": "Item",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID",
+     "col": "F",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "warranty_status_at_claim",
+     "label": "Warranty status at claim",
+     "col": "G",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "fault_description",
+     "label": "Fault description",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "reported_by",
+     "label": "Reported by",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "technician",
+     "label": "Technician",
+     "col": "J",
+     "input": true,
+     "ref": {
+      "sheet": "Technicians",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "action",
+     "label": "Action",
+     "col": "K",
+     "input": true,
+     "options": [
+      "Repair",
+      "Replace",
+      "Refund",
+      "Rejected"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "supplier_rma_no",
+     "label": "Supplier RMA no.",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "replacement_serial_no",
+     "label": "Replacement serial no.",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "date_resolved",
+     "label": "Date resolved",
+     "col": "N",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "O",
+     "input": true,
+     "options": [
+      "Open",
+      "With supplier",
+      "Resolved",
+      "Rejected"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "days_open",
+     "label": "Days open",
+     "col": "P",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "Q",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Shutdown_Boxes",
+   "title": "Shutdown Boxes",
+   "prefix": "SDB-",
+   "digits": 4,
+   "trigger": "box_serial",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "box_id",
+     "label": "Box no.",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "box_model",
+     "label": "Box model (GSM relay)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "box_serial",
+     "label": "Box serial no.",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "sim_iccid",
+     "label": "SIM ICCID (Simbase)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "sim_number",
+     "label": "SIM phone number",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "customer",
+     "label": "Customer",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Customers",
+      "col": "B"
+     }
+    },
+    {
+     "key": "customer_id",
+     "label": "Customer ID",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "sale_id",
+     "label": "Sale ID (financed sale)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Sales",
+      "col": "A"
+     }
+    },
+    {
+     "key": "wo_no",
+     "label": "Installed on work order",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     }
+    },
+    {
+     "key": "installed_on",
+     "label": "Installed on",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Box status",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "In stock",
+      "Installed",
+      "Removed"
+     ]
+    },
+    {
+     "key": "power",
+     "label": "Power should be",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "box_state",
+     "label": "What the box was told, and its reply",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "pause_until",
+     "label": "Shutoff paused until (payment reported, waiting for confirmation)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "paid_until",
+     "label": "Power paid until (incl. grace days)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "next_due_date",
+     "label": "Next instalment due",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "instalments_behind",
+     "label": "Instalments behind",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "arrears",
+     "label": "Arrears (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "override_until",
+     "label": "Power on until (approved: admin or Finance)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "override_reason",
+     "label": "Reason for keeping the power on",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "tech_access_for",
+     "label": "Technician allowed to set up and test this box (granted by an admin)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Technicians",
+      "col": "B"
+     },
+     "adminOnly": true
+    },
+    {
+     "key": "tech_access_until",
+     "label": "Technician access until (date)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date",
+     "adminOnly": true
+    },
+    {
+     "key": "override_by",
+     "label": "Approved by",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "last_code_sent",
+     "label": "Last code sent",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "last_code_at",
+     "label": "Last code sent at",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "last_box_reply",
+     "label": "Last reply from the box",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "last_reply_at",
+     "label": "Box replied at",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "last_check_at",
+     "label": "Box asked its state at",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "field_hold_until",
+     "label": "Automatic codes paused until (field test, office hold or lock)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "field_hold_by",
+     "label": "Field test by (technician)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "field_hold_wo",
+     "label": "Field test for work order",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text",
+     "hidden": true
+    },
+    {
+     "key": "last_state_sent",
+     "label": "Last told the box",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "setup_stage",
+     "label": "Box setup (2 steps)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "send_error",
+     "label": "Last sending problem",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "state_alert",
+     "label": "Wrong-state alert (power loss or tampering)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "state_alert_since",
+     "label": "Wrong state since",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text",
+     "hidden": true
+    },
+    {
+     "key": "state_alert_count",
+     "label": "Wrong replies (this alert)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "number",
+     "hidden": true
+    },
+    {
+     "key": "send_tries",
+     "label": "Times sent (this state)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "number",
+     "hidden": true
+    },
+    {
+     "key": "no_answer_noted",
+     "label": "Staff told the box is not answering",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text",
+     "hidden": true
+    },
+    {
+     "key": "box_password",
+     "label": "Box password (set by the app)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text",
+     "adminOnly": true
+    },
+    {
+     "key": "check",
+     "label": "Check",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Suppliers",
+   "title": "Suppliers",
+   "prefix": "SUP-",
+   "digits": 4,
+   "trigger": "supplier_name",
+   "columns": [
+    {
+     "key": "supplier_id",
+     "label": "Supplier ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "supplier_name",
+     "label": "Supplier name",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "contact_person",
+     "label": "Contact person",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address",
+     "label": "Address",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "brands_items_supplied",
+     "label": "Brands / items supplied",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "payment_terms",
+     "label": "Payment terms",
+     "col": "H",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "tin_vat_no",
+     "label": "TIN / VAT no.",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "rating_1_5",
+     "label": "Rating (1-5)",
+     "col": "J",
+     "input": true,
+     "options": [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "K",
+     "input": true,
+     "options": [
+      "Active",
+      "Inactive"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "total_purchases_incl_vat",
+     "label": "Total purchases incl. VAT (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "open_pos",
+     "label": "Open POs",
+     "col": "M",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "owed_to_supplier",
+     "label": "Owed to supplier (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "test_account",
+     "label": "Test account (training: left out of the books; never sees or hears of a portal job)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "O",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Technicians",
+   "title": "Technicians",
+   "prefix": "TECH-",
+   "digits": 4,
+   "trigger": "name",
+   "columns": [
+    {
+     "key": "technician_id",
+     "label": "Technician ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "name",
+     "label": "Name",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "company",
+     "label": "Company",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "role",
+     "label": "Role",
+     "col": "D",
+     "input": true,
+     "options": [
+      "Lead technician",
+      "Electrician",
+      "Technician",
+      "Trainee",
+      "Trainer"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "certificates_qualifications",
+     "label": "Certificates / qualifications",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "id_verified",
+     "label": "ID verified?",
+     "col": "H",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "I",
+     "input": true,
+     "options": [
+      "Active",
+      "Inactive"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "jobs_assigned",
+     "label": "Jobs assigned",
+     "col": "J",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "jobs_completed",
+     "label": "Jobs completed",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "fees_earned",
+     "label": "Fees earned (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "fees_still_owed",
+     "label": "Fees still owed (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "test_account",
+     "label": "Test account (training: left out of the books; never sees or hears of a portal job)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "N",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "average_rating",
+     "label": "Average rating (out of 5)",
+     "col": "O",
+     "input": false,
+     "type": "number",
+     "appOnly": true
+    },
+    {
+     "key": "ratings_received",
+     "label": "Ratings received",
+     "col": "P",
+     "input": false,
+     "type": "number",
+     "appOnly": true
+    }
+   ]
+  },
+  {
+   "name": "Feedback",
+   "title": "Feedback",
+   "prefix": "FB-",
+   "digits": 4,
+   "trigger": "from_name",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "feedback_id",
+     "label": "Feedback ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "from_type",
+     "label": "From",
+     "col": "C",
+     "input": true,
+     "options": [
+      "Customer",
+      "Technician",
+      "Supplier",
+      "Marketer",
+      "Car buyer",
+      "Fleet client",
+      "Fleet operator"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "from_name",
+     "label": "Name",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "about_work_order",
+     "label": "About work order",
+     "col": "E",
+     "input": true,
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "technician",
+     "label": "Technician",
+     "col": "F",
+     "input": true,
+     "ref": {
+      "sheet": "Technicians",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "overall_rating",
+     "label": "Overall rating (1-5)",
+     "col": "G",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "technician_rating",
+     "label": "Technician rating (1-5)",
+     "col": "H",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "would_recommend",
+     "label": "Would recommend Empire?",
+     "col": "I",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "comments",
+     "label": "Comments",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "follow_up",
+     "label": "Follow-up",
+     "col": "K",
+     "input": true,
+     "options": [
+      "New",
+      "Followed up",
+      "No action needed"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "staff_notes",
+     "label": "Staff notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "website_consent",
+     "label": "Customer agreed to show it on the website? (Yes/No)",
+     "col": "M",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "website",
+     "label": "Website (blank = automatic; Hide keeps it off)",
+     "col": "N",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Hide"
+     ]
+    },
+    {
+     "key": "website_name",
+     "label": "Name shown on website",
+     "col": "O",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "on_website",
+     "label": "On the website now",
+     "col": "P",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Items",
+   "title": "Items",
+   "prefix": null,
+   "digits": 4,
+   "trigger": null,
+   "columns": [
+    {
+     "key": "item_code",
+     "label": "Item code",
+     "col": "A",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "C",
+     "input": true,
+     "options": [
+      "Panel",
+      "Inverter",
+      "Battery",
+      "Accessory",
+      "Shut-off device",
+      "Monitoring",
+      "Service"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "make",
+     "label": "Make",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "model_spec",
+     "label": "Model / spec",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "capacity_w_kva_kwh",
+     "label": "Capacity (W / kVA / kWh)",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "unit",
+     "label": "Unit",
+     "col": "G",
+     "input": true,
+     "options": [
+      "pc",
+      "set",
+      "lot",
+      "m",
+      "pair",
+      "service"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "serialised",
+     "label": "Serialised?",
+     "col": "H",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "standard_unit_cost",
+     "label": "Standard unit cost (₦)",
+     "col": "I",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "warranty_months",
+     "label": "Warranty (months)",
+     "col": "J",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "reorder_level_set_yours",
+     "label": "Reorder level (set yours)",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "preferred_supplier",
+     "label": "Preferred supplier",
+     "col": "L",
+     "input": true,
+     "ref": {
+      "sheet": "Suppliers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "active",
+     "label": "Active?",
+     "col": "M",
+     "input": true,
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "type": "yesno"
+    },
+    {
+     "key": "notes_source",
+     "label": "Notes / source",
+     "col": "N",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "keyCol": "item_code"
+  },
+  {
+   "name": "Package_BOM",
+   "title": "Package bill of materials",
+   "prefix": null,
+   "digits": 4,
+   "trigger": null,
+   "columns": [
+    {
+     "key": "item_code",
+     "label": "Item code",
+     "col": "A",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "B",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "C",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "capacity",
+     "label": "Capacity",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "unit_cost",
+     "label": "Unit cost (₦)",
+     "col": "E",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "starter_1_bed",
+     "label": "Starter (1 bed)",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "standard_2_bed",
+     "label": "Standard (2 bed)",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "premium_3_bed",
+     "label": "Premium (3 bed)",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "heavy_4_bed",
+     "label": "Heavy (4 bed)",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "heavy_5_bed",
+     "label": "Heavy (5 bed)",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "basic_lite",
+     "label": "Basic Lite",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "basic_plus",
+     "label": "Basic Plus",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "basic_max",
+     "label": "Basic Max",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "keyCol": "item_code"
+  },
+  {
+   "name": "Employees",
+   "title": "Employees",
+   "prefix": "EMP-",
+   "digits": 4,
+   "trigger": "full_name",
+   "columns": [
+    {
+     "key": "employee_id",
+     "label": "Employee ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "full_name",
+     "label": "Full name",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "job_title",
+     "label": "Job title",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "department",
+     "label": "Department",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "employment_type",
+     "label": "Employment type",
+     "col": "E",
+     "input": true,
+     "options": [
+      "Full-time",
+      "Part-time",
+      "Contract"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "start_date",
+     "label": "Start date",
+     "col": "F",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "G",
+     "input": true,
+     "options": [
+      "Active",
+      "On leave",
+      "Left"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "monthly_basic_salary",
+     "label": "Monthly basic salary (₦)",
+     "col": "J",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "bank_name",
+     "label": "Bank name",
+     "col": "K",
+     "input": true,
+     "type": "text",
+     "adminOnly": true
+    },
+    {
+     "key": "account_no",
+     "label": "Account no.",
+     "col": "L",
+     "input": true,
+     "type": "text",
+     "adminOnly": true
+    },
+    {
+     "key": "end_date",
+     "label": "End date",
+     "col": "M",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "gross_pay_this_year",
+     "label": "Gross pay this year (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "net_pay_this_year",
+     "label": "Net pay this year (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "P",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "customers_referred",
+     "label": "Customers referred",
+     "col": "Q",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "referral_bonus_earned",
+     "label": "Referral bonus earned so far (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "referral_bonus_when_all_paid",
+     "label": "Referral bonus when customers finish paying (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "referral_bonus_paid_on_payroll",
+     "label": "Referral bonus paid on Payroll (₦)",
+     "col": "S",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "referral_bonus_owed",
+     "label": "Referral bonus owed (₦)",
+     "col": "T",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid_per_sales_flags",
+     "label": "Paid per Sales flags (₦)",
+     "col": "U",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "reconciliation",
+     "label": "Reconciliation",
+     "col": "V",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Payroll",
+   "title": "Payroll",
+   "prefix": "PSL-",
+   "digits": 4,
+   "trigger": "employee",
+   "columns": [
+    {
+     "key": "payslip_no",
+     "label": "Payslip no.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "pay_month_any_date_in_month",
+     "label": "Pay month (any date in month)",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "employee",
+     "label": "Employee",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "employee_id",
+     "label": "Employee ID",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "basic_salary_override",
+     "label": "Basic salary override (₦)",
+     "col": "E",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "basic_salary_used",
+     "label": "Basic salary used (₦)",
+     "col": "F",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "allowances",
+     "label": "Allowances (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "overtime",
+     "label": "Overtime (₦)",
+     "col": "H",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "bonus",
+     "label": "Bonus (₦)",
+     "col": "I",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "bonus_reason",
+     "label": "Bonus reason",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "gross_pay",
+     "label": "Gross pay (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paye_tax",
+     "label": "PAYE tax (₦)",
+     "col": "L",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "employee_pension",
+     "label": "Employee pension (₦)",
+     "col": "M",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "other_deductions",
+     "label": "Other deductions (₦)",
+     "col": "N",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "net_pay",
+     "label": "Net pay (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "P",
+     "input": true,
+     "options": [
+      "Draft",
+      "Approved",
+      "Paid"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "date_paid",
+     "label": "Date paid",
+     "col": "Q",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "R",
+     "input": true,
+     "options": [
+      "Bank transfer",
+      "POS",
+      "Cash",
+      "Direct debit",
+      "Post-dated cheque",
+      "Cheque"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "S",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "T",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Loans",
+   "title": "Solar operation loans",
+   "prefix": "LN-",
+   "digits": 4,
+   "trigger": "lender",
+   "columns": [
+    {
+     "key": "loan_id",
+     "label": "Loan ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_received",
+     "label": "Date received",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "lender",
+     "label": "Lender",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "lender_type",
+     "label": "Lender type",
+     "col": "D",
+     "input": true,
+     "options": [
+      "Bank",
+      "Investor",
+      "Director",
+      "Microfinance",
+      "Government scheme",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "purpose",
+     "label": "Purpose",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount_borrowed",
+     "label": "Amount borrowed (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "interest_rate_per_year",
+     "label": "Interest rate per year",
+     "col": "G",
+     "input": true,
+     "type": "percent"
+    },
+    {
+     "key": "interest_method",
+     "label": "Interest method",
+     "col": "H",
+     "input": true,
+     "options": [
+      "Reducing balance",
+      "Flat"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "term_months",
+     "label": "Term (months)",
+     "col": "I",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "first_repayment_date",
+     "label": "First repayment date",
+     "col": "J",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "repayment_override",
+     "label": "Repayment override (₦)",
+     "col": "K",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "monthly_repayment",
+     "label": "Monthly repayment (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "total_to_repay",
+     "label": "Total to repay (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "total_interest_over_term",
+     "label": "Total interest over term (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid_to_date",
+     "label": "Paid to date (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "principal_repaid",
+     "label": "Principal repaid (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "interest_paid",
+     "label": "Interest paid (₦)",
+     "col": "Q",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance_owed",
+     "label": "Balance owed (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "repayments_due_to_date",
+     "label": "Repayments due to date",
+     "col": "S",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "arrears",
+     "label": "Arrears (₦)",
+     "col": "T",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "next_due_date",
+     "label": "Next due date",
+     "col": "U",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "V",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "W",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Loan_Payments",
+   "title": "Loan repayments",
+   "prefix": "LP-",
+   "digits": 5,
+   "trigger": "loan_id",
+   "columns": [
+    {
+     "key": "payment_id",
+     "label": "Payment ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_paid",
+     "label": "Date paid",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "loan_id",
+     "label": "Loan ID",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Loans",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "lender",
+     "label": "Lender",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "amount_paid",
+     "label": "Amount paid (₦)",
+     "col": "E",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "interest_override",
+     "label": "Interest override (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "interest",
+     "label": "Interest (₦)",
+     "col": "G",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "principal",
+     "label": "Principal (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance_owed_after",
+     "label": "Balance owed after (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "J",
+     "input": true,
+     "options": [
+      "Bank transfer",
+      "POS",
+      "Cash",
+      "Direct debit",
+      "Post-dated cheque",
+      "Cheque"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "paid_from_bank_account",
+     "label": "Paid from (bank / account)",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  }
+ ]
+}

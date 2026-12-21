@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import Navbar from '@/components/public/Navbar'
 import Footer from '@/components/public/Footer'
 import PortfolioModal from '@/components/public/PortfolioModal'
+import PortfolioPreview from '@/components/public/PortfolioPreview'
 import { getPublicPortfolio, getContentSection, recordVisit } from '@/lib/api'
 import type { PortfolioItem } from '@/lib/types'
 import { generateSessionId } from '@/lib/utils'
@@ -18,38 +19,54 @@ export default function PortfolioPage() {
   const { data: footerContent = {} } = useQuery({ queryKey: ['content', 'footer'], queryFn: () => getContentSection('footer') })
   const { data: contactContent = {} } = useQuery({ queryKey: ['content', 'contact'], queryFn: () => getContentSection('contact') })
 
+  // /portfolio/?category=Construction opens with that category selected
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('category')
+    const match = wanted && items.find((i) => (i.category ?? '').toLowerCase() === wanted.toLowerCase())?.category
+    if (match) setFilter(match)
+  }, [items])
+
   useEffect(() => {
     const sid = sessionStorage.getItem('emp_sid') || generateSessionId()
     sessionStorage.setItem('emp_sid', sid)
     recordVisit('/portfolio', document.referrer, sid)
   }, [])
 
-  const categories: string[] = ['All', ...Array.from(new Set(items.map((i) => i.category).filter((c): c is string => c !== null)))]
+  // tabs in the order of the businesses: solar, then automobile, then construction, then anything else
+  const rank = (c: string) => { const l = c.toLowerCase(); return /solar|energy/.test(l) ? 0 : /auto|car|vehicle/.test(l) ? 1 : /constr|build/.test(l) ? 2 : 3 }
+  const categories: string[] = ['All', ...Array.from(new Set(items.map((i) => i.category).filter((c): c is string => !!c)))
+    .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))]
   const filtered = filter === 'All' ? items : items.filter((i) => i.category === filter)
 
   return (
     <>
       <Navbar />
-      <main className="pt-24">
+      <main className="pt-[108px]">
         {/* Header */}
-        <div className="bg-empire-navy py-20 text-center">
-          <p className="text-empire-gold font-medium tracking-widest uppercase text-sm mb-2">Our Work</p>
-          <h1 className="section-title text-white text-4xl md:text-5xl">Portfolio</h1>
+        <div className="bg-energy-gradient py-20 text-center">
+          <p className="text-empire-gold font-medium tracking-widest uppercase text-sm mb-2">Projects</p>
+          <h1 className="section-title text-white text-4xl md:text-5xl">Our Work</h1>
           <div className="gold-divider" />
           <p className="text-gray-400 mt-4 max-w-xl mx-auto">
-            Hover over each project to reveal the stunning after transformation
+            Solar, automobile and construction projects we have delivered
           </p>
         </div>
 
+        {/* Our Work: the featured before-and-after showcase (moved here from the Company page) */}
+        {items.length > 0 && (
+          <PortfolioPreview items={items} eyebrow="Featured" title="Transformations" viewAll={false}
+            subtitle="Hover over a project to see the before. Tap it for the full story." />
+        )}
+
         {/* Filters */}
-        <div className="bg-empire-cream py-6 sticky top-16 z-10 shadow-sm">
+        <div id="all-projects" className="bg-empire-cream py-6 sticky top-16 z-10 shadow-sm">
           <div className="container mx-auto px-4 flex flex-wrap gap-3 justify-center">
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setFilter(cat)}
-                className={`px-5 py-2 rounded-sm text-sm font-medium transition-all ${
+                className={`px-5 py-2 rounded-xl text-sm font-medium transition-all ${
                   filter === cat
                     ? 'bg-empire-navy text-empire-gold'
                     : 'bg-white text-gray-600 hover:border-empire-gold border border-gray-200'
@@ -86,14 +103,16 @@ function PortfolioCard({ item, onSelect }: Readonly<{ item: PortfolioItem; onSel
 
   let beforeImages: string[] = item.beforeImages?.length ? item.beforeImages : []
   if (!beforeImages.length && item.beforeImage) beforeImages = [item.beforeImage]
+  // "Before" and "After" only when both sets were uploaded; otherwise the pictures are just "Photos"
+  const both = afterImages.length > 0 && beforeImages.length > 0
 
   return (
     <div className="card overflow-hidden">
       {/* After images — shown first */}
-      <ImageStrip label="After" images={afterImages} title={item.title} variant="gold" onImageClick={onSelect} />
+      <ImageStrip label={both ? 'After' : 'Photos'} images={afterImages} title={item.title} variant="gold" onImageClick={onSelect} />
 
       {/* Before images — shown below */}
-      <ImageStrip label="Before" images={beforeImages} title={item.title} variant="navy" onImageClick={onSelect} />
+      <ImageStrip label={both ? 'Before' : 'Photos'} images={beforeImages} title={item.title} variant="navy" onImageClick={onSelect} />
 
       <div className="p-5">
         <h3 className="font-heading font-semibold text-empire-navy text-lg mb-2">{item.title}</h3>

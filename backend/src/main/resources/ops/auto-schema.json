@@ -1,0 +1,4415 @@
+{
+ "version": 1,
+ "settings": {
+  "autoFxRate": 1395,
+  "autoVatRate": 0.075,
+  "autoVatOff": "No",
+  "autoVatOffFrom": "",
+  "autoCompanyName": "Empire Investments International Limited",
+  "autoRcNumber": "RC 1224024",
+  "autoAddress": "11 Crescent C Close, House 7, Kado Estate, Abuja",
+  "autoPhone": "09066059936",
+  "autoEmail": "empireinvestmentsinternational@gmail.com",
+  "autoBankName": "UBA",
+  "autoAccountName": "Empire Investments International Limited",
+  "autoAccountNumber": "1018827533",
+  "autoQuoteValidDays": 7,
+  "autoInvoiceTermsDays": 7,
+  "autoDepreciationPct": 0.2,
+  "autoNormalKmPerMonth": 3000,
+  "autoExtraKmCost": 30,
+  "autoSlowCarDays": 60,
+  "autoMoneyCostPct": 0.2,
+  "autoStartMonth": "2026-01-01",
+  "citLargeRate": 0.3,
+  "citSmallRate": 0,
+  "citTurnoverLimit": 100000000,
+  "citFixedAssetsLimit": 250000000
+ },
+ "departments": {
+  "AUTOMOBILE": {
+   "label": "Automobile (all departments)",
+   "edit": [
+    "Auto_Vehicles",
+    "Auto_Sales",
+    "Auto_Buyer_Payments",
+    "Auto_Expenses",
+    "Auto_Supplier_Payments",
+    "Auto_Quotations",
+    "Auto_Invoices",
+    "Auto_Fleet_Cars",
+    "Auto_Vendor_Payments",
+    "Auto_Client_Payments",
+    "Auto_Customers",
+    "Auto_Vendors",
+    "Auto_Clients",
+    "Auto_Suppliers",
+    "Auto_Client_Loans",
+    "Auto_Client_Loan_Repayments",
+    "Auto_Client_Statements",
+    "Auto_Marketers",
+    "Auto_Marketer_Referrals",
+    "Auto_Marketer_Payments",
+    "Auto_Leads",
+    "Auto_Odometer"
+   ],
+   "view": [
+    "Auto_Vehicles",
+    "Auto_Sales",
+    "Auto_Buyer_Payments",
+    "Auto_Expenses",
+    "Auto_Supplier_Payments",
+    "Auto_Quotations",
+    "Auto_Invoices",
+    "Auto_Fleet_Cars",
+    "Auto_Vendor_Payments",
+    "Auto_Client_Payments",
+    "Auto_Customers",
+    "Auto_Vendors",
+    "Auto_Clients",
+    "Auto_Suppliers",
+    "Auto_Client_Loans",
+    "Auto_Client_Loan_Repayments",
+    "Auto_Client_Statements",
+    "Auto_Marketers",
+    "Auto_Marketer_Referrals",
+    "Auto_Marketer_Payments",
+    "Auto_Employees",
+    "Feedback",
+    "Auto_Leads",
+    "Auto_Odometer"
+   ]
+  },
+  "ACCOUNTS": {
+   "label": "Accounts and Audit",
+   "edit": [
+    "Company_Entries",
+    "Company_VAT_Payments",
+    "Company_Tax_Payments",
+    "Company_Fixed_Assets",
+    "Company_Cash",
+    "Market_Indicators",
+    "Power_Sector_Watch"
+   ],
+   "view": [
+    "Customers",
+    "Quotations",
+    "Quotation_Lines",
+    "Sales",
+    "Marketers",
+    "Extended_Warranty",
+    "Invoices",
+    "Invoice_Lines",
+    "Payments",
+    "PDC_Register",
+    "Referral_Payments",
+    "Expenses",
+    "Misc_Costs",
+    "Purchase_Orders",
+    "PO_Lines",
+    "Work_Orders",
+    "WO_Lines",
+    "Inventory",
+    "Stock_Movements",
+    "Suppliers",
+    "Technicians",
+    "Items",
+    "Package_BOM",
+    "Loans",
+    "Loan_Payments",
+    "Auto_Customers",
+    "Auto_Vehicles",
+    "Auto_Sales",
+    "Auto_Buyer_Payments",
+    "Auto_Expenses",
+    "Auto_Suppliers",
+    "Auto_Supplier_Payments",
+    "Auto_Quotations",
+    "Auto_Invoices",
+    "Auto_Vendors",
+    "Auto_Clients",
+    "Auto_Fleet_Cars",
+    "Auto_Vendor_Payments",
+    "Auto_Client_Payments",
+    "Auto_Client_Loans",
+    "Auto_Client_Loan_Repayments",
+    "Auto_Client_Statements",
+    "Auto_Marketers",
+    "Auto_Marketer_Referrals",
+    "Auto_Marketer_Payments",
+    "Auto_Loans",
+    "Auto_Repayments",
+    "Company_Entries",
+    "Company_VAT_Payments",
+    "Company_Tax_Payments",
+    "Company_Fixed_Assets",
+    "Company_Cash",
+    "Market_Indicators",
+    "Power_Sector_Watch",
+    "Auto_Odometer"
+   ]
+  },
+  "AUTO_SALES": {
+   "label": "Automobile Sales",
+   "edit": [
+    "Auto_Leads",
+    "Auto_Customers",
+    "Auto_Quotations",
+    "Auto_Sales",
+    "Auto_Marketers",
+    "Auto_Marketer_Referrals"
+   ],
+   "view": [
+    "Auto_Leads",
+    "Auto_Customers",
+    "Auto_Quotations",
+    "Auto_Sales",
+    "Auto_Marketers",
+    "Auto_Marketer_Referrals",
+    "Auto_Vehicles",
+    "Auto_Buyer_Payments",
+    "Auto_Invoices",
+    "Auto_Fleet_Cars",
+    "Auto_Clients",
+    "Auto_Vendors",
+    "Auto_Odometer"
+   ]
+  },
+  "AUTO_FINANCE": {
+   "label": "Automobile Finance",
+   "edit": [
+    "Auto_Invoices",
+    "Auto_Buyer_Payments",
+    "Auto_Expenses",
+    "Auto_Supplier_Payments",
+    "Auto_Vendor_Payments",
+    "Auto_Client_Payments",
+    "Auto_Client_Loans",
+    "Auto_Client_Loan_Repayments",
+    "Auto_Client_Statements",
+    "Auto_Marketer_Payments"
+   ],
+   "view": [
+    "Auto_Invoices",
+    "Auto_Buyer_Payments",
+    "Auto_Expenses",
+    "Auto_Supplier_Payments",
+    "Auto_Vendor_Payments",
+    "Auto_Client_Payments",
+    "Auto_Client_Loans",
+    "Auto_Client_Loan_Repayments",
+    "Auto_Client_Statements",
+    "Auto_Marketer_Payments",
+    "Auto_Sales",
+    "Auto_Customers",
+    "Auto_Quotations",
+    "Auto_Vehicles",
+    "Auto_Suppliers",
+    "Auto_Vendors",
+    "Auto_Clients",
+    "Auto_Fleet_Cars",
+    "Auto_Marketers",
+    "Auto_Marketer_Referrals",
+    "Auto_Odometer"
+   ]
+  },
+  "AUTO_OPERATIONS": {
+   "label": "Automobile Operations",
+   "edit": [
+    "Auto_Vehicles",
+    "Auto_Suppliers",
+    "Auto_Fleet_Cars",
+    "Auto_Vendors",
+    "Auto_Clients",
+    "Auto_Odometer"
+   ],
+   "view": [
+    "Auto_Vehicles",
+    "Auto_Suppliers",
+    "Auto_Fleet_Cars",
+    "Auto_Vendors",
+    "Auto_Clients",
+    "Auto_Sales",
+    "Auto_Customers",
+    "Auto_Supplier_Payments",
+    "Auto_Vendor_Payments",
+    "Auto_Client_Payments",
+    "Auto_Client_Statements",
+    "Auto_Expenses",
+    "Auto_Odometer"
+   ]
+  }
+ },
+ "sheets": [
+  {
+   "name": "Auto_Vehicles",
+   "title": "Vehicles",
+   "book": "auto",
+   "prefix": "CAR-",
+   "digits": 3,
+   "columns": [
+    {
+     "key": "car_id",
+     "label": "Car ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "purchase_date",
+     "label": "Purchase Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "year",
+     "label": "Year",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "make",
+     "label": "Make",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "model",
+     "label": "Model",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "vin",
+     "label": "VIN",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "source_type",
+     "label": "Source Type",
+     "col": "G",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Auto Auction",
+      "Private Seller",
+      "Overseas Dealer",
+      "Local Purchase"
+     ]
+    },
+    {
+     "key": "seller_auction",
+     "label": "Seller / Auction",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "country_state",
+     "label": "Country / State",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "lot_stock",
+     "label": "Lot / Stock #",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "purchase_price_usd",
+     "label": "Purchase Price ($)",
+     "col": "K",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "auction_buyer_fees_usd",
+     "label": "Auction / Buyer Fees ($)",
+     "col": "L",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "inland_towing_usd",
+     "label": "Inland Towing ($)",
+     "col": "M",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "ocean_shipping_usd",
+     "label": "Ocean Shipping ($)",
+     "col": "N",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "other_overseas_usd",
+     "label": "Other Overseas ($)",
+     "col": "O",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "total_overseas_usd",
+     "label": "Total Overseas ($)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "rate_usd",
+     "label": "Rate (₦/$)",
+     "col": "Q",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "overseas_cost",
+     "label": "Overseas Cost (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "customs_duty_levies",
+     "label": "Customs Duty & Levies (₦)",
+     "col": "S",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "clearing_agent_fees",
+     "label": "Clearing Agent Fees (₦)",
+     "col": "T",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "port_terminal_charges",
+     "label": "Port / Terminal Charges (₦)",
+     "col": "U",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "local_delivery",
+     "label": "Local Delivery (₦)",
+     "col": "V",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "repairs_prep",
+     "label": "Repairs & Prep (₦)",
+     "col": "W",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "papers_plate_reg",
+     "label": "Papers / Plate Reg. (₦)",
+     "col": "X",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "other_costs_from_expenses_tab",
+     "label": "Other Costs from Expenses tab (₦)",
+     "col": "Y",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "total_landed_cost",
+     "label": "TOTAL LANDED COST (₦)",
+     "col": "Z",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "shipping_line_b_l_no",
+     "label": "Shipping Line / B/L No.",
+     "col": "AA",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "clearing_agent",
+     "label": "Clearing Agent",
+     "col": "AB",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "port_of_arrival",
+     "label": "Port of Arrival",
+     "col": "AC",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "arrival_date",
+     "label": "Arrival Date",
+     "col": "AD",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "AE",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Purchased",
+      "In Transit",
+      "At Port / Clearing",
+      "In Showroom",
+      "Sold",
+      "Fleet"
+     ]
+    },
+    {
+     "key": "sale_price",
+     "label": "Sale Price (₦)",
+     "col": "AF",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "profit",
+     "label": "Profit (₦)",
+     "col": "AG",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "days_in_stock",
+     "label": "Days in Stock",
+     "col": "AH",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "test_account",
+     "label": "Test car (training: left out of stock and the books)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "AI",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "recoverable_vat_in_costs_above",
+     "label": "Recoverable VAT in Costs Above (₦)",
+     "col": "AJ",
+     "input": true,
+     "type": "money"
+    }
+   ],
+   "trigger": "purchase_date"
+  },
+  {
+   "name": "Auto_Sales",
+   "title": "Car sales",
+   "book": "auto",
+   "prefix": null,
+   "digits": 4,
+   "columns": [
+    {
+     "key": "sale_date",
+     "label": "Sale Date",
+     "col": "A",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "car_id",
+     "label": "Car ID",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Vehicles",
+      "col": "A"
+     }
+    },
+    {
+     "key": "vehicle",
+     "label": "Vehicle",
+     "col": "C",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "buyer_name",
+     "label": "Buyer Name",
+     "col": "D",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Customers",
+      "col": "B"
+     },
+     "fill": {
+      "buyer_phone": "phone"
+     }
+    },
+    {
+     "key": "buyer_phone",
+     "label": "Buyer Phone",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "sale_price",
+     "label": "Sale Price (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "amount_received",
+     "label": "Amount Received (₦)",
+     "col": "G",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance_due",
+     "label": "Balance Due (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "landed_cost",
+     "label": "Landed Cost (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "gross_profit",
+     "label": "Gross Profit (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "margin",
+     "label": "Margin %",
+     "col": "K",
+     "input": false,
+     "type": "percent"
+    },
+    {
+     "key": "profit_status",
+     "label": "Profit status",
+     "col": "",
+     "input": false,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment Method",
+     "col": "L",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque",
+      "Domiciliary ($)"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "vat_charged_yes_no",
+     "label": "VAT Charged? (Yes/No)",
+     "col": "N",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "output_vat",
+     "label": "Output VAT (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "net_sale_excl_vat",
+     "label": "Net Sale excl. VAT (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    }
+   ],
+   "trigger": null,
+   "keyCol": "car_id"
+  },
+  {
+   "name": "Auto_Buyer_Payments",
+   "title": "Buyer payments",
+   "book": "auto",
+   "prefix": "RB-",
+   "digits": 4,
+   "columns": [
+    {
+     "key": "payment_date",
+     "label": "Payment Date",
+     "col": "A",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "car_id",
+     "label": "Car ID",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Sales",
+      "col": "B"
+     }
+    },
+    {
+     "key": "buyer_name",
+     "label": "Buyer Name",
+     "col": "C",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "amount_received",
+     "label": "Amount Received (₦)",
+     "col": "D",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "payment_type",
+     "label": "Payment Type",
+     "col": "E",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Deposit",
+      "Instalment",
+      "Full Payment"
+     ]
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment Method",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque",
+      "Domiciliary ($)"
+     ]
+    },
+    {
+     "key": "reference_receipt",
+     "label": "Reference / Receipt",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "balance_after_this",
+     "label": "Balance After This (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "receipt_no",
+     "label": "Receipt No.",
+     "col": "J",
+     "input": false,
+     "type": "text",
+     "id": true
+    }
+   ],
+   "trigger": "payment_date"
+  },
+  {
+   "name": "Auto_Expenses",
+   "title": "Expenses",
+   "book": "auto",
+   "prefix": null,
+   "digits": 4,
+   "columns": [
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "A",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "B",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Auction Membership",
+      "Customs Duty",
+      "Clearing Agent",
+      "Port / Terminal",
+      "Local Delivery",
+      "Repairs & Prep",
+      "Papers / Registration",
+      "Tax & Filing",
+      "Rent",
+      "Salaries",
+      "Marketing",
+      "Transport / Fuel",
+      "Bank Charges",
+      "Other"
+     ]
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "car_id_optional",
+     "label": "Car ID (optional)",
+     "col": "D",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Vehicles",
+      "col": "A"
+     }
+    },
+    {
+     "key": "amount",
+     "label": "Amount (₦)",
+     "col": "E",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "paid_from_method",
+     "label": "Paid From / Method",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque",
+      "Domiciliary ($)"
+     ]
+    },
+    {
+     "key": "receipt_ref",
+     "label": "Receipt / Ref",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "claim_input_vat_yes_no",
+     "label": "Claim Input VAT? (Yes/No)",
+     "col": "H",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "input_vat",
+     "label": "Input VAT (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "amount_excl_vat",
+     "label": "Amount excl. VAT (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    }
+   ],
+   "trigger": null
+  },
+  {
+   "name": "Auto_Supplier_Payments",
+   "title": "Supplier payments",
+   "book": "auto",
+   "prefix": "PS-",
+   "digits": 4,
+   "columns": [
+    {
+     "key": "voucher_no",
+     "label": "Voucher No.",
+     "col": "Z",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "payment_date",
+     "label": "Payment Date",
+     "col": "A",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "supplier_name",
+     "label": "Supplier Name",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Suppliers",
+      "col": "B"
+     },
+     "fill": {
+      "supplier_type": "supplier_type"
+     }
+    },
+    {
+     "key": "supplier_type",
+     "label": "Supplier Type",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Auto Auction",
+      "Overseas Dealer",
+      "Private Seller",
+      "Shipping Line / Freight",
+      "Clearing Agent",
+      "Customs / Government",
+      "Port / Terminal",
+      "Local Transporter",
+      "Mechanic / Repairs",
+      "Other"
+     ]
+    },
+    {
+     "key": "car_id",
+     "label": "Car ID",
+     "col": "D",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Vehicles",
+      "col": "A"
+     }
+    },
+    {
+     "key": "what_for",
+     "label": "What For",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "currency",
+     "label": "Currency",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "USD",
+      "NGN"
+     ]
+    },
+    {
+     "key": "amount_in_currency",
+     "label": "Amount (in currency)",
+     "col": "G",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "rate_usd",
+     "label": "Rate (₦/$)",
+     "col": "H",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "amount",
+     "label": "Amount (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment Method",
+     "col": "J",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque",
+      "Domiciliary ($)"
+     ]
+    },
+    {
+     "key": "reference_receipt",
+     "label": "Reference / Receipt",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "trigger": "payment_date"
+  },
+  {
+   "name": "Auto_Quotations",
+   "title": "Quotations",
+   "book": "auto",
+   "prefix": "QT-",
+   "digits": 4,
+   "columns": [
+    {
+     "key": "quote_no",
+     "label": "Quote No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "quote_date",
+     "label": "Quote Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "valid_days",
+     "label": "Valid (days)",
+     "col": "C",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "lead_id",
+     "label": "From lead (optional: fills in the customer)",
+     "col": "",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Leads",
+      "col": "A"
+     },
+     "appOnly": true
+    },
+    {
+     "key": "customer_name",
+     "label": "Customer Name",
+     "col": "D",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Customers",
+      "col": "B"
+     },
+     "fill": {
+      "phone": "phone",
+      "address_email": "address_email"
+     }
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address_email",
+     "label": "Address / Email",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "car_id",
+     "label": "Car ID",
+     "col": "G",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Vehicles",
+      "col": "A"
+     }
+    },
+    {
+     "key": "description_optional",
+     "label": "Description (optional)",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "I",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "price",
+     "label": "Price (₦)",
+     "col": "J",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "discount",
+     "label": "Discount (₦)",
+     "col": "K",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "vat_yes_no",
+     "label": "VAT? (Yes/No)",
+     "col": "L",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "total",
+     "label": "Total (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "of_which_vat",
+     "label": "of which VAT (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "total_excl_vat",
+     "label": "Total excl. VAT (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "valid_until",
+     "label": "Valid Until",
+     "col": "P",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "outcome",
+     "label": "Outcome",
+     "col": "Q",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Accepted",
+      "Rejected"
+     ]
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "R",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "S",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "trigger": "quote_date"
+  },
+  {
+   "name": "Auto_Invoices",
+   "title": "Invoices",
+   "book": "auto",
+   "prefix": "INV-",
+   "digits": 4,
+   "columns": [
+    {
+     "key": "invoice_no",
+     "label": "Invoice No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "invoice_date",
+     "label": "Invoice Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "type",
+     "label": "Type",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Car Sale",
+      "Fleet Monthly",
+      "Other"
+     ]
+    },
+    {
+     "key": "bill_to",
+     "label": "Bill To",
+     "col": "D",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Customers",
+      "col": "B"
+     },
+     "fill": {
+      "phone": "phone",
+      "address_email": "address_email"
+     }
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address_email",
+     "label": "Address / Email",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "car_id_fleet_car_id",
+     "label": "Car ID / Fleet Car ID",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "for_month",
+     "label": "For Month",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "description_optional",
+     "label": "Description (optional)",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "J",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "amount_optional",
+     "label": "Amount (optional) (₦)",
+     "col": "K",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "amount",
+     "label": "Amount (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_yes_no",
+     "label": "VAT? (Yes/No)",
+     "col": "M",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "of_which_vat",
+     "label": "of which VAT (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "amount_excl_vat",
+     "label": "Amount excl. VAT (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "due_date",
+     "label": "Due Date",
+     "col": "P",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "paid_other_type",
+     "label": "Paid - Other Type (₦)",
+     "col": "Q",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "amount_paid",
+     "label": "Amount Paid (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance_due",
+     "label": "Balance Due (₦)",
+     "col": "S",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "T",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "from_quote_no",
+     "label": "From Quote No.",
+     "col": "U",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Quotations",
+      "col": "A"
+     }
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "V",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "trigger": "invoice_date"
+  },
+  {
+   "name": "Auto_Fleet_Cars",
+   "title": "Fleet cars",
+   "book": "auto",
+   "prefix": "FLT-",
+   "digits": 3,
+   "columns": [
+    {
+     "key": "fleet_car_id",
+     "label": "Fleet Car ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "client_car_owner",
+     "label": "Client (Car Owner)",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Clients",
+      "col": "B"
+     },
+     "fill": {
+      "client_phone": "phone",
+      "client_bank_details": "bank_details"
+     }
+    },
+    {
+     "key": "client_phone",
+     "label": "Client Phone",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "client_bank_details",
+     "label": "Client Bank Details",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "vehicle_year_make_model",
+     "label": "Vehicle (Year Make Model)",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "plate_number",
+     "label": "Plate Number",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "car_id_optional",
+     "label": "Car ID (when the car came through Empire)",
+     "col": "",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Vehicles",
+      "col": "A"
+     },
+     "appOnly": true
+    },
+    {
+     "key": "car_value_optional",
+     "label": "Car value (₦; blank = its landed cost)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "odometer_at_start",
+     "label": "Odometer at start (km)",
+     "col": "",
+     "input": true,
+     "type": "number",
+     "appOnly": true
+    },
+    {
+     "key": "vendor_fleet_operator",
+     "label": "Vendor (Fleet Operator)",
+     "col": "G",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Vendors",
+      "col": "B"
+     }
+    },
+    {
+     "key": "start_date",
+     "label": "Start Date",
+     "col": "H",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "end_date",
+     "label": "End Date",
+     "col": "I",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "monthly_rate_from_vendor",
+     "label": "Monthly Rate from Vendor (₦)",
+     "col": "J",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "payment_due_day",
+     "label": "Payment Due Day (day of month)",
+     "col": "Y",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "mgmt_fee",
+     "label": "Mgmt Fee %",
+     "col": "K",
+     "input": true,
+     "type": "percent"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "L",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Active",
+      "Paused",
+      "Ended"
+     ]
+    },
+    {
+     "key": "months_due",
+     "label": "Months Due",
+     "col": "M",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "expected_from_vendor",
+     "label": "Expected from Vendor (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "collected_from_vendor",
+     "label": "Collected from Vendor (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vendor_arrears",
+     "label": "Vendor Arrears (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "next_due_date",
+     "label": "Next Payment Due",
+     "col": "Z",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "overdue_amount",
+     "label": "Overdue (₦)",
+     "col": "AA",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "overdue_since",
+     "label": "Overdue Since",
+     "col": "AB",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "mgmt_fees_earned",
+     "label": "Mgmt Fees Earned (₦)",
+     "col": "Q",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "deductions",
+     "label": "Deductions (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "client_share_due",
+     "label": "Client Share Due (₦)",
+     "col": "S",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid_to_client",
+     "label": "Paid to Client (₦)",
+     "col": "T",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "still_owed_to_client",
+     "label": "Still Owed to Client (₦)",
+     "col": "U",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "V",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "charge_vat_on_fee_yes_no",
+     "label": "Charge VAT on Fee? (Yes/No)",
+     "col": "W",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "vat_on_fees",
+     "label": "VAT on Fees (₦)",
+     "col": "X",
+     "input": false,
+     "type": "money"
+    }
+   ],
+   "trigger": "client_car_owner"
+  },
+  {
+   "name": "Auto_Vendor_Payments",
+   "title": "Payments from vendors",
+   "book": "auto",
+   "prefix": "RF-",
+   "digits": 4,
+   "columns": [
+    {
+     "key": "date_received",
+     "label": "Date Received",
+     "col": "A",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "fleet_car_id",
+     "label": "Fleet Car ID",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Fleet_Cars",
+      "col": "A"
+     }
+    },
+    {
+     "key": "vendor_operator",
+     "label": "Vendor (Operator)",
+     "col": "C",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "client_owner",
+     "label": "Client (Owner)",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "for_month",
+     "label": "For Month",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount_received",
+     "label": "Amount Received (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "mgmt_fee",
+     "label": "Mgmt Fee (₦)",
+     "col": "G",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "client_share",
+     "label": "Client Share (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment Method",
+     "col": "I",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque",
+      "Domiciliary ($)"
+     ]
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "vat_on_fee",
+     "label": "VAT on Fee (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "receipt_no",
+     "label": "Receipt No.",
+     "col": "M",
+     "input": false,
+     "type": "text",
+     "id": true
+    }
+   ],
+   "trigger": "date_received"
+  },
+  {
+   "name": "Auto_Client_Payments",
+   "title": "Payments to clients",
+   "book": "auto",
+   "prefix": "PC-",
+   "digits": 4,
+   "columns": [
+    {
+     "key": "voucher_no",
+     "label": "Voucher No.",
+     "col": "Z",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date_paid",
+     "label": "Date Paid",
+     "col": "A",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "fleet_car_id",
+     "label": "Fleet Car ID",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Fleet_Cars",
+      "col": "A"
+     }
+    },
+    {
+     "key": "client_owner",
+     "label": "Client (Owner)",
+     "col": "C",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "for_month",
+     "label": "For Month",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "client_share_collected_for_month",
+     "label": "Client Share Collected for Month (₦)",
+     "col": "E",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "deductions",
+     "label": "Deductions (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "deduction_details",
+     "label": "Deduction Details",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "loan_no",
+     "label": "Payment on their behalf recovered here",
+     "col": "M",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Client_Loans",
+      "col": "A"
+     }
+    },
+    {
+     "key": "loan_repayment",
+     "label": "Amount recovered for it (₦)",
+     "col": "N",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "amount_paid_to_client",
+     "label": "Amount Paid to Client (₦)",
+     "col": "H",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "still_owed_for_month",
+     "label": "Still Owed for Month (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment Method",
+     "col": "J",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque",
+      "Domiciliary ($)"
+     ]
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "trigger": "date_paid"
+  },
+  {
+   "name": "Auto_Loans",
+   "title": "Loans",
+   "book": "auto",
+   "prefix": "LN-",
+   "digits": 3,
+   "columns": [
+    {
+     "key": "loan_id",
+     "label": "Loan ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "lender",
+     "label": "Lender",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "date_received",
+     "label": "Date Received",
+     "col": "C",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "principal",
+     "label": "Principal (₦)",
+     "col": "D",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "annual_interest_rate",
+     "label": "Annual Interest Rate",
+     "col": "E",
+     "input": true,
+     "type": "percent"
+    },
+    {
+     "key": "term_months",
+     "label": "Term (Months)",
+     "col": "F",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "first_payment_date",
+     "label": "First Payment Date",
+     "col": "G",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "monthly_payment",
+     "label": "Monthly Payment (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "purpose_car_id",
+     "label": "Purpose / Car ID",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "total_repaid",
+     "label": "Total Repaid (₦)",
+     "col": "J",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "interest_paid",
+     "label": "Interest Paid (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "principal_paid",
+     "label": "Principal Paid (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "outstanding_balance",
+     "label": "Outstanding Balance (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "payments_made",
+     "label": "Payments Made",
+     "col": "N",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "next_due_date",
+     "label": "Next Due Date",
+     "col": "O",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "P",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "Q",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "trigger": "lender"
+  },
+  {
+   "name": "Auto_Repayments",
+   "title": "Loan repayments",
+   "book": "auto",
+   "prefix": null,
+   "digits": 4,
+   "columns": [
+    {
+     "key": "payment_date",
+     "label": "Payment Date",
+     "col": "A",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "loan_id",
+     "label": "Loan ID",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Loans",
+      "col": "A"
+     }
+    },
+    {
+     "key": "amount_paid",
+     "label": "Amount Paid (₦)",
+     "col": "C",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "opening_balance",
+     "label": "Opening Balance (₦)",
+     "col": "D",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "interest_portion",
+     "label": "Interest Portion (₦)",
+     "col": "E",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "principal_portion",
+     "label": "Principal Portion (₦)",
+     "col": "F",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "closing_balance",
+     "label": "Closing Balance (₦)",
+     "col": "G",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment Method",
+     "col": "H",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque",
+      "Domiciliary ($)"
+     ]
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    }
+   ],
+   "trigger": null
+  },
+  {
+   "name": "Auto_Customers",
+   "title": "Customers",
+   "book": "auto",
+   "prefix": "CUS-",
+   "digits": 4,
+   "trigger": "full_name",
+   "cards": [
+    "phone",
+    "cars_bought",
+    "balance_owed"
+   ],
+   "columns": [
+    {
+     "key": "customer_id",
+     "label": "Customer ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "full_name",
+     "label": "Full name",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone / WhatsApp",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address",
+     "label": "Address",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "id_type_number",
+     "label": "ID type and number (NIN, licence, passport)",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "test_account",
+     "label": "Test account (training: left out of the books)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address_email",
+     "label": "Address / email (for documents)",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "cars_bought",
+     "label": "Cars bought",
+     "col": "L",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "total_bought",
+     "label": "Total bought (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance_owed",
+     "label": "Balance still owed (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "open_quotes",
+     "label": "Open quotes",
+     "col": "O",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "unpaid_invoices",
+     "label": "Unpaid on invoices (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Vendors",
+   "title": "Vendors (fleet operators)",
+   "book": "auto",
+   "prefix": "VEN-",
+   "digits": 4,
+   "trigger": "vendor_name",
+   "cards": [
+    "phone",
+    "fleet_cars",
+    "arrears"
+   ],
+   "columns": [
+    {
+     "key": "vendor_id",
+     "label": "Vendor ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "vendor_name",
+     "label": "Vendor / fleet operator",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "contact_person",
+     "label": "Contact person",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone / WhatsApp",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address",
+     "label": "Address",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "test_account",
+     "label": "Test account (training: left out of the books)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "bank_name",
+     "label": "Bank",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_name",
+     "label": "Account name",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_number",
+     "label": "Account number",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address_email",
+     "label": "Address / email (for documents)",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "fleet_cars",
+     "label": "Fleet cars with them",
+     "col": "L",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "collected",
+     "label": "Collected from them (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "arrears",
+     "label": "They owe (arrears) (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Clients",
+   "title": "Clients (car owners)",
+   "book": "auto",
+   "prefix": "CLI-",
+   "digits": 4,
+   "trigger": "client_name",
+   "cards": [
+    "phone",
+    "fleet_cars",
+    "still_owed"
+   ],
+   "columns": [
+    {
+     "key": "client_id",
+     "label": "Client ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "client_name",
+     "label": "Client / car owner",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone / WhatsApp",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address",
+     "label": "Address",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "test_account",
+     "label": "Test account (training: left out of the books)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "bank_name",
+     "label": "Bank",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_name",
+     "label": "Account name",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_number",
+     "label": "Account number",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address_email",
+     "label": "Address / email (for documents)",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "bank_details",
+     "label": "Bank details (for documents)",
+     "col": "O",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "fleet_cars",
+     "label": "Cars in fleet",
+     "col": "L",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "paid_to_client",
+     "label": "Paid to them (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "still_owed",
+     "label": "Still owed to them (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Suppliers",
+   "title": "Suppliers",
+   "book": "auto",
+   "prefix": "SUP-",
+   "digits": 4,
+   "trigger": "supplier_name",
+   "cards": [
+    "supplier_type",
+    "phone",
+    "total_paid"
+   ],
+   "columns": [
+    {
+     "key": "supplier_id",
+     "label": "Supplier ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "supplier_name",
+     "label": "Supplier",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "supplier_type",
+     "label": "Supplier type",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Auto Auction",
+      "Overseas Dealer",
+      "Private Seller",
+      "Shipping Line / Freight",
+      "Clearing Agent",
+      "Customs / Government",
+      "Port / Terminal",
+      "Local Transporter",
+      "Mechanic / Repairs",
+      "Other"
+     ]
+    },
+    {
+     "key": "contact_person",
+     "label": "Contact person",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone / WhatsApp",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address",
+     "label": "Address / country",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "bank_name",
+     "label": "Bank",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_name",
+     "label": "Account name",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_number",
+     "label": "Account number",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address_email",
+     "label": "Address / email (for documents)",
+     "col": "L",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "total_paid",
+     "label": "Total paid to them (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "payments",
+     "label": "Payments",
+     "col": "N",
+     "input": false,
+     "type": "number"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Client_Loans",
+   "title": "Payments on clients' behalf",
+   "book": "auto",
+   "prefix": "PB-",
+   "digits": 4,
+   "trigger": "client",
+   "cards": [
+    "purpose",
+    "fleet_car_id",
+    "balance",
+    "status"
+   ],
+   "columns": [
+    {
+     "key": "loan_no",
+     "label": "Payment No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "client",
+     "label": "Client (car owner)",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Clients",
+      "col": "B"
+     }
+    },
+    {
+     "key": "fleet_car_id",
+     "label": "Fleet car",
+     "col": "C",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Fleet_Cars",
+      "col": "A"
+     }
+    },
+    {
+     "key": "date_given",
+     "label": "Date paid",
+     "col": "D",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "purpose",
+     "label": "Purpose",
+     "col": "E",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Maintenance / repairs",
+      "Insurance",
+      "Vehicle papers / licence",
+      "Tyres / battery",
+      "Tracking device",
+      "Accident repairs",
+      "Cash advance",
+      "Other"
+     ]
+    },
+    {
+     "key": "description",
+     "label": "Details (what it paid for)",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount",
+     "label": "Amount paid on their behalf (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "charge_pct",
+     "label": "Charge (% of amount, 0 if none)",
+     "col": "H",
+     "input": true,
+     "type": "percent"
+    },
+    {
+     "key": "repayment_method",
+     "label": "How we get it back",
+     "col": "I",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Deducted from monthly share",
+      "Client pays directly"
+     ]
+    },
+    {
+     "key": "monthly_instalment",
+     "label": "Monthly amount to recover (₦)",
+     "col": "J",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "first_repayment_month",
+     "label": "First month to recover (any date in the month)",
+     "col": "K",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "paid_by_company_to",
+     "label": "Paid to (mechanic, insurer...)",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "total_due",
+     "label": "Total to recover (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "repaid",
+     "label": "Recovered so far (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance",
+     "label": "Balance owed by client (₦)",
+     "col": "P",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "expected_by_now",
+     "label": "Should be recovered by now (₦)",
+     "col": "Q",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "arrears",
+     "label": "Behind by (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "S",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Client_Loan_Repayments",
+   "title": "Clients' repayments (paid back directly)",
+   "book": "auto",
+   "prefix": "PBR-",
+   "digits": 4,
+   "trigger": "loan_no",
+   "cards": [
+    "client",
+    "amount",
+    "date_paid"
+   ],
+   "columns": [
+    {
+     "key": "repayment_no",
+     "label": "Repayment No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "loan_no",
+     "label": "Payment on their behalf",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Client_Loans",
+      "col": "A"
+     }
+    },
+    {
+     "key": "date_paid",
+     "label": "Date paid",
+     "col": "C",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "amount",
+     "label": "Amount (₦)",
+     "col": "D",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "E",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque"
+     ]
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "client",
+     "label": "Client",
+     "col": "H",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Client_Statements",
+   "title": "Client statements",
+   "book": "auto",
+   "prefix": "ST-",
+   "digits": 4,
+   "trigger": "client",
+   "cards": [
+    "month",
+    "owed_to_client",
+    "loan_balance",
+    "sent"
+   ],
+   "columns": [
+    {
+     "key": "statement_no",
+     "label": "Statement No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "client",
+     "label": "Client (car owner)",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Clients",
+      "col": "B"
+     }
+    },
+    {
+     "key": "month",
+     "label": "Month (any date in the month)",
+     "col": "C",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "sent",
+     "label": "Sent to client? (Yes/No)",
+     "col": "D",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "sent_on",
+     "label": "Date sent",
+     "col": "E",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "owed_to_client",
+     "label": "Owed to client at month end (₦)",
+     "col": "G",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "loan_balance",
+     "label": "Payments on their behalf still owed at month end (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "I",
+     "input": false,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Marketers",
+   "title": "Marketers",
+   "book": "auto",
+   "prefix": "AMK-",
+   "digits": 4,
+   "trigger": "name",
+   "cards": [
+    "phone",
+    "referrals",
+    "balance_owed"
+   ],
+   "columns": [
+    {
+     "key": "marketer_id",
+     "label": "Marketer ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "name",
+     "label": "Full name",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone / WhatsApp",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "address",
+     "label": "Address",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Active",
+      "Inactive"
+     ]
+    },
+    {
+     "key": "test_account",
+     "label": "Test account (training: left out of the books)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "No",
+      "Yes"
+     ],
+     "adminOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "bank_name",
+     "label": "Bank",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_name",
+     "label": "Account name",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "account_number",
+     "label": "Account number",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "referrals",
+     "label": "Referrals",
+     "col": "K",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "closed",
+     "label": "Closed (sale or contract)",
+     "col": "L",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "commission_agreed",
+     "label": "Commission agreed on closed referrals (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid",
+     "label": "Paid to them (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance_owed",
+     "label": "Still owed to them (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Marketer_Referrals",
+   "title": "Marketer referrals",
+   "book": "auto",
+   "prefix": "AMR-",
+   "digits": 4,
+   "trigger": "marketer",
+   "cards": [
+    "marketer",
+    "status",
+    "commission_agreed"
+   ],
+   "columns": [
+    {
+     "key": "referral_no",
+     "label": "Referral No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "marketer",
+     "label": "Marketer",
+     "col": "C",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Marketers",
+      "col": "B"
+     }
+    },
+    {
+     "key": "person_name",
+     "label": "Person referred",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "person_phone",
+     "label": "Their phone",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "interest",
+     "label": "Looking for",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Buy a car",
+      "Fleet management (car owner)",
+      "Operate fleet cars (vendor)",
+      "Other"
+     ]
+    },
+    {
+     "key": "details",
+     "label": "Details (car wanted, budget...)",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "H",
+     "input": true,
+     "type": "select",
+     "options": [
+      "New",
+      "Contacted",
+      "Closed - car sold",
+      "Closed - contract signed",
+      "Lost"
+     ]
+    },
+    {
+     "key": "car_id",
+     "label": "Car sold / fleet car (if any)",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "commission_agreed",
+     "label": "Commission agreed (₦)",
+     "col": "J",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "paid",
+     "label": "Paid on this referral (₦)",
+     "col": "L",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "balance",
+     "label": "Still to pay on it (₦)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Marketer_Payments",
+   "title": "Marketer payments",
+   "book": "auto",
+   "prefix": "AMP-",
+   "digits": 4,
+   "trigger": "marketer",
+   "cards": [
+    "marketer",
+    "amount",
+    "date_paid"
+   ],
+   "columns": [
+    {
+     "key": "payment_no",
+     "label": "Payment No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date_paid",
+     "label": "Date paid",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "marketer",
+     "label": "Marketer",
+     "col": "C",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Marketers",
+      "col": "B"
+     }
+    },
+    {
+     "key": "referral_no",
+     "label": "For referral (optional)",
+     "col": "D",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Marketer_Referrals",
+      "col": "A"
+     }
+    },
+    {
+     "key": "amount",
+     "label": "Amount paid (₦)",
+     "col": "E",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque"
+     ]
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Employees",
+   "title": "Employees",
+   "book": "auto",
+   "prefix": "AEM-",
+   "digits": 4,
+   "trigger": "full_name",
+   "cards": [
+    "job_title",
+    "status"
+   ],
+   "columns": [
+    {
+     "key": "employee_id",
+     "label": "Employee ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "full_name",
+     "label": "Full name",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "job_title",
+     "label": "Job title",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "employment_type",
+     "label": "Employment type",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Full-time",
+      "Part-time",
+      "Contract"
+     ]
+    },
+    {
+     "key": "start_date",
+     "label": "Start date",
+     "col": "E",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Active",
+      "On leave",
+      "Left"
+     ]
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "monthly_basic_salary",
+     "label": "Monthly basic salary (₦)",
+     "col": "I",
+     "input": true,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "bank_name",
+     "label": "Bank",
+     "col": "J",
+     "input": true,
+     "type": "text",
+     "adminOnly": true
+    },
+    {
+     "key": "account_no",
+     "label": "Account number",
+     "col": "K",
+     "input": true,
+     "type": "text",
+     "adminOnly": true
+    },
+    {
+     "key": "end_date",
+     "label": "End date",
+     "col": "L",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "gross_pay_this_year",
+     "label": "Gross pay this year (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    },
+    {
+     "key": "net_pay_this_year",
+     "label": "Net pay this year (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money",
+     "adminOnly": true
+    }
+   ]
+  },
+  {
+   "name": "Auto_Payroll",
+   "title": "Payroll",
+   "book": "auto",
+   "prefix": "APS-",
+   "digits": 4,
+   "trigger": "employee",
+   "cards": [
+    "employee",
+    "net_pay",
+    "status"
+   ],
+   "columns": [
+    {
+     "key": "payslip_no",
+     "label": "Payslip No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "pay_month_any_date_in_month",
+     "label": "Pay month (any date in the month)",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "employee",
+     "label": "Employee",
+     "col": "C",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Employees",
+      "col": "B"
+     }
+    },
+    {
+     "key": "employee_id",
+     "label": "Employee ID",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "basic_salary_override",
+     "label": "Basic salary (leave blank to use the Employees tab)",
+     "col": "E",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "basic_salary_used",
+     "label": "Basic salary used (₦)",
+     "col": "F",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "allowances",
+     "label": "Allowances (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "overtime",
+     "label": "Overtime (₦)",
+     "col": "H",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "bonus",
+     "label": "Bonus (₦)",
+     "col": "I",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "bonus_reason",
+     "label": "Bonus reason",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "gross_pay",
+     "label": "Gross pay (₦)",
+     "col": "K",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paye_tax",
+     "label": "PAYE tax (₦)",
+     "col": "L",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "employee_pension",
+     "label": "Employee pension (8%) (₦)",
+     "col": "M",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "other_deductions",
+     "label": "Other deductions (₦)",
+     "col": "N",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "net_pay",
+     "label": "Net pay (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "P",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Draft",
+      "Approved",
+      "Paid"
+     ]
+    },
+    {
+     "key": "date_paid",
+     "label": "Date paid",
+     "col": "Q",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "R",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque"
+     ]
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "S",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "T",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Company_Entries",
+   "title": "Other entries (company level)",
+   "book": "company",
+   "prefix": "OE-",
+   "digits": 4,
+   "trigger": "amount_excl_vat",
+   "columns": [
+    {
+     "key": "entry_no",
+     "label": "Entry No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "type",
+     "label": "Type",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Income",
+      "Expense"
+     ]
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Audit & Accounting",
+      "Legal & Filing",
+      "Bank Charges",
+      "Rent",
+      "Utilities",
+      "Insurance",
+      "Directors",
+      "Interest Received",
+      "Other Income",
+      "Other Expense"
+     ]
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount_excl_vat",
+     "label": "Amount excl. VAT (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "vat_applies",
+     "label": "VAT applies? (Yes/No)",
+     "col": "G",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "vat",
+     "label": "VAT (₦)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "vat_override",
+     "label": "VAT override (super admin)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "total_incl_vat",
+     "label": "Total incl. VAT (₦)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "paid_received_via",
+     "label": "Paid / Received via",
+     "col": "J",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Bank Transfer",
+      "Cash",
+      "POS",
+      "Cheque"
+     ]
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Company_VAT_Payments",
+   "title": "VAT paid to NRS",
+   "book": "company",
+   "prefix": "VP-",
+   "digits": 4,
+   "trigger": "amount_paid",
+   "columns": [
+    {
+     "key": "payment_no",
+     "label": "Payment No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "vat_month",
+     "label": "VAT month (any date in the month)",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "amount_paid",
+     "label": "VAT Paid to NRS (₦)",
+     "col": "C",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "date_paid",
+     "label": "Date Paid",
+     "col": "D",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "receipt_ref",
+     "label": "Receipt / Ref",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Company_Tax_Payments",
+   "title": "Company income tax paid to NRS",
+   "book": "company",
+   "prefix": "CT-",
+   "digits": 4,
+   "trigger": "amount_paid",
+   "columns": [
+    {
+     "key": "payment_no",
+     "label": "Payment No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "tax_year",
+     "label": "Tax year (year of the profits)",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount_paid",
+     "label": "CIT paid to NRS (₦)",
+     "col": "C",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "date_paid",
+     "label": "Date Paid",
+     "col": "D",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "receipt_ref",
+     "label": "NRS receipt / Ref",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Company_Fixed_Assets",
+   "title": "Fixed assets",
+   "book": "company",
+   "prefix": "FA-",
+   "digits": 4,
+   "trigger": "cost",
+   "columns": [
+    {
+     "key": "asset_no",
+     "label": "Asset No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date_acquired",
+     "label": "Date acquired",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "description",
+     "label": "Description",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Green Energy",
+      "Automobile",
+      "Company Level"
+     ]
+    },
+    {
+     "key": "cost",
+     "label": "Cost (₦)",
+     "col": "E",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "date_disposed",
+     "label": "Date sold / written off (blank if still owned)",
+     "col": "F",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Company_Cash",
+   "title": "Cash balances",
+   "book": "company",
+   "prefix": "CB-",
+   "digits": 4,
+   "trigger": "amount",
+   "columns": [
+    {
+     "key": "entry_no",
+     "label": "Entry No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Green Energy",
+      "Automobile",
+      "Company Level"
+     ]
+    },
+    {
+     "key": "kind",
+     "label": "Balance",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Cash at bank",
+      "Cash in hand"
+     ]
+    },
+    {
+     "key": "amount",
+     "label": "Amount (₦)",
+     "col": "E",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Auto_Leads",
+   "title": "Leads (enquiries)",
+   "book": "auto",
+   "prefix": "AL-",
+   "digits": 4,
+   "trigger": "lead_name",
+   "cards": [
+    "phone",
+    "interest",
+    "status"
+   ],
+   "columns": [
+    {
+     "key": "lead_id",
+     "label": "Lead ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date_received",
+     "label": "Date received",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "lead_name",
+     "label": "Name",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "location",
+     "label": "Location",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "interest",
+     "label": "Interested in",
+     "col": "G",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Buy a car",
+      "Fleet management (car owner)",
+      "Operate fleet cars (vendor)",
+      "Other"
+     ]
+    },
+    {
+     "key": "details",
+     "label": "Details",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "source",
+     "label": "Source",
+     "col": "I",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Website chat",
+      "Walk-in",
+      "Phone call",
+      "Social media",
+      "Referral",
+      "Other"
+     ]
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "J",
+     "input": true,
+     "type": "select",
+     "options": [
+      "New",
+      "Contacted",
+      "Closed - car sold",
+      "Closed - contract signed",
+      "Lost"
+     ]
+    },
+    {
+     "key": "next_follow_up",
+     "label": "Next follow-up",
+     "col": "K",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "referral_no",
+     "label": "Marketer referral no.",
+     "col": "",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Marketer_Referrals",
+      "col": "A"
+     },
+     "appOnly": true
+    }
+   ]
+  },
+  {
+   "name": "Market_Indicators",
+   "title": "Market figures",
+   "book": "company",
+   "prefix": "MKT-",
+   "digits": 4,
+   "trigger": "month",
+   "columns": [
+    {
+     "key": "entry_no",
+     "label": "Entry No.",
+     "col": "",
+     "input": false,
+     "type": "text",
+     "id": true,
+     "appOnly": true
+    },
+    {
+     "key": "month",
+     "label": "Month (any day in it)",
+     "col": "",
+     "input": true,
+     "type": "date",
+     "appOnly": true
+    },
+    {
+     "key": "inflation_pct",
+     "label": "Inflation, year on year (NBS headline)",
+     "col": "",
+     "input": true,
+     "type": "percent",
+     "appOnly": true
+    },
+    {
+     "key": "usd_rate",
+     "label": "Naira to $1 (official rate)",
+     "col": "",
+     "input": true,
+     "type": "number",
+     "appOnly": true
+    },
+    {
+     "key": "rate_date",
+     "label": "Rate date (the app fills the rate in daily from the CBN)",
+     "col": "",
+     "input": true,
+     "type": "date",
+     "appOnly": true
+    },
+    {
+     "key": "rate_source",
+     "label": "Rate source",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "petrol_price",
+     "label": "Petrol price (₦ per litre, Abuja)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "diesel_price",
+     "label": "Diesel price (₦ per litre, Abuja)",
+     "col": "",
+     "input": true,
+     "type": "money",
+     "appOnly": true
+    },
+    {
+     "key": "figures_source",
+     "label": "Filled in from (news headline)",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes (source, anything unusual)",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    }
+   ],
+   "appOnly": true
+  },
+  {
+   "name": "Power_Sector_Watch",
+   "title": "Solar and power sector watch",
+   "book": "company",
+   "prefix": "PSW-",
+   "digits": 4,
+   "trigger": "headline",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "entry_no",
+     "label": "Entry No.",
+     "col": "",
+     "input": false,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "",
+     "input": true,
+     "type": "date",
+     "appOnly": true
+    },
+    {
+     "key": "headline",
+     "label": "Headline",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "topic",
+     "label": "Topic",
+     "col": "",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Solar policy and tax",
+      "Programmes and funding",
+      "Mini-grids and off-grid",
+      "Local manufacturing",
+      "Electricity tariff",
+      "Grid failures",
+      "Regulation",
+      "Fuel and gas",
+      "Other"
+     ],
+     "appOnly": true
+    },
+    {
+     "key": "impact",
+     "label": "For us",
+     "col": "",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Opportunity",
+      "Risk",
+      "Watch"
+     ],
+     "appOnly": true
+    },
+    {
+     "key": "advice",
+     "label": "What to do",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "source",
+     "label": "Source",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "link",
+     "label": "Link",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "",
+     "input": true,
+     "type": "select",
+     "options": [
+      "New",
+      "Reviewed",
+      "Acting on it",
+      "Not relevant"
+     ],
+     "appOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    }
+   ]
+  },
+  {
+   "name": "Auto_Odometer",
+   "title": "Odometer readings",
+   "prefix": "ODO-",
+   "digits": 4,
+   "trigger": "fleet_car_id",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "reading_no",
+     "label": "Reading No.",
+     "col": "",
+     "input": false,
+     "type": "text",
+     "id": true,
+     "appOnly": true
+    },
+    {
+     "key": "date",
+     "label": "Date read",
+     "col": "",
+     "input": true,
+     "type": "date",
+     "appOnly": true
+    },
+    {
+     "key": "fleet_car_id",
+     "label": "Fleet car",
+     "col": "",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Auto_Fleet_Cars",
+      "col": "A"
+     },
+     "appOnly": true
+    },
+    {
+     "key": "odometer_km",
+     "label": "Odometer (km)",
+     "col": "",
+     "input": true,
+     "type": "number",
+     "appOnly": true
+    },
+    {
+     "key": "km_driven_month",
+     "label": "Km driven that month (GPS tracker)",
+     "col": "",
+     "input": true,
+     "type": "number",
+     "appOnly": true
+    },
+    {
+     "key": "recorded_by",
+     "label": "Read by (operator's photo, inspection ...)",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "",
+     "input": true,
+     "type": "text",
+     "appOnly": true
+    }
+   ]
+  }
+ ]
+}

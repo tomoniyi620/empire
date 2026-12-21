@@ -31,7 +31,8 @@ public class MediaService {
     private String uploadDir;
 
     private static final List<String> ALLOWED_TYPES = List.of(
-            "image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"
+            "image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml",
+            "application/pdf"  // campaign fliers
     );
 
     private static final long MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB

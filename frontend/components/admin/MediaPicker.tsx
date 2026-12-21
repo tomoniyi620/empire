@@ -17,10 +17,12 @@ export default function MediaPicker({ onSelect, onClose }: Readonly<MediaPickerP
   const [uploading, setUploading] = useState(false)
   const [tab, setTab] = useState<'library' | 'upload'>('library')
 
-  const { data: files = [], isLoading } = useQuery<MediaFile[]>({
+  const { data: allFiles = [], isLoading } = useQuery<MediaFile[]>({
     queryKey: ['admin-media'],
     queryFn: getAllMedia,
   })
+  // the picker chooses pictures; PDFs (campaign fliers) stay in the media library only
+  const files = allFiles.filter((f) => f.mimeType !== 'application/pdf')
 
   const { mutate: upload } = useMutation({
     mutationFn: (file: File) => uploadMedia(file),

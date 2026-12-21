@@ -1,4 +1,4 @@
-# Empire Investments Int'l — Full Stack Application
+# Empire International — Full Stack Application
 
 A complete website + CMS + analytics platform built with:
 - **Frontend**: Next.js 14 (React, TypeScript, Tailwind CSS)

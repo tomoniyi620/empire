@@ -11,7 +11,7 @@ import type { AnalyticsStats, MapPoint } from '@/lib/types'
 
 const VisitorMap = dynamic(() => import('@/components/admin/VisitorMap'), { ssr: false })
 
-const COLORS = ['#C9A84C', '#0A1628', '#4F81BD', '#70AD47', '#FF5733', '#C70039']
+const COLORS = ['#E0B23A', '#0B2A5B', '#4F81BD', '#70AD47', '#FF5733', '#C70039']
 
 export default function AnalyticsPage() {
   const { data: stats, isLoading: statsLoading } = useQuery<AnalyticsStats>({
@@ -71,15 +71,15 @@ export default function AnalyticsPage() {
             <AreaChart data={stats?.dailyVisits || []}>
               <defs>
                 <linearGradient id="aGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#C9A84C" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#C9A84C" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#E0B23A" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#E0B23A" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={(v) => v.slice(5)} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Area type="monotone" dataKey="visits" stroke="#C9A84C" fill="url(#aGrad)" strokeWidth={2} />
+              <Area type="monotone" dataKey="visits" stroke="#E0B23A" fill="url(#aGrad)" strokeWidth={2} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
@@ -93,7 +93,7 @@ export default function AnalyticsPage() {
               <XAxis dataKey="hour" tick={{ fontSize: 11 }} tickFormatter={(h) => `${h}:00`} />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip />
-              <Bar dataKey="visits" fill="#0A1628" radius={[3, 3, 0, 0]} />
+              <Bar dataKey="visits" fill="#0B2A5B" radius={[3, 3, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

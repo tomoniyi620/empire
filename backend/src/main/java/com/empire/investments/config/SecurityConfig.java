@@ -39,10 +39,15 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Public API endpoints
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/link-login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/content/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/portfolio/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/invoices/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/visit").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/reviews").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/generator-vs-solar").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/automobile-contact").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/chat-lead").permitAll()
                         // Admin endpoints
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         // Super Admin only

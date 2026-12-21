@@ -18,6 +18,8 @@ const SECTION_LABELS: Record<string, string> = {
   contact: 'Contact Info',
   footer: 'Footer',
   seo: 'SEO Settings',
+  construction: 'Construction Page',
+  automobile: 'Automobile Page',
 }
 
 const TYPE_ICONS: Record<string, React.ComponentType<LucideProps>> = {
@@ -191,6 +193,14 @@ export default function ContentEditorPage() {
                         <RichTextEditor
                           value={getValue(item)}
                           onChange={(html) => handleChange(item.id, html)}
+                        />
+                      ) : getValue(item).length > 80 || getValue(item).includes('\n') ? (
+                        // longer text (mission, vision, descriptions) keeps its paragraphs: a blank line starts a new one
+                        <textarea
+                          rows={Math.min(12, Math.max(3, Math.ceil(getValue(item).length / 90) + (getValue(item).match(/\n/g) || []).length))}
+                          value={getValue(item)}
+                          onChange={(e) => handleChange(item.id, e.target.value)}
+                          className="w-full border border-gray-200 rounded px-3 py-2 text-sm leading-relaxed focus:outline-none focus:border-empire-gold"
                         />
                       ) : (
                         <input

@@ -17,11 +17,19 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService authService;
+    private final com.empire.investments.repository.UserRepository userRepository;
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
                                                HttpServletRequest httpRequest) {
+        com.empire.investments.audit.Audit.attemptedUser(request.getUsername());
         return ResponseEntity.ok(authService.login(request, httpRequest));
+    }
+
+    @PostMapping("/link-login")
+    public ResponseEntity<LoginResponse> linkLogin(@RequestBody java.util.Map<String, String> body, HttpServletRequest httpRequest) {
+        com.empire.investments.audit.Audit.attemptedUser(body.get("username"));
+        return ResponseEntity.ok(authService.linkLogin(body.get("username"), body.get("code"), httpRequest));
     }
 
     @PostMapping("/logout")
@@ -34,9 +42,16 @@ public class AuthController {
     @GetMapping("/me")
     public ResponseEntity<?> me(@AuthenticationPrincipal UserDetails user) {
         if (user == null) return ResponseEntity.status(401).build();
-        return ResponseEntity.ok(java.util.Map.of(
-                "username", user.getUsername(),
-                "role", user.getAuthorities().iterator().next().getAuthority().replace("ROLE_", "")
-        ));
+        java.util.Map<String, Object> body = new java.util.HashMap<>();
+        body.put("username", user.getUsername());
+        body.put("role", user.getAuthorities().iterator().next().getAuthority().replace("ROLE_", ""));
+        userRepository.findByUsername(user.getUsername()).ifPresent(u -> {
+            body.put("department", u.getDepartment() == null ? null : u.getDepartment().name());
+            body.put("mustChangePassword", Boolean.TRUE.equals(u.getMustChangePassword()));
+            body.put("partyName", u.getPartyName());
+            body.put("departments", u.departments().stream().map(Enum::name).toList());
+            body.put("roles", u.portalRoles().stream().map(Enum::name).toList());
+        });
+        return ResponseEntity.ok(body);
     }
 }

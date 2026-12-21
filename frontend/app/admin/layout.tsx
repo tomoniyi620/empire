@@ -1,16 +1,22 @@
 'use client'
+import NotificationBell from '@/components/NotificationBell'
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import {
+  Lightbulb,
   LayoutDashboard, FileText, ImageIcon, BarChart2, Users,
-  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Receipt
+  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet
 } from 'lucide-react'
-import { getAuthUser, clearAuth, isSuperAdmin } from '@/lib/auth'
+import { getAuthUser, clearAuth, isSuperAdmin, needsWelcome } from '@/lib/auth'
 import { logout } from '@/lib/api'
 import type { AuthUser } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import toast from 'react-hot-toast'
+import { useSiteImages } from '@/lib/siteImages'
+import { useQuery } from '@tanstack/react-query'
+import { getAdminAlerts } from '@/lib/ops'
+import Tagline from '@/components/Tagline'
 
 const NAV = [
   { href: '/admin',           label: 'Dashboard',     icon: LayoutDashboard },
@@ -18,12 +24,19 @@ const NAV = [
   { href: '/admin/portfolio', label: 'Portfolio',      icon: Briefcase },
   { href: '/admin/media',     label: 'Media Library',  icon: ImageIcon },
   { href: '/admin/analytics', label: 'Analytics',      icon: BarChart2 },
-  { href: '/admin/invoices',  label: 'Invoices',       icon: Receipt },
+  { href: '/admin/performance', label: 'Company Performance', icon: TrendingUp },
+  { href: '/admin/insights', label: 'Business Insights & Projections', icon: Lightbulb },
+  { href: '/staff/',          label: 'Solar Operations', icon: Sun },
+  { href: '/auto/', label: 'Automobile',     icon: Car },
+  { href: '/admin/payment-documents', label: 'Payment Documents', icon: FolderOpen },
+  { href: '/staff/report/?r=payroll', label: 'Payroll', icon: Wallet },
   { href: '/admin/settings',  label: 'Site Settings',  icon: Settings },
+  { href: '/admin/audit',     label: 'Audit Log',      icon: ScrollText, superAdminOnly: true },
   { href: '/admin/users',     label: 'Users',          icon: Users, superAdminOnly: true },
 ]
 
 export default function AdminLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const img = useSiteImages()
   const router = useRouter()
   const pathname = usePathname()
   const [user, setUser] = useState<AuthUser | null>(null)
@@ -33,6 +46,8 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
   useEffect(() => {
     const u = getAuthUser()
     if (!u) { router.replace('/login'); return }
+    if (u.role !== 'ADMIN' && u.role !== 'SUPER_ADMIN') { router.replace(u.role === 'STAFF' ? '/staff/' : '/portal/'); return }
+    if (needsWelcome(u)) { router.replace('/welcome/'); return }
     setUser(u)
   }, [router])
 
@@ -62,7 +77,7 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
         {/* Logo */}
         <div className={cn('flex items-center gap-3 px-4 py-5 border-b border-gray-700', collapsed && 'justify-center px-2')}>
           <div className="w-10 h-10 bg-white rounded-sm flex items-center justify-center flex-shrink-0 p-0.5">
-            <img src="/images/logo.png" alt="Empire International Limited" className="w-full h-full object-contain" />
+            <img src={img('logo')} alt="Empire International Limited" className="w-full h-full object-contain" />
           </div>
           {!collapsed && (
             <div>
@@ -124,7 +139,7 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
       </aside>
 
       {/* Main content */}
-      <div className="flex-1 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Top bar */}
         <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between sticky top-0 z-30 shadow-sm">
           <div className="flex items-center gap-3">
@@ -134,9 +149,8 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
             <h1 className="font-heading font-semibold text-empire-navy">{currentLabel}</h1>
           </div>
           <div className="flex items-center gap-4">
-            <button className="text-gray-400 hover:text-empire-gold" aria-label="Notifications">
-              <Bell size={20} />
-            </button>
+            <NotificationBell tone="light" home="/admin" />
+            <AlertsBell />
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 bg-empire-navy rounded-full flex items-center justify-center">
                 <span className="text-empire-gold text-xs font-bold">
@@ -152,8 +166,9 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
         </header>
 
         {/* Page content */}
-        <main className="flex-1 p-6">
+        <main className="flex-1 min-w-0 p-6">
           {children}
+          <Tagline variant="app" className="pt-10" />
         </main>
       </div>
 
@@ -193,6 +208,44 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
               </button>
             </div>
           </aside>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** Notifications: company alerts (income tax thresholds reached, tax overdue), checked every 10 minutes. */
+function AlertsBell() {
+  const [open, setOpen] = useState(false)
+  const { data: alerts = [] } = useQuery({ queryKey: ['admin-alerts'], queryFn: getAdminAlerts, refetchInterval: 600_000, retry: false })
+  return (
+    <div className="relative">
+      <button onClick={() => setOpen(!open)} className="relative text-gray-400 hover:text-empire-gold p-1" aria-label="Notifications">
+        <Bell size={20} />
+        {alerts.length > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 rounded-full bg-red-600 text-white text-[10px] flex items-center justify-center px-1">{alerts.length}</span>
+        )}
+      </button>
+      {open && (
+        <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white rounded-lg border border-gray-200 shadow-lg z-40 p-3 space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-wide text-empire-navy">Notifications</p>
+          {alerts.length === 0 && <p className="text-sm text-gray-500">Nothing needs your attention.</p>}
+          {alerts.map((a) => <p key={a} className="text-sm text-gray-700 border-l-2 border-amber-400 pl-2">{a}</p>)}
+          {alerts.some((a) => a.includes('client statement')) && (
+            <Link href="/auto/statements/" onClick={() => setOpen(false)} className="block text-xs text-empire-gold-dark underline">
+              Open Client statements
+            </Link>
+          )}
+          {alerts.some((a) => !a.includes('compliance deadline') && !a.includes('client statement')) && (
+            <Link href="/admin/performance/" onClick={() => setOpen(false)} className="block text-xs text-empire-gold-dark underline">
+              Open Company Performance
+            </Link>
+          )}
+          {alerts.some((a) => a.includes('compliance deadline')) && (
+            <Link href="/staff/sheet/?s=Compliance_Register" onClick={() => setOpen(false)} className="block text-xs text-empire-gold-dark underline">
+              Open the Compliance register
+            </Link>
+          )}
         </div>
       )}
     </div>

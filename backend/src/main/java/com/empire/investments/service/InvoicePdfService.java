@@ -25,12 +25,15 @@ public class InvoicePdfService {
     private static final Color LIGHT = new Color(0xF5, 0xF5, 0xF5);
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd MMM yyyy");
 
+    /** Empire's tagline, the footer of every document. */
+    public static final String TAGLINE = "Powering Progress. Moving Possibilities. Building Legacies.";
+
     private final ContentService contentService;
 
     public byte[] generate(Invoice invoice) {
         Map<String, String> contact = contentService.getSection("contact");
         Map<String, String> footer = contentService.getSection("footer");
-        String companyName = footer.getOrDefault("site_title", "Empire Investments Int'l");
+        String companyName = footer.getOrDefault("site_title", "Empire International Limited");
 
         Font h1 = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 22, NAVY);
         Font h2 = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 12, NAVY);
@@ -42,6 +45,12 @@ public class InvoicePdfService {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         Document doc = new Document(PageSize.A4, 40, 40, 40, 40);
         PdfWriter.getInstance(doc, out);
+        // Empire's tagline as the footer of every page
+        HeaderFooter tagline = new HeaderFooter(new Phrase(TAGLINE, FontFactory.getFont(FontFactory.HELVETICA_BOLD, 9, NAVY)), false);
+        tagline.setAlignment(Element.ALIGN_CENTER);
+        tagline.setBorder(Rectangle.TOP);
+        tagline.setBorderColor(GOLD);
+        doc.setFooter(tagline);
         doc.open();
 
         // Header: company on the left, invoice meta on the right

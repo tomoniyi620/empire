@@ -1,0 +1,625 @@
+package com.empire.investments.ops;
+
+import com.empire.investments.audit.Audit;
+import com.empire.investments.model.User;
+import com.empire.investments.notify.Notifier;
+import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.*;
+
+import static com.empire.investments.ops.OpsCalculator.*;
+
+/**
+ * The steps that follow on their own once staff save a row, so nobody re-types the same customer or sale:
+ * <ul>
+ *   <li>A lead marked Converted gets its customer record (found by lead, phone or name, else added from the lead).</li>
+ *   <li>A quote marked Accepted becomes a sale (customer, package, price, VAT, referrer, sales employee),
+ *       the lead is marked Converted with that sale, and the sale invoice is made with the quote's lines.</li>
+ *   <li>A payment that completes the deposit and VAT (the full price for cash) opens a work order, ready to assign.</li>
+ * </ul>
+ * Every row it adds is written in the audit log and the people whose turn it is are notified.
+ */
+@Component
+public class OpsWorkflow {
+
+    private static final ZoneId LAGOS = ZoneId.of("Africa/Lagos");
+
+    private final OpsService service;
+    private final QuoteToInvoice quoteToInvoice;
+    private final Notifier notifier;
+    private final WorkOrderStock woStock;
+    private final ReferralPayouts referralPayouts;
+    private final PurchaseOrderStock poStock;
+    private final WarrantyRegister warrantyRegister;
+
+    public OpsWorkflow(@org.springframework.context.annotation.Lazy OpsService service,
+                       @org.springframework.context.annotation.Lazy QuoteToInvoice quoteToInvoice, Notifier notifier,
+                       @org.springframework.context.annotation.Lazy WorkOrderStock woStock,
+                       @org.springframework.context.annotation.Lazy ReferralPayouts referralPayouts,
+                       @org.springframework.context.annotation.Lazy PurchaseOrderStock poStock,
+                       @org.springframework.context.annotation.Lazy WarrantyRegister warrantyRegister) {
+        this.warrantyRegister = warrantyRegister;
+        this.referralPayouts = referralPayouts;
+        this.poStock = poStock;
+        this.service = service;
+        this.quoteToInvoice = quoteToInvoice;
+        this.notifier = notifier;
+        this.woStock = woStock;
+    }
+
+    /** What to do after a row was added (before is empty) or changed. */
+    public void afterSave(String sheet, String key, Map<String, Object> before, Map<String, Object> now, String by) {
+        String st = str(now, "status"), was = str(before, "status");
+        switch (sheet) {
+            case "Leads" -> {
+                if ("Converted".equalsIgnoreCase(st) && !"Converted".equalsIgnoreCase(was)) leadConverted(key, by);
+            }
+            case "Quotations" -> {
+                if ("Accepted".equalsIgnoreCase(st) && !"Accepted".equalsIgnoreCase(was)) quoteAccepted(key, by);
+            }
+            case "Site_Assessments" -> assessmentSaved(key, before, now, by);
+            case "Payments" -> {
+                if (!str(now, "sale_id").isEmpty()) paymentIn(str(now, "sale_id"), key, by);
+                referralPayouts.syncAfterCommit(by);  // the marketer's commission earned on this payment shows up as due
+            }
+            case "Work_Orders" -> {
+                // completed: installed items and extended warranties go into the Warranty Register
+                if (WarrantyRegister.done(now) && (!WarrantyRegister.done(before) || !str(now, "actual_completion").equals(str(before, "actual_completion"))))
+                    warrantyRegister.syncAfterCommit(by);
+            }
+            case "Extended_Warranty" -> warrantyRegister.syncAfterCommit(by);  // bought after installation: added to the register
+            case "Purchase_Orders" -> {
+                // set to Confirmed by hand: everything still to come is received into stock
+                String os = str(now, "order_state");
+                if ("Confirmed".equalsIgnoreCase(os) && !"Confirmed".equalsIgnoreCase(str(before, "order_state")) && !before.isEmpty())
+                    poStock.receiveAllAsSystem(key, by);
+            }
+            case "Sales" -> {
+                if (!str(now, "referred_by_marketer").equals(str(before, "referred_by_marketer")) || !st.equals(was))
+                    referralPayouts.syncAfterCommit(by);
+            }
+            // ---- automobile
+            case "Auto_Marketer_Referrals" -> {
+                if (before.isEmpty()) referralToLead(key, by);
+                else if (!st.equals(was)) {
+                    mirrorStatus("Auto_Marketer_Referrals", key, st, by);
+                    if (st.startsWith("Closed"))
+                        find(service.computedAll(), "Auto_Leads", "referral_no", key).ifPresent(l -> autoLeadClosed(str(l, "lead_id"), by));
+                }
+            }
+            case "Auto_Leads" -> {
+                if (!before.isEmpty() && !st.equals(was)) {
+                    mirrorStatus("Auto_Leads", key, st, by);
+                    if (st.startsWith("Closed")) autoLeadClosed(key, by);
+                }
+            }
+            case "Auto_Quotations" -> {
+                String out = str(now, "outcome");
+                if ("Accepted".equalsIgnoreCase(out) && !"Accepted".equalsIgnoreCase(str(before, "outcome"))) autoQuoteAccepted(key, by);
+            }
+            case "Auto_Sales" -> {
+                if (before.isEmpty()) carSold(str(now, "car_id"), by);
+            }
+            case "Auto_Buyer_Payments" -> carPaymentIn(str(now, "car_id"), key, by);
+            default -> { }
+        }
+    }
+
+    /**
+     * Before a quote is saved: a quote started from a lead with no customer chosen gets the lead's customer
+     * (found, or added from the lead), and on Automobile the lead's phone too.
+     */
+    public void prefill(String sheet, Map<String, Object> row, String by) {
+        if (sheet.equals("Site_Assessments")) {
+            // booked from a lead: the customer's name, phone and address come from it; a new booking starts as Booked
+            if (!has(row, "status")) row.put("status", "Booked");
+            if ("Done".equalsIgnoreCase(str(row, "status")) && !has(row, "date_done")) row.put("date_done", today());
+            if (has(row, "lead_id")) find(service.computedAll(), "Leads", "lead_id", str(row, "lead_id")).ifPresent(l -> {
+                if (!has(row, "customer_name")) row.put("customer_name", l.get("lead_name"));
+                if (!has(row, "phone") && has(l, "phone")) row.put("phone", l.get("phone"));
+                if (!has(row, "site_address") && has(l, "location_address")) row.put("site_address", l.get("location_address"));
+                // a marketer's solar needs simulation: its appliance list starts the assessment's power needs
+                if (!has(row, "load_list") && has(l, "load_list")) row.put("load_list", l.get("load_list"));
+            });
+            return;
+        }
+        if (sheet.equals("Quotations") && has(row, "assessment_id") && !has(row, "lead_id")) {
+            find(service.computedAll(), "Site_Assessments", "assessment_id", str(row, "assessment_id"))
+                    .filter(a -> has(a, "lead_id")).ifPresent(a -> row.put("lead_id", a.get("lead_id")));
+        }
+        if (!has(row, "lead_id")) return;
+        if (sheet.equals("Quotations") && !has(row, "customer")) {
+            Map<String, List<Map<String, Object>>> all = service.computedAll();
+            find(all, "Leads", "lead_id", str(row, "lead_id")).ifPresent(l -> row.put("customer", customerFor(all, l, by)));
+        } else if (sheet.equals("Auto_Quotations") && !has(row, "customer_name")) {
+            Map<String, List<Map<String, Object>>> all = service.computedAll();
+            find(all, "Auto_Leads", "lead_id", str(row, "lead_id")).ifPresent(l -> {
+                String name = autoParty(all, "Auto_Customers", "full_name", str(l, "lead_name"), str(l, "phone"), str(l, "email"),
+                        str(l, "location"), "From lead " + str(l, "lead_id"), by);
+                if (name != null) row.put("customer_name", name);
+                if (!has(row, "phone") && has(l, "phone")) row.put("phone", l.get("phone"));
+            });
+        }
+    }
+
+    private static String today() {
+        return LocalDate.now(LAGOS).toString();
+    }
+
+    private static Optional<Map<String, Object>> find(Map<String, List<Map<String, Object>>> all, String sheet, String col, String value) {
+        if (value == null || value.isBlank()) return Optional.empty();
+        return all.getOrDefault(sheet, List.of()).stream().filter(r -> value.trim().equalsIgnoreCase(str(r, col))).findFirst();
+    }
+
+    private static String digits(String phone) {
+        String d = phone == null ? "" : phone.replaceAll("\\D", "");
+        return d.length() > 10 ? d.substring(d.length() - 10) : d;
+    }
+
+    // ------------------------------------------------------------------ lead -> customer
+
+    private void leadConverted(String leadId, String by) {
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        find(all, "Leads", "lead_id", leadId).ifPresent(lead -> customerFor(all, lead, by));
+    }
+
+    /**
+     * The lead's customer: the one already linked to the lead, else one with the same phone or name (now linked),
+     * else a new customer made from the lead. Returns the customer's name (Customers are picked by name).
+     */
+    private String customerFor(Map<String, List<Map<String, Object>>> all, Map<String, Object> lead, String by) {
+        String leadId = str(lead, "lead_id");
+        Optional<Map<String, Object>> linked = find(all, "Customers", "lead_id_if_from_a_lead", leadId);
+        if (linked.isPresent()) return str(linked.get(), "full_name");
+        String name = str(lead, "lead_name"), phone = digits(str(lead, "phone"));
+        List<Map<String, Object>> customers = all.getOrDefault("Customers", List.of());
+        Map<String, Object> same = null;
+        if (phone.length() >= 7)
+            same = customers.stream().filter(c -> phone.equals(digits(str(c, "phone"))) || phone.equals(digits(str(c, "whatsapp"))))
+                    .findFirst().orElse(null);
+        if (same == null)
+            same = customers.stream().filter(c -> name.equalsIgnoreCase(str(c, "full_name"))
+                    && (phone.isEmpty() || digits(str(c, "phone")).isEmpty() || phone.equals(digits(str(c, "phone"))))).findFirst().orElse(null);
+        if (same != null) {
+            if (!has(same, "lead_id_if_from_a_lead")) {
+                service.systemUpdate("Customers", str(same, "_key"), Map.of("lead_id_if_from_a_lead", leadId), by);
+                Audit.note("Linked a customer to their lead", "Customers " + str(same, "customer_id"), leadId);
+            }
+            return str(same, "full_name");
+        }
+        // customers are chosen by name, so a different person with the same name gets the lead no. added
+        String fullName = name;
+        if (customers.stream().anyMatch(c -> name.equalsIgnoreCase(str(c, "full_name")))) fullName = name + " (" + leadId + ")";
+        Map<String, Object> c = new LinkedHashMap<>();
+        c.put("full_name", fullName);
+        c.put("phone", lead.get("phone"));
+        c.put("whatsapp", lead.get("phone"));
+        c.put("email", lead.get("email"));
+        c.put("address_with_landmark", lead.get("location_address"));
+        c.put("referred_by_marketer", lead.get("marketer"));
+        c.put("date_added", today());
+        c.put("lead_id_if_from_a_lead", leadId);
+        c.put("notes", "Added from lead " + leadId);
+        String key = service.systemCreate("Customers", c, by);
+        Audit.note("Added a customer from a converted lead", "Customers " + key, leadId + ": " + fullName);
+        all.get("Customers").add(new LinkedHashMap<>(Map.of("_key", key, "customer_id", key, "full_name", fullName,
+                "lead_id_if_from_a_lead", leadId)));
+        return fullName;
+    }
+
+    // ------------------------------------------------------------------ quote -> sale and invoice
+
+    private void quoteAccepted(String quoteNo, String by) {
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> quote = find(all, "Quotations", "quote_no", quoteNo).orElse(null);
+        if (quote == null) return;
+        Map<String, Object> lead = find(all, "Leads", "lead_id", str(quote, "lead_id")).orElse(null);
+        String customer = str(quote, "customer");
+        if (lead == null) {
+            Map<String, Object> c = find(all, "Customers", "full_name", customer).orElse(null);
+            if (c != null) lead = find(all, "Leads", "lead_id", str(c, "lead_id_if_from_a_lead")).orElse(null);
+        }
+        if (customer.isEmpty() && lead != null) customer = customerFor(all, lead, by);
+        if (customer.isEmpty()) return;
+        if (lead != null && find(all, "Customers", "lead_id_if_from_a_lead", str(lead, "lead_id")).isEmpty()) {
+            String leadId = str(lead, "lead_id");
+            find(all, "Customers", "full_name", customer).ifPresent(c -> {
+                if (!has(c, "lead_id_if_from_a_lead"))
+                    service.systemUpdate("Customers", str(c, "_key"), Map.of("lead_id_if_from_a_lead", leadId), by);
+            });
+        }
+
+        String saleId = str(quote, "sale_id_when_accepted");
+        boolean newSale = saleId.isEmpty();
+        if (newSale) {
+            saleId = addSale(all, quote, lead, customer, by);
+            service.systemUpdate("Quotations", quoteNo, Map.of("sale_id_when_accepted", saleId), by);
+        }
+        if (lead != null && str(lead, "converted_sale_id").isEmpty())
+            service.systemUpdate("Leads", str(lead, "_key"), Map.of("converted_sale_id", saleId, "status", "Converted"), by);
+
+        // the sale invoice with the quote's lines, unless the sale already has one
+        final String sid = saleId;
+        String invoiceNo = "";
+        boolean hasInvoice = all.getOrDefault("Invoices", List.of()).stream().anyMatch(i -> sid.equalsIgnoreCase(str(i, "sale_id")));
+        if (!hasInvoice) {
+            Map<String, Object> inv = new LinkedHashMap<>();
+            inv.put("invoice_date", today());
+            inv.put("sale_id", saleId);
+            inv.put("invoice_type", "Sale invoice");
+            inv.put("notes", "From accepted quote " + quoteNo);
+            invoiceNo = service.systemCreate("Invoices", inv, by);
+            quoteToInvoice.copyAsSystem(invoiceNo, by);
+            Audit.note("Made the invoice for an accepted quote", "Invoices " + invoiceNo, quoteNo + " / " + saleId);
+        }
+
+        notifier.send(notifier.staffOf(List.of(User.Department.FINANCE, User.Department.OPERATIONS), true), by,
+                "Quote " + quoteNo + " accepted: " + customer,
+                "Sale " + saleId + (invoiceNo.isEmpty() ? "" : " and invoice " + invoiceNo)
+                        + " are ready. Next: collect the deposit. The work order opens when it is paid.",
+                "/staff/sheet/?s=Sales&k=" + saleId);
+    }
+
+    private String addSale(Map<String, List<Map<String, Object>>> all, Map<String, Object> quote, Map<String, Object> lead,
+                           String customer, String by) {
+        String quoteNo = str(quote, "quote_no");
+        String pkg = str(quote, "package");
+        // the warranty is sold on its own (Extended_Warranty), so the sale price leaves it out
+        double wNet = 0, wVat = 0;
+        for (Map<String, Object> l : all.getOrDefault("Quotation_Lines", List.of()))
+            if (quoteNo.equalsIgnoreCase(str(l, "quote_no")) && (has(l, "warranty_plan") || has(l, "extended_warranty_no_optional"))) {
+                wNet += num(l, "line_total_excl_vat");
+                wVat += num(l, "vat");
+            }
+        // so is the yearly maintenance (the sale adds it itself: in the loan, or paid with a cash sale)
+        double mNet = num(quote, "maintenance_price_excl_vat");
+        double vatRate = service.settings().path("vatRate").asDouble(0.075);
+        double net = num(quote, "subtotal_excl_vat") - wNet - mNet;
+        double vat = num(quote, "vat") - wVat - round0(mNet * vatRate);
+
+        Map<String, Object> s = new LinkedHashMap<>();
+        s.put("sale_date", today());
+        s.put("customer", customer);
+        s.put("package", pkg.isEmpty() ? "Custom" : pkg);
+        s.put("sale_type", str(quote, "sale_type").isEmpty() ? "Cash" : str(quote, "sale_type"));
+        Double std = pkg.isEmpty() || "Custom".equalsIgnoreCase(pkg) ? null : service.packagePrices().get(pkg);
+        if (std == null || Math.abs(std - net) > 1) s.put("price_override_excl_vat", round0(net));
+        s.put("yearly_maintenance", mNet > 0 ? "Yes" : "No");
+        if (mNet > 0 && has(quote, "maintenance_fee_override")) s.put("maintenance_fee_override", num(quote, "maintenance_fee_override"));
+        if (Math.abs(round0(net * vatRate) - vat) > 1) s.put("vat", round0(vat));
+        String marketer = lead == null ? "" : str(lead, "marketer");
+        if (marketer.isEmpty()) {
+            String ref = find(all, "Customers", "full_name", customer).map(c -> str(c, "referred_by_marketer")).orElse("");
+            if (find(all, "Marketers", "name", ref).isPresent()) marketer = ref;
+        }
+        if (!marketer.isEmpty()) s.put("referred_by_marketer", marketer);
+        if (has(quote, "prepared_by")) s.put("sales_employee_override", quote.get("prepared_by"));
+        s.put("status", "Pending installation");
+        s.put("notes", "From accepted quote " + quoteNo);
+        String saleId = service.systemCreate("Sales", s, by);
+        Audit.note("Added a sale from an accepted quote", "Sales " + saleId, quoteNo + ": " + customer);
+        return saleId;
+    }
+
+    // ------------------------------------------------------------------ site assessment
+
+    /** A booking moves its lead to "Assessment booked", a finished assessment to "Assessed"; the assessor hears of a new booking. */
+    private void assessmentSaved(String key, Map<String, Object> before, Map<String, Object> now, String by) {
+        String st = str(now, "status"), was = str(before, "status");
+        String leadStatus = "Done".equalsIgnoreCase(st) ? "Assessed" : "Booked".equalsIgnoreCase(st) ? "Assessment booked" : "";
+        if (!leadStatus.isEmpty() && has(now, "lead_id") && !st.equalsIgnoreCase(was)) {
+            Map<String, List<Map<String, Object>>> all = service.computedAll();
+            find(all, "Leads", "lead_id", str(now, "lead_id")).ifPresent(l -> {
+                String ls = str(l, "status");
+                if (ls.isEmpty() || List.of("New", "Contacted", "Qualified", "Assessment booked").stream().anyMatch(ls::equalsIgnoreCase))
+                    service.findKey("Leads", "lead_id", str(now, "lead_id")).ifPresent(k ->
+                            service.systemUpdate("Leads", k, Map.of("status", leadStatus, "last_contact", today()), by));
+            });
+        }
+        String tech = str(now, "assessor_technician"), staff = str(now, "assessor_staff");
+        boolean newJob = !"Done".equalsIgnoreCase(st) && !"Cancelled".equalsIgnoreCase(st)
+                && (!tech.equalsIgnoreCase(str(before, "assessor_technician")) || !staff.equalsIgnoreCase(str(before, "assessor_staff"))
+                    || !str(now, "booked_for").equals(str(before, "booked_for")));
+        customerNotice(key, before, now, newJob, by);
+        if (!newJob) return;
+        String when = (str(now, "booked_for") + " " + str(now, "booked_time")).trim();
+        String body = str(now, "customer_name") + ", " + str(now, "site_address") + (when.isEmpty() ? "" : ", on " + when)
+                + (has(now, "site_contact_name") || has(now, "site_contact_phone") ? ". Meet " + (str(now, "site_contact_name") + " " + str(now, "site_contact_phone")).trim() + " on site" : "")
+                + " (" + key + ").";
+        if (!tech.isEmpty())
+            notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), by, "Site assessment booked", body + " Fill in the assessment in your portal on site.", "/portal/?as=TECHNICIAN");
+        if (!staff.isEmpty())
+            notifier.send(notifier.staffOf(List.of(User.Department.SALES, User.Department.OPERATIONS), false), by, "Site assessment booked: " + staff,
+                    body + " Open Site assessments to fill it in on site.", "/staff/assessment/?id=" + key);
+    }
+
+    /**
+     * The customer hears in their portal (if they have a login) when their assessment is booked, moved or cancelled.
+     * People with no login yet (most leads) are sent the same by staff, by WhatsApp or SMS from the booking.
+     */
+    private void customerNotice(String key, Map<String, Object> before, Map<String, Object> now, boolean newJob, String by) {
+        String customer = str(now, "customer_name"), st = str(now, "status");
+        if (customer.isEmpty()) return;
+        try {
+            java.util.Set<String> to = notifier.portalOf(User.Role.CUSTOMER, customer);
+            if (to.isEmpty()) return;
+            if ("Cancelled".equalsIgnoreCase(st) && !st.equalsIgnoreCase(str(before, "status"))) {
+                notifier.send(to, by, "Your site assessment is cancelled",
+                        "Your site assessment (" + key + ") has been cancelled. Message us here or call 09066059936 to book a new time.", "/portal/");
+                return;
+            }
+            if (!newJob || !has(now, "booked_for")) return;
+            boolean moved = has(before, "booked_for") && !str(now, "booked_for").equals(str(before, "booked_for"));
+            String when = (str(now, "booked_for") + (has(now, "booked_time") ? " at " + str(now, "booked_time") : "")).trim();
+            String who = has(now, "assessor_technician") ? str(now, "assessor_technician") : "";
+            notifier.send(to, by, moved ? "Your site assessment has a new date" : "Your site assessment is booked",
+                    "Your free site assessment is " + (moved ? "now " : "") + "on " + when + " at " + str(now, "site_address") + "."
+                            + (who.isEmpty() ? " Our assessor" : " " + who + ", our assessor,") + " will check your roof, wiring and appliances to size the right system."
+                            + " Need another time? Message us here or call 09066059936 (" + key + ").", "/portal/");
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(OpsWorkflow.class).warn("Site assessment notice to the customer failed: {}", e.toString());
+        }
+    }
+
+    // ------------------------------------------------------------------ payment -> work order
+
+    private void paymentIn(String saleId, String paymentId, String by) {
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> sale = find(all, "Sales", "sale_id", saleId).orElse(null);
+        if (sale == null || "Cancelled".equalsIgnoreCase(str(sale, "status"))) return;
+        if (all.getOrDefault("Work_Orders", List.of()).stream().anyMatch(w -> saleId.equalsIgnoreCase(str(w, "sale_id")))) return;
+        double required = num(sale, "deposit_excl_vat") + num(sale, "vat");
+        if (required <= 0 || num(sale, "paid_to_date") < required - 1) return;
+        Map<String, Object> wo = new LinkedHashMap<>();
+        wo.put("date_issued", today());
+        wo.put("sale_id", saleId);
+        wo.put("status", "Planned");
+        String notes = "Opened when the deposit was received (" + paymentId + "). Assign a technician and dates.";
+        // a custom quote made from a site assessment: the site details go to the technician with the job
+        Map<String, Object> quote = find(all, "Quotations", "quote_no", str(sale, "quote_no")).orElse(null);
+        Map<String, Object> sa = quote == null || !has(quote, "assessment_id") ? null
+                : find(all, "Site_Assessments", "assessment_id", str(quote, "assessment_id")).orElse(null);
+        if (sa != null) {
+            if (has(sa, "site_address")) wo.put("site_address", sa.get("site_address"));
+            notes += " " + assessmentSummary(sa);
+        }
+        wo.put("notes", notes);
+        String woNo = service.systemCreate("Work_Orders", wo, by);
+        Audit.note("Opened a work order after the deposit was paid", "Work_Orders " + woNo, saleId + " / " + paymentId);
+        // the parts to install: the quotation's parts list or the package list, adjustable on the work order
+        int parts = woStock.fillAsSystem(woNo, saleId, by);
+        if (parts > 0) Audit.note("Added the parts list to a work order", "Work_Orders " + woNo, parts + " line(s)");
+        notifier.send(notifier.staffOf(List.of(User.Department.OPERATIONS), true), by,
+                "Work order " + woNo + " ready to assign",
+                str(sale, "customer") + " (" + saleId + ", " + str(sale, "package") + ") has paid the deposit. Assign a technician and dates.",
+                "/staff/sheet/?s=Work_Orders&k=" + woNo);
+    }
+
+    /** The site details a technician needs, from a site assessment. */
+    static String assessmentSummary(Map<String, Object> a) {
+        List<String> p = new ArrayList<>();
+        if (has(a, "roof_type")) p.add("roof " + str(a, "roof_type") + (has(a, "roof_direction") ? " facing " + str(a, "roof_direction") : ""));
+        if (has(a, "shading") && !"None".equalsIgnoreCase(str(a, "shading"))) p.add(str(a, "shading").toLowerCase() + " shading");
+        if (has(a, "cable_run_m")) p.add("cable run " + str(a, "cable_run_m") + " m");
+        if (has(a, "earthing")) p.add("earthing: " + str(a, "earthing").toLowerCase());
+        if (num(a, "existing_inverter_kva") > 0) p.add("customer's own inverter " + str(a, "existing_inverter_kva") + " kVA");
+        if (num(a, "existing_battery_kwh") > 0) p.add("customer's own battery " + str(a, "existing_battery_kwh") + " kWh");
+        if (num(a, "existing_panels") > 0) p.add("customer's own " + str(a, "existing_panels") + " panels");
+        if (has(a, "existing_condition") && num(a, "existing_inverter_kva") + num(a, "existing_battery_kwh") + num(a, "existing_panels") > 0)
+            p.add("their equipment: " + str(a, "existing_condition").toLowerCase());
+        if (has(a, "notes")) p.add("notes: " + str(a, "notes"));
+        return "Site assessment " + str(a, "assessment_id") + (p.isEmpty() ? "." : ": " + String.join("; ", p) + ".");
+    }
+
+    // ================================================================== automobile
+
+    private static final String AUTO = "/auto/sheet/?s=";
+
+    private Set<String> autoStaff() {
+        return notifier.staffOf(List.of(User.Department.AUTOMOBILE, User.Department.AUTO_SALES, User.Department.AUTO_FINANCE, User.Department.AUTO_OPERATIONS), true);
+    }
+
+    /** A marketer's referral goes into Leads too (linked by referral no.), so it is followed up with every other enquiry. */
+    private void referralToLead(String refNo, String by) {
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> ref = find(all, "Auto_Marketer_Referrals", "referral_no", refNo).orElse(null);
+        if (ref == null || find(all, "Auto_Leads", "referral_no", refNo).isPresent()) return;
+        String phone = digits(str(ref, "person_phone"));
+        Map<String, Object> same = phone.length() < 7 ? null : all.getOrDefault("Auto_Leads", List.of()).stream()
+                .filter(l -> phone.equals(digits(str(l, "phone"))) && !has(l, "referral_no") && !str(l, "status").startsWith("Closed")
+                        && !"Lost".equalsIgnoreCase(str(l, "status"))).findFirst().orElse(null);
+        String note = "Referred by marketer " + str(ref, "marketer") + " (" + refNo + ")";
+        String leadId;
+        if (same != null) {
+            leadId = str(same, "lead_id");
+            service.systemUpdate("Auto_Leads", str(same, "_key"), Map.of("referral_no", refNo, "source", "Referral"), by);
+            Audit.note("Linked a marketer referral to an existing lead", "Auto_Leads " + leadId, refNo);
+        } else {
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("date_received", has(ref, "date") ? ref.get("date") : today());
+            l.put("lead_name", ref.get("person_name"));
+            l.put("phone", ref.get("person_phone"));
+            l.put("interest", ref.get("interest"));
+            l.put("details", has(ref, "details") ? str(ref, "details") + " | " + note : note);
+            l.put("source", "Referral");
+            l.put("status", has(ref, "status") ? ref.get("status") : "New");
+            l.put("referral_no", refNo);
+            leadId = service.systemCreate("Auto_Leads", l, by);
+            Audit.note("Added a lead from a marketer referral", "Auto_Leads " + leadId, refNo + ": " + str(ref, "person_name"));
+        }
+        notifier.send(autoStaff(), by, "New referral: " + str(ref, "person_name"),
+                join(str(ref, "interest"), note) + " (" + leadId + ")", AUTO + "Auto_Leads&k=" + leadId);
+    }
+
+    /** Lead and marketer referral share one status list: a change on either shows on the other. */
+    private void mirrorStatus(String sheet, String key, String status, String by) {
+        if (status.isEmpty()) return;
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        if (sheet.equals("Auto_Leads")) {
+            find(all, "Auto_Leads", "lead_id", key).map(l -> str(l, "referral_no")).filter(r -> !r.isEmpty())
+                    .flatMap(r -> find(all, "Auto_Marketer_Referrals", "referral_no", r))
+                    .filter(r -> !status.equals(str(r, "status")))
+                    .ifPresent(r -> service.systemUpdate("Auto_Marketer_Referrals", str(r, "_key"), Map.of("status", status), by));
+        } else {
+            find(all, "Auto_Leads", "referral_no", key).filter(l -> !status.equals(str(l, "status")))
+                    .ifPresent(l -> service.systemUpdate("Auto_Leads", str(l, "_key"), Map.of("status", status), by));
+        }
+    }
+
+    private static String join(String... parts) {
+        StringBuilder b = new StringBuilder();
+        for (String p : parts) if (p != null && !p.isBlank()) b.append(b.length() == 0 ? "" : ", ").append(p.trim());
+        return b.toString();
+    }
+
+    /**
+     * A closed lead gets its record: a car buyer (Customers), a car owner under fleet management (Clients)
+     * or a fleet operator (Vendors), by its interest. An existing record with the same phone or name is used instead.
+     */
+    private void autoLeadClosed(String leadId, String by) {
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> lead = find(all, "Auto_Leads", "lead_id", leadId).orElse(null);
+        if (lead == null) return;
+        String interest = str(lead, "interest"), st = str(lead, "status");
+        String[] target = interest.startsWith("Fleet management") ? new String[]{"Auto_Clients", "client_name", "Car owner"}
+                : interest.startsWith("Operate fleet") ? new String[]{"Auto_Vendors", "vendor_name", "Fleet operator"}
+                : new String[]{"Auto_Customers", "full_name", "Car buyer"};
+        String name = autoParty(all, target[0], target[1], str(lead, "lead_name"), str(lead, "phone"), str(lead, "email"),
+                str(lead, "location"), "From lead " + leadId, by);
+        if (name == null) return;
+        // a sold car's ID goes onto the marketer's referral
+        if (st.equals("Closed - car sold") && has(lead, "referral_no")) {
+            String phone = digits(str(lead, "phone"));
+            all.getOrDefault("Auto_Sales", List.of()).stream()
+                    .filter(x -> name.equalsIgnoreCase(str(x, "buyer_name")) || (phone.length() >= 7 && phone.equals(digits(str(x, "buyer_phone")))))
+                    .reduce((x, y) -> y)
+                    .ifPresent(x -> find(all, "Auto_Marketer_Referrals", "referral_no", str(lead, "referral_no"))
+                            .filter(r -> !has(r, "car_id"))
+                            .ifPresent(r -> service.systemUpdate("Auto_Marketer_Referrals", str(r, "_key"), Map.of("car_id", str(x, "car_id")), by)));
+        }
+    }
+
+    /** Finds (by phone, then name) or adds a Customers / Clients / Vendors row; returns its name. */
+    private String autoParty(Map<String, List<Map<String, Object>>> all, String sheet, String nameCol, String name, String phone,
+                             String email, String address, String note, String by) {
+        if (name.isBlank()) return null;
+        String ph = digits(phone);
+        List<Map<String, Object>> rows = all.getOrDefault(sheet, List.of());
+        Optional<Map<String, Object>> same = ph.length() >= 7
+                ? rows.stream().filter(c -> ph.equals(digits(str(c, "phone")))).findFirst() : Optional.empty();
+        if (same.isEmpty()) same = rows.stream().filter(c -> name.trim().equalsIgnoreCase(str(c, nameCol))).findFirst();
+        if (same.isPresent()) return str(same.get(), nameCol);
+        Map<String, Object> c = new LinkedHashMap<>();
+        c.put(nameCol, name.trim());
+        c.put("phone", phone);
+        c.put("email", email);
+        c.put("address", address);
+        c.put("notes", note);
+        String key = service.systemCreate(sheet, c, by);
+        Audit.note("Added a record from a closed lead", sheet + " " + key, note + ": " + name);
+        rows.add(new LinkedHashMap<>(Map.of("_key", key, nameCol, name.trim(), "phone", phone == null ? "" : phone)));
+        return name.trim();
+    }
+
+    /** An accepted quote with a car: the sale, the car marked Sold, the car-sale invoice, and the lead and referral closed. */
+    private void autoQuoteAccepted(String quoteNo, String by) {
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> q = find(all, "Auto_Quotations", "quote_no", quoteNo).orElse(null);
+        if (q == null) return;
+        String car = str(q, "car_id"), buyer = str(q, "customer_name");
+        if (car.isEmpty() || buyer.isEmpty()) {
+            notifier.send(autoStaff(), by, "Quote " + quoteNo + " accepted",
+                    "No car is chosen on the quote, so the sale was not added. Choose the car, or add the sale on Car sales.",
+                    AUTO + "Auto_Quotations&k=" + quoteNo);
+            return;
+        }
+        Map<String, Object> cust = find(all, "Auto_Customers", "full_name", buyer).orElse(Map.of());
+        String phone = has(q, "phone") ? str(q, "phone") : str(cust, "phone");
+        Optional<Map<String, Object>> sale = find(all, "Auto_Sales", "car_id", car);
+        if (sale.isPresent() && !buyer.equalsIgnoreCase(str(sale.get(), "buyer_name"))) {
+            notifier.send(autoStaff(), by, "Quote " + quoteNo + " accepted, but " + car + " is already sold",
+                    car + " was sold to " + str(sale.get(), "buyer_name") + ". Check the quote.", AUTO + "Auto_Quotations&k=" + quoteNo);
+            return;
+        }
+        if (sale.isEmpty()) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("sale_date", today());
+            s.put("car_id", car);
+            s.put("buyer_name", buyer);
+            s.put("buyer_phone", phone);
+            s.put("sale_price", num(q, "total"));
+            s.put("vat_charged_yes_no", "Yes".equalsIgnoreCase(str(q, "vat_yes_no")) ? "Yes" : "No");
+            s.put("notes", "From accepted quote " + quoteNo);
+            service.systemCreate("Auto_Sales", s, by);
+            Audit.note("Added a car sale from an accepted quote", "Auto_Sales " + car, quoteNo + ": " + buyer);
+            carSold(car, by);
+        }
+        String invoiceNo = "";
+        boolean hasInvoice = all.getOrDefault("Auto_Invoices", List.of()).stream().anyMatch(i -> quoteNo.equalsIgnoreCase(str(i, "from_quote_no"))
+                || ("Car Sale".equals(str(i, "type")) && car.equalsIgnoreCase(str(i, "car_id_fleet_car_id"))));
+        if (!hasInvoice) {
+            Map<String, Object> inv = new LinkedHashMap<>();
+            inv.put("invoice_date", today());
+            inv.put("type", "Car Sale");
+            inv.put("bill_to", buyer);
+            inv.put("phone", phone);
+            inv.put("address_email", has(q, "address_email") ? q.get("address_email") : cust.get("address_email"));
+            inv.put("car_id_fleet_car_id", car);
+            if (has(q, "description_optional")) inv.put("description_optional", q.get("description_optional"));
+            inv.put("vat_yes_no", "Yes".equalsIgnoreCase(str(q, "vat_yes_no")) ? "Yes" : "No");
+            inv.put("from_quote_no", quoteNo);
+            inv.put("notes", "From accepted quote " + quoteNo);
+            invoiceNo = service.systemCreate("Auto_Invoices", inv, by);
+            Audit.note("Made the car-sale invoice for an accepted quote", "Auto_Invoices " + invoiceNo, quoteNo + " / " + car);
+        }
+        // the buyer's lead (and the marketer's referral) are closed as sold
+        String ph = digits(phone);
+        Optional<Map<String, Object>> lead = find(all, "Auto_Leads", "lead_id", str(q, "lead_id"))
+                .filter(l -> !str(l, "status").startsWith("Closed"));
+        if (lead.isEmpty()) lead = all.getOrDefault("Auto_Leads", List.of()).stream()
+                .filter(l -> !str(l, "status").startsWith("Closed") && !"Lost".equalsIgnoreCase(str(l, "status")))
+                .filter(l -> (ph.length() >= 7 && ph.equals(digits(str(l, "phone")))) || buyer.equalsIgnoreCase(str(l, "lead_name")))
+                .reduce((x, y) -> y);
+        lead.ifPresent(l -> {
+            service.systemUpdate("Auto_Leads", str(l, "_key"), Map.of("status", "Closed - car sold"), by);
+            if (has(l, "referral_no"))
+                find(all, "Auto_Marketer_Referrals", "referral_no", str(l, "referral_no")).ifPresent(r -> {
+                    Map<String, Object> v = new LinkedHashMap<>();
+                    v.put("status", "Closed - car sold");
+                    if (!has(r, "car_id")) v.put("car_id", car);
+                    service.systemUpdate("Auto_Marketer_Referrals", str(r, "_key"), v, by);
+                });
+        });
+        notifier.send(autoStaff(), by, "Car sold: " + car + " to " + buyer,
+                "Sale" + (invoiceNo.isEmpty() ? " is" : " and invoice " + invoiceNo + " are") + " ready, ₦" + String.format("%,.0f", num(q, "total"))
+                        + ". Next: collect payment." + lead.map(l -> " Lead " + str(l, "lead_id") + " closed.").orElse(""),
+                AUTO + "Auto_Sales&k=" + car);
+    }
+
+    /** A car on Car sales is marked Sold in the vehicle register. */
+    private void carSold(String car, String by) {
+        if (car.isEmpty()) return;
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        find(all, "Auto_Vehicles", "car_id", car).filter(v -> !"Sold".equals(str(v, "status"))).ifPresent(v -> {
+            service.systemUpdate("Auto_Vehicles", str(v, "_key"), Map.of("status", "Sold"), by);
+            Audit.note("Marked a car Sold", "Auto_Vehicles " + car, "Added on Car sales");
+        });
+    }
+
+    /** The payment that clears a car's balance tells the team to release the car and its papers. */
+    private void carPaymentIn(String car, String paymentNo, String by) {
+        if (car.isEmpty()) return;
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> sale = find(all, "Auto_Sales", "car_id", car).orElse(null);
+        Map<String, Object> pay = find(all, "Auto_Buyer_Payments", "receipt_no", paymentNo)
+                .or(() -> all.getOrDefault("Auto_Buyer_Payments", List.of()).stream().filter(p -> paymentNo.equals(str(p, "_key"))).findFirst())
+                .orElse(null);
+        if (sale == null || pay == null || num(sale, "sale_price") <= 0) return;
+        double after = num(pay, "balance_after_this");
+        if (after > 0.5 || after + num(pay, "amount_received") <= 0.5) return;   // not this payment that cleared it
+        notifier.send(autoStaff(), by, "Fully paid: " + car + " (" + str(sale, "buyer_name") + ")",
+                str(sale, "vehicle") + " is paid in full. Release the car and its papers.", AUTO + "Auto_Sales&k=" + car);
+    }
+}

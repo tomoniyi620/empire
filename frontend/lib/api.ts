@@ -29,8 +29,20 @@ api.interceptors.response.use(
 // Auth
 export const login = (username: string, password: string) =>
   api.post('/auth/login', { username, password }).then((r) => r.data)
+/** Sign in with the one-time link from the welcome message. */
+export const linkLogin = (username: string, code: string) =>
+  api.post('/auth/link-login', { username, code }).then((r) => r.data)
 
-export const logout = () => api.post('/auth/logout')
+/** Sign out. This device stops getting the login's notifications (it is linked again at the next sign-in). */
+export async function logout() {
+  try {
+    const reg = typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration('/') : undefined
+    const sub = await reg?.pushManager?.getSubscription()
+    if (sub) await api.post('/push/unsubscribe', { endpoint: sub.endpoint })
+    ;(navigator as any).clearAppBadge?.()?.catch?.(() => {})
+  } catch { /* still sign out */ }
+  return api.post('/auth/logout')
+}
 
 export const getMe = () => api.get('/auth/me').then((r) => r.data)
 
@@ -47,6 +59,21 @@ export const bulkUpsertContent = (data: object[]) =>
 export const deleteContent = (id: number) => api.delete(`/admin/content/${id}`)
 
 // Portfolio (public)
+export type PublicReview = { name: string; rating: number; text: string; month: string; business?: string }
+/** The Automobile business's contact email (Automobile settings); also used on the Construction page. */
+export const getAutomobileContact = () => api.get<{ email: string | null }>('/public/automobile-contact').then((r) => r.data)
+export const getPublicReviews = () => api.get<PublicReview[]>('/public/reviews').then((r) => r.data)
+
+/** Generator or solar: each Home Series package against the typical generator for that home, at today's fuel prices. */
+export type GeneratorVsSolar = {
+  available: boolean; reason?: string; petrol?: number; diesel?: number; hours?: number; basis?: string
+  packages?: { name: string; price: number; generator: string; litres_hour: number; fuel_month: number; service_month: number
+    gen_month: number; gen_five_years: number; payback_months: number | null; five_year_saving: number | null }[]
+  service_month?: number; grid_tariff?: number
+  catalogue?: { name: string; price: number; maint_year: number; daily_min: number; daily_max: number; panels: number; gen_kva: number | null }[]
+}
+export const getGeneratorVsSolar = () => api.get<GeneratorVsSolar>('/public/generator-vs-solar').then((r) => r.data)
+
 export const getPublicPortfolio = () => api.get('/portfolio').then((r) => r.data)
 export const getPortfolioItem = (id: number) =>
   api.get(`/portfolio/${id}`).then((r) => r.data)
@@ -82,6 +109,9 @@ export const createUser = (data: object) =>
   api.post('/super-admin/users', data).then((r) => r.data)
 export const updateUser = (id: number, data: object) =>
   api.put(`/super-admin/users/${id}`, data).then((r) => r.data)
+/** A one-time sign-in link to send a staff member with the app; newPassword also gives them a temporary password. */
+export const getAppLink = (id: number, newPassword = false) =>
+  api.post(`/super-admin/users/${id}/app-link`, { newPassword }).then((r) => r.data)
 export const deleteUser = (id: number) => api.delete(`/super-admin/users/${id}`)
 export const getActivityLogs = (page = 0, size = 50) =>
   api.get(`/super-admin/activity-logs?page=${page}&size=${size}`).then((r) => r.data)

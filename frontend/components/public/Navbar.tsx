@@ -1,94 +1,133 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Menu, X, ChevronDown } from 'lucide-react'
+import { usePathname } from 'next/navigation'
+import { Menu, X, ArrowRight, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useSiteImages } from '@/lib/siteImages'
+import GetAppButton from './GetAppButton'
 
 const NAV_LINKS = [
-  { href: '/', label: 'Home' },
-  { href: '/about', label: 'About' },
-  { href: '/services', label: 'Services' },
-  { href: '/portfolio', label: 'Portfolio' },
+  { href: '/solar-energy', label: 'Solar Energy' },
+  { href: '/services', label: 'Solutions' },
+  { href: '/about', label: 'Company' },
+  { href: '/automobile', label: 'Automobile' },
+  { href: '/construction', label: 'Construction' },
+  { href: '/portfolio', label: 'Projects' },
   { href: '/contact', label: 'Contact' },
 ]
 
 export default function Navbar() {
+  const img = useSiteImages()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
+  const pathname = usePathname()
 
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 60)
+    const handleScroll = () => setScrolled(window.scrollY > 10)
+    handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
+  const isActive = (href: string) => pathname?.replace(/\/$/, '') === href
+
   return (
-    <header className={cn(
-      'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-      scrolled
-        ? 'bg-empire-navy shadow-xl py-3'
-        : 'bg-transparent py-5'
-    )}>
-      <div className="container mx-auto px-4 flex items-center justify-between">
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="w-12 h-12 bg-white rounded-sm flex items-center justify-center p-0.5">
-            <img src="/images/logo.png" alt="Empire International Limited" className="w-full h-full object-contain" />
-          </div>
-          <div>
-            <div className="font-heading font-bold text-white text-lg leading-tight group-hover:text-empire-gold transition-colors">
-              Empire
-            </div>
-            <div className="text-empire-gold text-xs tracking-widest uppercase">Investments</div>
-          </div>
-        </Link>
-
-        {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center gap-8">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-gray-300 hover:text-empire-gold transition-colors text-sm font-medium tracking-wide"
-            >
-              {link.label}
-            </Link>
-          ))}
-          <Link href="/contact" className="btn-gold text-sm px-5 py-2.5">
-            Get Started
-          </Link>
-        </nav>
-
-        {/* Mobile toggle */}
-        <button
-          className="md:hidden text-white p-2"
-          onClick={() => setOpen(!open)}
-          aria-label="Toggle menu"
+    <header className="fixed top-0 left-0 right-0 z-50">
+      {/* Announcement strip */}
+      <div className="bg-empire-navy text-white text-xs sm:text-sm">
+        <Link
+          href="/solar-energy"
+          className="container mx-auto px-4 h-9 flex items-center justify-center gap-2 hover:text-empire-sun transition-colors"
         >
-          {open ? <X size={24} /> : <Menu size={24} />}
-        </button>
+          <span className="truncate">Already have solar? Add battery backup and keep the power on through outages.</span>
+          <ArrowRight size={14} className="flex-shrink-0" />
+        </Link>
       </div>
 
-      {/* Mobile menu */}
-      {open && (
-        <div className="md:hidden bg-empire-navy-dark border-t border-gray-700">
-          {NAV_LINKS.map((link) => (
+      {/* Main bar */}
+      <div className={cn('bg-white transition-shadow duration-300', scrolled ? 'shadow-md' : 'border-b border-gray-100')}>
+        <div className="container mx-auto px-4 h-16 md:h-[72px] flex items-center justify-between gap-2 md:gap-6">
+          <Link href="/" className="flex items-center gap-3 flex-shrink-0">
+            <img src={img('logo')} alt="Empire International Limited" className="w-10 h-10 object-contain" />
+            <div className="leading-tight">
+              <div className="font-heading font-extrabold text-empire-navy text-lg">Empire</div>
+              <div className="text-empire-gold-dark text-[10px] font-semibold tracking-[0.2em] uppercase">Own your power</div>
+            </div>
+          </Link>
+
+          {/* Desktop nav */}
+          <nav className="hidden xl:flex items-center gap-0.5">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  'px-3.5 py-2 rounded-full text-[15px] font-semibold transition-colors',
+                  isActive(link.href)
+                    ? 'text-empire-gold-dark'
+                    : 'text-empire-navy hover:bg-empire-cream'
+                )}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="hidden xl:flex items-center gap-5">
+            <GetAppButton variant="nav" />
             <Link
-              key={link.href}
-              href={link.href}
-              className="block px-6 py-4 text-gray-300 hover:text-empire-gold hover:bg-empire-navy transition-colors"
-              onClick={() => setOpen(false)}
+              href="/portal"
+              className="flex items-center gap-1.5 text-sm font-semibold text-empire-navy hover:text-empire-gold transition-colors"
             >
-              {link.label}
+              <UserRound size={16} />
+              Login
             </Link>
-          ))}
-          <div className="px-6 py-4">
-            <Link href="/contact" className="btn-gold w-full justify-center" onClick={() => setOpen(false)}>
-              Get Started
+            <Link href="/contact#contact" className="btn-gold text-sm px-6 py-2.5">
+              Get a quote
             </Link>
           </div>
+
+          {/* Mobile */}
+          <div className="flex items-center gap-1.5 xl:hidden">
+            <GetAppButton variant="icon" />
+            <Link href="/contact#contact" className="btn-gold text-sm px-3 py-2 whitespace-nowrap">
+              Get a quote
+            </Link>
+            <button
+              className="text-empire-navy p-2 rounded-full hover:bg-empire-cream"
+              onClick={() => setOpen(!open)}
+              aria-label="Toggle menu"
+              aria-expanded={open}
+            >
+              {open ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
         </div>
-      )}
+
+        {open && (
+          <div className="xl:hidden border-t border-gray-100 bg-white pb-4">
+            {NAV_LINKS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="block px-6 py-3.5 text-empire-navy font-semibold hover:bg-empire-cream"
+                onClick={() => setOpen(false)}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <Link
+              href="/portal"
+              className="flex items-center gap-2 px-6 py-3.5 text-empire-navy font-semibold hover:bg-empire-cream"
+              onClick={() => setOpen(false)}
+            >
+              <UserRound size={18} /> Login
+            </Link>
+            <GetAppButton variant="menu" onDone={() => setOpen(false)} />
+          </div>
+        )}
+      </div>
     </header>
   )
 }

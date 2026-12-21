@@ -1,5 +1,11 @@
+const { PHASE_DEVELOPMENT_SERVER } = require('next/constants');
+
+module.exports = (phase) => {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // `next dev` uses its own folder so a running dev server never locks the
+  // files `npm run build` (and the Maven build) needs in .next/
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
   output: 'export',
   trailingSlash: true,
   images: {
@@ -22,4 +28,5 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+return nextConfig;
+};

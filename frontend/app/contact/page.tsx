@@ -20,8 +20,8 @@ export default function ContactPage() {
   return (
     <>
       <Navbar />
-      <main className="pt-24">
-        <div className="bg-empire-navy py-20 text-center">
+      <main className="pt-[108px]">
+        <div className="bg-energy-gradient py-20 text-center">
           <p className="text-empire-gold font-medium tracking-widest uppercase text-sm mb-2">Reach Us</p>
           <h1 className="section-title text-white">Contact Us</h1>
           <div className="gold-divider" />

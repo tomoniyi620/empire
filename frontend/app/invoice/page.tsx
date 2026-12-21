@@ -6,6 +6,7 @@ import { Download, Printer } from 'lucide-react'
 import { getContentSection, getPublicInvoice, publicInvoicePdfUrl } from '@/lib/api'
 import type { ContentSection, Invoice, InvoiceStatus } from '@/lib/types'
 import { cn, formatDay, formatMoney } from '@/lib/utils'
+import Tagline from '@/components/Tagline'
 
 const STATUS_STYLES: Record<InvoiceStatus, string> = {
   DRAFT: 'bg-gray-100 text-gray-600',
@@ -55,7 +56,7 @@ function InvoiceViewer() {
           {/* Header */}
           <div className="flex flex-col md:flex-row md:justify-between gap-6 border-b-4 border-empire-gold pb-6">
             <div>
-              <div className="font-heading font-bold text-xl text-empire-navy">{footer.site_title || "Empire Investments Int'l"}</div>
+              <div className="font-heading font-bold text-xl text-empire-navy">{footer.site_title || 'Empire International'}</div>
               <div className="text-sm text-gray-500 mt-1 space-y-0.5">
                 {contact.address && <div>{contact.address}</div>}
                 {contact.phone && <div>{contact.phone}</div>}
@@ -126,6 +127,7 @@ function InvoiceViewer() {
           )}
 
           <div className="mt-10 text-center text-empire-gold text-sm font-medium">Thank you for your business.</div>
+          <Tagline />
         </div>
       </div>
     </div>

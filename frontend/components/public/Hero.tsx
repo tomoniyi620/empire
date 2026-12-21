@@ -1,77 +1,86 @@
 'use client'
-import Link from 'next/link'
-import { ArrowRight, Play } from 'lucide-react'
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ArrowRight, MapPin } from 'lucide-react'
 import type { ContentSection } from '@/lib/types'
+import SolarIllustration from '@/components/public/SolarIllustration'
+import { useSiteImages } from '@/lib/siteImages'
+import { CampaignButton } from '@/components/public/Campaign'
 
 interface HeroProps {
   content: ContentSection
 }
 
 export default function Hero({ content }: HeroProps) {
+  const img = useSiteImages()
+  const router = useRouter()
+  const [area, setArea] = useState('')
+
+  function startQuote(e: React.FormEvent) {
+    e.preventDefault()
+    const q = area.trim() ? `?area=${encodeURIComponent(area.trim())}` : ''
+    router.push(`/contact/${q}#contact`)
+  }
+
   return (
-    <section
-      className="relative min-h-screen flex items-center justify-center overflow-hidden"
-      style={{
-        backgroundImage: content.bg_image
-          ? `url(${content.bg_image})`
-          : 'linear-gradient(135deg, #0A1628 0%, #132240 50%, #0A1628 100%)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
-      }}
-    >
-      {/* Overlay */}
-      <div className="absolute inset-0 bg-empire-navy/80" />
+    <section className="pt-[124px] md:pt-[124px] px-3 md:px-5 bg-white">
+      <div className="relative overflow-hidden rounded-[28px] md:rounded-[40px] bg-energy-gradient">
+        {img('hero_bg') && (
+          <div
+            className="absolute inset-0 bg-cover bg-center opacity-30"
+            style={{ backgroundImage: `url(${img('hero_bg')})` }}
+          />
+        )}
+        <div className="absolute -top-40 right-[-8rem] h-[30rem] w-[30rem] rounded-full bg-sky-400/20 blur-3xl" />
+        <div className="absolute bottom-[-14rem] left-[-6rem] h-[26rem] w-[26rem] rounded-full bg-blue-500/25 blur-3xl" />
 
-      {/* Gold line accent */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gold-gradient" />
+        <div className="relative container mx-auto px-5 md:px-10 py-14 md:py-20 lg:py-24 grid lg:grid-cols-[1.05fr_1fr] gap-12 items-center">
+          <div>
+            <CampaignButton />
+            <p className="text-empire-sun font-semibold text-sm md:text-base mb-4">
+              Solar · Battery storage · Backup power
+            </p>
+            <h1 className="font-heading font-extrabold tracking-tight text-white text-5xl md:text-6xl lg:text-7xl leading-[1.02] mb-6">
+              {content.headline || 'Own your power.'}
+            </h1>
+            <p className="text-lg md:text-xl text-blue-50/85 max-w-xl mb-10">
+              {content.subheadline ||
+                'Lower bills. Reliable backup. Clean energy from your own roof. Empire International designs, installs and looks after your system from day one.'}
+            </p>
 
-      <div className="relative z-10 container mx-auto px-4 text-center">
-        {/* Badge */}
-        <div className="inline-flex items-center gap-2 bg-empire-gold/20 border border-empire-gold/40 text-empire-gold text-sm font-medium px-4 py-2 rounded-full mb-8">
-          <span className="w-2 h-2 rounded-full bg-empire-gold animate-pulse" />
-          Premier Real Estate Firm
+            {/* Quote starter */}
+            <form
+              onSubmit={startQuote}
+              className="bg-white rounded-3xl md:rounded-full p-2 flex flex-col md:flex-row gap-2 max-w-xl shadow-2xl"
+            >
+              <label className="flex items-center gap-3 flex-1 px-4">
+                <MapPin size={20} className="text-empire-gold flex-shrink-0" />
+                <span className="sr-only">Your city or area</span>
+                <input
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  placeholder="Enter your city or area"
+                  className="w-full py-3 text-empire-navy placeholder:text-gray-400 bg-transparent focus:outline-none"
+                />
+              </label>
+              <button type="submit" className="btn-gold px-7 py-3.5 group">
+                {content.cta_text || 'Get a free quote'}
+                <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+              </button>
+            </form>
+            <p className="text-blue-50/60 text-sm mt-4 pl-2">
+              Free site assessment. No obligation.
+            </p>
+          </div>
+
+          <div className="hidden md:block">
+            {img('hero_side') ? (
+              <img src={img('hero_side')} alt="Solar panels on a home" className="w-full rounded-3xl shadow-2xl object-cover aspect-[4/3]" />
+            ) : (
+              <SolarIllustration />
+            )}
+          </div>
         </div>
-
-        <h1 className="text-4xl md:text-6xl lg:text-7xl font-heading font-bold text-white mb-6 leading-tight">
-          {content.headline || 'Empire Investments Int\'l'}
-        </h1>
-
-        <p className="text-xl md:text-2xl text-gray-300 mb-4 font-light max-w-3xl mx-auto">
-          {content.subheadline || 'Building Wealth. Creating Legacies. Transforming Communities.'}
-        </p>
-
-        <div className="w-24 h-0.5 bg-empire-gold mx-auto mb-8" />
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-10">
-          <Link href="/services" className="btn-gold text-base px-8 py-4 group">
-            {content.cta_text || 'Explore Our Services'}
-            <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
-          </Link>
-          <Link href="/portfolio" className="btn-outline-gold text-base px-8 py-4">
-            View Portfolio
-          </Link>
-        </div>
-
-        {/* Stats */}
-        <div className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-3xl mx-auto">
-          {[
-            { value: '15+', label: 'Years Experience' },
-            { value: '200+', label: 'Projects Done' },
-            { value: '500+', label: 'Happy Clients' },
-            { value: '$50M+', label: 'Portfolio Value' },
-          ].map((stat) => (
-            <div key={stat.label} className="text-center">
-              <div className="text-3xl font-heading font-bold text-empire-gold">{stat.value}</div>
-              <div className="text-gray-400 text-sm mt-1">{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Scroll indicator */}
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-gray-400">
-        <span className="text-xs tracking-widest uppercase">Scroll</span>
-        <div className="w-px h-8 bg-empire-gold animate-pulse" />
       </div>
     </section>
   )

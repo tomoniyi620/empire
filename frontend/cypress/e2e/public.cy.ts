@@ -13,7 +13,7 @@ describe('Public Website', () => {
 
     it('renders the hero section', () => {
       cy.get('header').should('exist')
-      cy.contains('Empire Investments').should('be.visible')
+      cy.contains('Empire International').should('be.visible')
     })
 
     it('shows navigation links', () => {
@@ -49,6 +49,15 @@ describe('Public Website', () => {
       cy.visit('/portfolio')
     })
 
+    describe('Solar Energy Page', () => {
+      it('shows the solar landing page and its contact link', () => {
+        cy.visit('/solar-energy')
+        cy.contains('A brighter way to').should('be.visible')
+        cy.contains('Empire International Solar').should('be.visible')
+        cy.contains('Talk to our team').should('have.attr', 'href', '/contact')
+      })
+    })
+
     it('shows the portfolio header', () => {
       cy.contains('Portfolio').should('be.visible')
     })
@@ -77,7 +86,7 @@ describe('Public Website', () => {
     it('submits contact form successfully', () => {
       cy.get('input[placeholder="John Doe"]').type('Test User')
       cy.get('input[type="email"]').type('test@example.com')
-      cy.get('textarea').type('This is a test message for empire investments')
+      cy.get('textarea').type('This is a test message for Empire International')
       cy.get('button[type="submit"]').click()
       cy.contains('Message sent').should('be.visible')
     })

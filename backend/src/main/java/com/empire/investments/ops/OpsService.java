@@ -1,0 +1,1090 @@
+package com.empire.investments.ops;
+
+import com.empire.investments.model.User;
+import com.empire.investments.repository.UserRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.*;
+
+@Service
+public class OpsService {
+
+    static final String SETTINGS_SHEET = "_Settings";
+    static final String SETTINGS_KEY = "settings";
+    private static final ZoneId LAGOS = ZoneId.of("Africa/Lagos");
+
+    private final OpsRecordRepository repo;
+    private final OpsSchema schema;
+    private final OpsAccess access;
+    private final UserRepository users;
+    private final ObjectMapper mapper;
+
+    private final com.empire.investments.notify.Notifier notifier;
+    private final OpsWorkflow workflow;
+
+    public OpsService(OpsRecordRepository repo, OpsSchema schema, OpsAccess access,
+                      UserRepository users, ObjectMapper mapper, com.empire.investments.notify.Notifier notifier,
+                      @org.springframework.context.annotation.Lazy OpsWorkflow workflow) {
+        this.notifier = notifier;
+        this.workflow = workflow;
+        this.repo = repo;
+        this.schema = schema;
+        this.access = access;
+        this.users = users;
+        this.mapper = mapper;
+    }
+
+    // ------------------------------------------------------------------ users
+
+    public User user(String username) {
+        return users.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unknown user"));
+    }
+
+    private void requireSheet(String sheet) {
+        if (!schema.exists(sheet)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown sheet: " + sheet);
+    }
+
+    // ------------------------------------------------------------------ settings
+
+    public ObjectNode settings() {
+        ObjectNode s = schema.defaultSettings().deepCopy();
+        repo.findBySheetAndRecordKey(SETTINGS_SHEET, SETTINGS_KEY).ifPresent(r -> {
+            try {
+                JsonNode saved = mapper.readTree(r.getDataJson());
+                saved.fields().forEachRemaining(e -> s.set(e.getKey(), e.getValue()));
+            } catch (Exception ignored) {
+            }
+        });
+        return s;
+    }
+
+    @Transactional
+    /** A tab's title as users see it ("Car sales"), for the audit log. */
+    private String title(String sheet) {
+        String t = schema.exists(sheet) ? schema.sheet(sheet).path("title").asText("") : "";
+        return t.isEmpty() ? sheet : t;
+    }
+
+    public ObjectNode saveSettings(Map<String, Object> changes, User user) {
+        if (!access.isAdmin(user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Admins only");
+        ObjectNode current = settings();
+        Map<String, Object> before = mapper.convertValue(current.deepCopy(), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {});
+        ObjectNode defaults = (ObjectNode) schema.defaultSettings();
+        changes.forEach((k, v) -> {
+            if (defaults.has(k)) current.set(k, mapper.valueToTree(v));
+        });
+        OpsRecord r = repo.findBySheetAndRecordKey(SETTINGS_SHEET, SETTINGS_KEY).orElseGet(() -> {
+            OpsRecord n = new OpsRecord();
+            n.setSheet(SETTINGS_SHEET);
+            n.setRecordKey(SETTINGS_KEY);
+            n.setRowNo(1);
+            n.setCreatedBy(user.getUsername());
+            return n;
+        });
+        r.setDataJson(write(current));
+        r.setUpdatedBy(user.getUsername());
+        repo.save(r);
+        com.empire.investments.audit.Audit.note("Changed settings", "Settings", com.empire.investments.audit.Audit.diff(before,
+                mapper.convertValue(current, new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() {})));
+        return current;
+    }
+
+    // ------------------------------------------------------------------ minimum markup
+
+    /**
+     * Prices may not go below standard cost plus the markup in Settings (20%), the same margin every package earns.
+     * Staff are stopped; an admin or super admin may go below it, and that is written to the audit log. Checked only
+     * when the price changes, so later edits to a row an admin approved still save.
+     */
+    private String[] checkMinimumMarkup(String sheet, Map<String, Object> before, Map<String, Object> after, User user) {
+        if (!sheet.equals("Sales") && !sheet.equals("Quotation_Lines")) return null;
+        List<String> priceKeys = sheet.equals("Sales") ? List.of("package", "price_override_excl_vat", "discount", "quote_no")
+                : List.of("item_code_optional", "unit_price_excl_vat");
+        boolean changed = false;
+        for (String k : priceKeys) if (!Objects.equals(OpsCalculator.str(before, k), OpsCalculator.str(after, k))) changed = true;
+        if (!changed) return null;
+        ObjectNode set = settings();
+        double markup = set.path("markup").asDouble(0.2);
+        Map<String, Map<String, Object>> items = new HashMap<>();
+        for (Map<String, Object> it : rawRows("Items")) items.put(OpsCalculator.str(it, "item_code"), it);
+        double price, floor, list, qty = 1;
+        String what, ref;
+        if (sheet.equals("Quotation_Lines")) {
+            String code = OpsCalculator.str(after, "item_code_optional");
+            if (code.isEmpty() || !OpsCalculator.has(after, "unit_price_excl_vat") || !items.containsKey(code)) return null;
+            price = OpsCalculator.num(after, "unit_price_excl_vat");
+            floor = OpsCalculator.num(items.get(code), "standard_unit_cost") * (1 + markup);
+            list = Math.round(floor);
+            qty = Math.max(1, OpsCalculator.num(after, "qty"));
+            what = code + " at " + money(price) + " each";
+            ref = "Quote " + OpsCalculator.str(after, "quote_no") + ", " + code;
+        } else {
+            Map<String, List<Map<String, Object>>> data = computedAll();
+            OpsCalculator c = new OpsCalculator(data, set, schema.packages(), LocalDate.now(LAGOS));
+            c.run();
+            String pkg = OpsCalculator.str(after, "package");
+            boolean override = OpsCalculator.has(after, "price_override_excl_vat");
+            list = override ? OpsCalculator.num(after, "price_override_excl_vat") : c.packagePrices().getOrDefault(pkg, 0d);
+            price = list - OpsCalculator.num(after, "discount");
+            ref = "Sale " + (OpsCalculator.has(after, "sale_id") ? OpsCalculator.str(after, "sale_id") + " " : "") + OpsCalculator.str(after, "customer")
+                    + (pkg.isEmpty() ? "" : " (" + pkg + ")");
+            String quote = OpsCalculator.str(after, "quote_no");
+            if (!override && c.packageCosts().containsKey(pkg)) floor = c.packageCosts().get(pkg) * (1 + markup);
+            else if (!quote.isEmpty()) {
+                // a custom sale: its quote's items at cost plus the markup; typed lines with no item (installation, Solarcare) at their price
+                floor = 0;
+                boolean any = false;
+                for (Map<String, Object> l : data.getOrDefault("Quotation_Lines", List.of())) {
+                    if (!quote.equalsIgnoreCase(OpsCalculator.str(l, "quote_no"))) continue;
+                    any = true;
+                    String code = OpsCalculator.str(l, "item_code_optional");
+                    floor += items.containsKey(code) ? OpsCalculator.num(l, "qty") * OpsCalculator.num(items.get(code), "standard_unit_cost") * (1 + markup)
+                            : OpsCalculator.num(l, "line_total_excl_vat");
+                }
+                if (!any) floor = -1;
+            } else floor = -1; // no package or quote to cost it from: only the discount is reported
+            what = "this sale at " + money(price);
+        }
+        String pctMarkup = Math.round(markup * 100) + "%";
+        // lost profit: what was given away against the list price (a sale's discount, or a quote line typed under its price)
+        double lost = Math.max(0, list - price) * qty;
+        boolean below = floor > 0 && price < floor - 1;
+        String[] notice = null;
+        if (lost >= 1 || below) {
+            double cost = floor > 0 ? floor / (1 + markup) : 0;
+            String body = ref + ": lost profit " + money(lost) + (list > 0 ? " (" + Math.round(lost / (list * qty) * 1000) / 10.0 + "% off " + money(list * qty) + ")" : "")
+                    + ", by " + user.getUsername() + "."
+                    + (cost > 0 ? " Price " + money(price * qty) + ", markup on cost now " + Math.round((price / cost - 1) * 1000) / 10.0 + "% (minimum " + pctMarkup + ")." : "");
+            notice = new String[]{below ? "Priced below the " + pctMarkup + " markup: lost profit " + money(lost) : "Lost profit " + money(lost) + " on a discount", body};
+        }
+        if (!below) return notice;
+        if (!access.isAdmin(user))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The price is below the minimum " + pctMarkup + " markup: "
+                    + what + ", the lowest allowed is " + money(floor) + ". Only an admin can approve a lower price.");
+        com.empire.investments.audit.Audit.note("Priced below the minimum " + pctMarkup + " markup", sheet + " " + OpsCalculator.str(after, sheet.equals("Sales") ? "sale_id" : "quote_no"),
+                what + "; minimum " + money(floor));
+        return notice;
+    }
+
+    /** Every admin and super admin hears of each discount (lost profit), including the one who gave it. */
+    private void sendLostProfit(String[] notice, String sheet, String key) {
+        if (notice == null) return;
+        String url = sheet.equals("Sales") ? "/staff/sheet/?s=Sales&k=" + key : "/staff/sheet/?s=Quotation_Lines&k=" + key;
+        String body = sheet.equals("Sales") && !notice[1].contains(key) ? notice[1].replaceFirst("^Sale ", "Sale " + key + " ") : notice[1];
+        notifier.send(notifier.staffOf(List.of(), true), null, notice[0], body, url);
+    }
+
+    private List<Map<String, Object>> rawRows(String sheet) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (OpsRecord r : repo.findBySheetOrderByRowNoAsc(sheet)) out.add(read(r.getDataJson()));
+        return out;
+    }
+
+    private static String money(double v) {
+        return "₦" + String.format(Locale.ENGLISH, "%,.0f", v);
+    }
+
+    // ------------------------------------------------------------------ audit checks closed after review
+
+    static final String REVIEWS_SHEET = "_AuditReviews";
+
+    /** Audit check items a super admin has reviewed and closed: signature -> {by, on, note}. */
+    public ObjectNode auditReviews() {
+        return repo.findBySheetAndRecordKey(REVIEWS_SHEET, "reviews").map(r -> {
+            try { return (ObjectNode) mapper.readTree(r.getDataJson()); } catch (Exception e) { return mapper.createObjectNode(); }
+        }).orElseGet(mapper::createObjectNode);
+    }
+
+    /** Close (reviewed) or reopen one audit check item. Super admin only. */
+    @Transactional
+    public ObjectNode reviewAuditCheck(String sig, String label, String note, boolean close, User user) {
+        if (user.getRole() != User.Role.SUPER_ADMIN) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a super admin can close audit checks");
+        if (sig == null || sig.isBlank() || sig.length() > 2000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Which check?");
+        ObjectNode all = auditReviews();
+        if (close) {
+            ObjectNode v = mapper.createObjectNode();
+            v.put("by", user.getUsername());
+            v.put("on", java.time.LocalDateTime.now(java.time.ZoneId.of("Africa/Lagos")).withNano(0).toString());
+            v.put("note", note == null ? "" : note.trim());
+            all.set(sig, v);
+        } else all.remove(sig);
+        OpsRecord r = repo.findBySheetAndRecordKey(REVIEWS_SHEET, "reviews").orElseGet(() -> {
+            OpsRecord n = new OpsRecord();
+            n.setSheet(REVIEWS_SHEET);
+            n.setRecordKey("reviews");
+            n.setRowNo(1);
+            n.setCreatedBy(user.getUsername());
+            return n;
+        });
+        r.setDataJson(write(all));
+        r.setUpdatedBy(user.getUsername());
+        repo.save(r);
+        com.empire.investments.audit.Audit.note(close ? "Closed an audit check after review" : "Reopened an audit check", "Audit checks",
+                (label == null ? "" : label) + (note == null || note.isBlank() ? "" : " · note: " + note.trim()));
+        return all;
+    }
+
+    // ------------------------------------------------------------------ closed months
+
+    /**
+     * The date that puts a row in a month of the books. Once a month is closed (setting "booksClosedThrough",
+     * YYYY-MM), rows dated in it or before can no longer be added, deleted or have their amounts or dates changed,
+     * by anyone, until an admin reopens the month. Notes and statuses can still be updated.
+     */
+    static final Map<String, String> BOOK_DATE = Map.ofEntries(
+            Map.entry("Sales", "sale_date"), Map.entry("Invoices", "invoice_date"), Map.entry("Payments", "date"),
+            Map.entry("PDC_Register", "cheque_date"), Map.entry("Referral_Payments", "date_paid"),
+            Map.entry("Expenses", "date"), Map.entry("Misc_Costs", "date"), Map.entry("Purchase_Orders", "po_date"),
+            Map.entry("Stock_Movements", "date"), Map.entry("Payroll", "pay_month_any_date_in_month"),
+            Map.entry("Loans", "date_received"), Map.entry("Loan_Payments", "date_paid"),
+            Map.entry("Auto_Sales", "sale_date"), Map.entry("Auto_Buyer_Payments", "payment_date"),
+            Map.entry("Auto_Expenses", "date"), Map.entry("Auto_Supplier_Payments", "payment_date"),
+            Map.entry("Auto_Invoices", "invoice_date"), Map.entry("Auto_Vendor_Payments", "date_received"),
+            Map.entry("Auto_Client_Payments", "date_paid"), Map.entry("Auto_Repayments", "payment_date"),
+            Map.entry("Auto_Loans", "date_received"), Map.entry("Auto_Client_Loans", "date_given"),
+            Map.entry("Auto_Client_Loan_Repayments", "date_paid"), Map.entry("Auto_Marketer_Payments", "date_paid"),
+            Map.entry("Auto_Payroll", "pay_month_any_date_in_month"), Map.entry("Company_Entries", "date"),
+            Map.entry("Company_VAT_Payments", "date_paid"), Map.entry("Company_Tax_Payments", "date_paid"),
+            Map.entry("Company_Fixed_Assets", "date_acquired"), Map.entry("Company_Cash", "date"));
+
+    /** Typed by a super admin to replace the worked-out VAT on a row (see OpsCalculator.vatOverride). */
+    static final String VAT_OVERRIDE = "vat_override";
+
+    private static final Set<String> FIGURE_TYPES = Set.of("money", "number", "percent", "date");
+
+    /** "2026-11" when the books are closed through November 2026, or "" when no month is closed. */
+    public String booksClosedThrough() {
+        String s = settings().path("booksClosedThrough").asText("").trim();
+        return s.matches("\\d{4}-\\d{2}") ? s : "";
+    }
+
+    static String monthName(String ym) {
+        try {
+            java.time.YearMonth m = java.time.YearMonth.parse(ym);
+            return m.getMonth().getDisplayName(java.time.format.TextStyle.FULL, Locale.ENGLISH) + " " + m.getYear();
+        } catch (Exception e) {
+            return ym;
+        }
+    }
+
+    private boolean inClosedMonth(Map<String, Object> row, String dateKey, String closed) {
+        String d = OpsCalculator.str(row, dateKey);
+        return d.length() >= 7 && d.substring(0, 7).compareTo(closed) <= 0;
+    }
+
+    /** Refuses a change that would alter a closed month (see BOOK_DATE). */
+    private void checkBooksOpen(String sheet, Map<String, Object> before, Map<String, Object> after, boolean deleting) {
+        String dateKey = BOOK_DATE.get(sheet);
+        if (dateKey == null) return;
+        String closed = booksClosedThrough();
+        if (closed.isEmpty()) return;
+        boolean wasClosed = !before.isEmpty() && inClosedMonth(before, dateKey, closed);
+        boolean isClosed = !deleting && inClosedMonth(after, dateKey, closed);
+        if (!wasClosed && !isClosed) return;
+        String why = "The books are closed through " + monthName(closed) + ". ";
+        if (deleting) throw new ResponseStatusException(HttpStatus.CONFLICT, why + "This row is in a closed month and cannot be deleted. Ask an admin to reopen the month.");
+        if (before.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT, why + "Date this entry in an open month, or ask an admin to reopen the month.");
+        Map<String, String> types = schema.columnTypes(sheet);
+        Set<String> keys = new HashSet<>(before.keySet());
+        keys.addAll(after.keySet());
+        for (String k : keys) {
+            if (k.startsWith("_") || !FIGURE_TYPES.contains(types.getOrDefault(k, "text"))) continue;
+            if (!sameValue(before.get(k), after.get(k), types.get(k)))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, why + "Amounts and dates in a closed month cannot change ("
+                        + label(sheet, k) + "). Record a correction in an open month, or ask an admin to reopen the month.");
+        }
+    }
+
+    private static boolean sameValue(Object a, Object b, String type) {
+        String sa = a == null ? "" : String.valueOf(a).trim(), sb = b == null ? "" : String.valueOf(b).trim();
+        if ("date".equals(type)) return sa.equals(sb);
+        if (sa.isEmpty() || sb.isEmpty()) return sa.isEmpty() && sb.isEmpty();
+        try {
+            return Math.abs(Double.parseDouble(sa.replace(",", "")) - Double.parseDouble(sb.replace(",", ""))) < 0.005;
+        } catch (NumberFormatException e) {
+            return sa.equals(sb);
+        }
+    }
+
+    /**
+     * Closes the books through a month (YYYY-MM): the Accounts and Audit department or an admin. Only a month that
+     * has ended, and later than the month already closed.
+     */
+    public Map<String, Object> closeMonth(String month, User user) {
+        if (!access.isAdmin(user) && !access.isAccounts(user))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Accounts and Audit or an admin can close a month");
+        java.time.YearMonth m;
+        try { m = java.time.YearMonth.parse(month == null ? "" : month.trim()); }
+        catch (Exception e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give the month as YYYY-MM"); }
+        if (!m.isBefore(java.time.YearMonth.now(LAGOS)))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a month that has ended can be closed");
+        String closed = booksClosedThrough();
+        if (!closed.isEmpty() && m.toString().compareTo(closed) <= 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The books are already closed through " + monthName(closed));
+        writeBooks(m.toString(), user.getUsername());
+        com.empire.investments.audit.Audit.note("Closed the books", "Books",
+                "Closed through " + monthName(m.toString()) + (closed.isEmpty() ? "" : " (was " + monthName(closed) + ")"));
+        return booksStatus();
+    }
+
+    /** Reopens a month (and every month after it): admins only. */
+    public Map<String, Object> reopenMonth(String month, User user) {
+        if (!access.isAdmin(user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can reopen a month");
+        String closed = booksClosedThrough();
+        java.time.YearMonth m;
+        try { m = java.time.YearMonth.parse(month == null ? "" : month.trim()); }
+        catch (Exception e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give the month as YYYY-MM"); }
+        if (closed.isEmpty() || m.toString().compareTo(closed) > 0)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, monthName(m.toString()) + " is not closed");
+        String now = m.minusMonths(1).toString();
+        writeBooks(now, user.getUsername());
+        com.empire.investments.audit.Audit.note("Reopened the books", "Books",
+                "Reopened from " + monthName(m.toString()) + "; now closed through " + monthName(now) + " (was " + monthName(closed) + ")");
+        return booksStatus();
+    }
+
+    public Map<String, Object> booksStatus() {
+        ObjectNode s = settings();
+        String closed = booksClosedThrough();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("closedThrough", closed);
+        out.put("closedThroughName", closed.isEmpty() ? "" : monthName(closed));
+        out.put("closedBy", closed.isEmpty() ? "" : s.path("booksClosedBy").asText(""));
+        out.put("closedOn", closed.isEmpty() ? "" : s.path("booksClosedOn").asText(""));
+        java.time.YearMonth last = java.time.YearMonth.now(LAGOS).minusMonths(1);
+        String next = closed.isEmpty() ? last.toString() : java.time.YearMonth.parse(closed).plusMonths(1).toString();
+        out.put("nextToClose", next.compareTo(last.toString()) <= 0 ? next : "");
+        out.put("nextToCloseName", next.compareTo(last.toString()) <= 0 ? monthName(next) : "");
+        return out;
+    }
+
+    @Transactional
+    void writeBooks(String closedThrough, String by) {
+        ObjectNode current = settings();
+        current.put("booksClosedThrough", closedThrough);
+        current.put("booksClosedBy", by);
+        current.put("booksClosedOn", LocalDate.now(LAGOS).toString());
+        OpsRecord r = repo.findBySheetAndRecordKey(SETTINGS_SHEET, SETTINGS_KEY).orElseGet(() -> {
+            OpsRecord n = new OpsRecord();
+            n.setSheet(SETTINGS_SHEET);
+            n.setRecordKey(SETTINGS_KEY);
+            n.setRowNo(1);
+            n.setCreatedBy(by);
+            return n;
+        });
+        r.setDataJson(write(current));
+        r.setUpdatedBy(by);
+        repo.save(r);
+    }
+
+    // ------------------------------------------------------------------ reading
+
+    /** Every sheet's rows with calculated columns filled in. */
+    public Map<String, List<Map<String, Object>>> computedAll() { return compute(false); }
+
+    /**
+     * The data for the books (reports, dashboards, accounts checks, technicians' and suppliers' portals, stock for real
+     * jobs): the test accounts are left out before anything is worked out, so no total counts them.
+     */
+    public Map<String, List<Map<String, Object>>> booksData() { return compute(true); }
+
+    /** The books data when that row is a real one, else (a test account's row) all the data. */
+    public Map<String, List<Map<String, Object>>> dataFor(String sheet, String idColumn, String id) {
+        Map<String, List<Map<String, Object>>> books = booksData();
+        boolean real = id != null && books.getOrDefault(sheet, List.of()).stream().anyMatch(r -> id.equalsIgnoreCase(OpsCalculator.str(r, idColumn)));
+        return real ? books : computedAll();
+    }
+
+    /** True if the row belongs to a test account (it is not in the books). */
+    public boolean testRow(String sheet, String idColumn, String id) {
+        if (id == null || id.isBlank()) return false;
+        Map<String, List<Map<String, Object>>> books = booksData();
+        return books.getOrDefault(sheet, List.of()).stream().noneMatch(r -> id.equalsIgnoreCase(OpsCalculator.str(r, idColumn)));
+    }
+
+    private Map<String, List<Map<String, Object>>> compute(boolean books) {
+        Map<String, List<Map<String, Object>>> data = new LinkedHashMap<>();
+        for (String s : schema.sheetNames()) data.put(s, new ArrayList<>());
+        for (OpsRecord r : repo.findAll()) {
+            if (!schema.exists(r.getSheet())) continue;
+            Map<String, Object> row = read(r.getDataJson());
+            row.put("_key", r.getRecordKey());
+            row.put("_row", r.getRowNo());
+            row.put("_updatedBy", r.getUpdatedBy());
+            row.put("_updatedAt", r.getUpdatedAt() == null ? null : r.getUpdatedAt().toString());
+            data.get(r.getSheet()).add(row);
+        }
+        for (List<Map<String, Object>> l : data.values())
+            l.sort(Comparator.comparingInt(m -> ((Number) m.get("_row")).intValue()));
+        if (books) data = new LinkedHashMap<>(TestAccounts.without(data, schema));
+        ObjectNode settings = settings();
+        LocalDate today = LocalDate.now(LAGOS);
+        new OpsCalculator(data, settings, schema.packages(), today).run();
+        new AutoCalculator(data, settings, today).run();
+        new LegalCalculator(data, settings, today).run();
+        return data;
+    }
+
+    /** The user's departments, joined with commas (null for admins). */
+    static String dept(User user) {
+        if (user.departments().isEmpty()) return null;
+        return String.join(",", user.departments().stream().map(Enum::name).toList());
+    }
+
+    public List<Map<String, Object>> list(String sheet, User user) {
+        requireSheet(sheet);
+        if (!access.canView(user, sheet)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No access to " + sheet);
+        List<Map<String, Object>> rows = computedAll().get(sheet);
+        if (!access.isAdmin(user)) {
+            Set<String> hidden = schema.hiddenKeys(sheet, dept(user));
+            if (!hidden.isEmpty()) for (Map<String, Object> r : rows) hidden.forEach(r::remove);
+        }
+        return rows;
+    }
+
+    public Map<String, Double> packagePrices() {
+        Map<String, List<Map<String, Object>>> data = computedAll();
+        OpsCalculator c = new OpsCalculator(data, settings(), schema.packages(), LocalDate.now(LAGOS));
+        c.run();
+        return c.packagePrices();
+    }
+
+    // ------------------------------------------------------------------ writing
+
+    @Transactional
+    public Map<String, Object> create(String sheet, Map<String, Object> values, User user) {
+        requireSheet(sheet);
+        if (!access.canEdit(user, sheet)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can view but not add to " + sheet);
+        Map<String, Object> clean = cleanInputs(sheet, values);
+        if (user.getRole() != User.Role.SUPER_ADMIN) clean.remove(VAT_OVERRIDE); // only a super admin overrides VAT
+        if (!access.isAdmin(user)) schema.hiddenKeys(sheet, dept(user)).forEach(clean::remove); // columns staff cannot see, they cannot fill in
+        workflow.prefill(sheet, clean, user.getUsername());
+        checkBooksOpen(sheet, Map.of(), clean, false);
+        checkAssessment(sheet, Map.of(), clean, user);
+        checkPayment(sheet, Map.of(), clean, user, true);
+        checkPowerOverride(sheet, Map.of(), clean, user);
+        String[] lostProfit = checkMinimumMarkup(sheet, Map.of(), clean, user);
+        String trigger = schema.trigger(sheet);
+        if (trigger != null && OpsCalculator.str(clean, trigger).isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fill in " + label(sheet, trigger) + " first");
+        }
+        int rowNo = repo.maxRowNo(sheet) + 1;
+        String idKey = schema.idKey(sheet);
+        String prefix = schema.prefix(sheet);
+        String key;
+        if (prefix != null && idKey != null) {
+            key = prefix + String.format("%0" + schema.digits(sheet) + "d", rowNo);
+            while (repo.findBySheetAndRecordKey(sheet, key).isPresent() || !childLines(sheet, key).isEmpty()) {
+                rowNo++;
+                key = prefix + String.format("%0" + schema.digits(sheet) + "d", rowNo);
+            }
+            clean.put(idKey, key);
+        } else if (idKey != null) {
+            key = OpsCalculator.str(clean, idKey);
+            if (key.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fill in " + label(sheet, idKey));
+            if (repo.findBySheetAndRecordKey(sheet, key).isPresent())
+                throw new ResponseStatusException(HttpStatus.CONFLICT, key + " already exists");
+        } else {
+            key = "L" + rowNo + "-" + UUID.randomUUID().toString().substring(0, 8);
+        }
+        OpsRecord r = new OpsRecord();
+        r.setSheet(sheet);
+        r.setRecordKey(key);
+        r.setRowNo(rowNo);
+        r.setDataJson(write(clean));
+        r.setCreatedBy(user.getUsername());
+        r.setUpdatedBy(user.getUsername());
+        repo.save(r);
+        com.empire.investments.audit.Audit.note("Added a row to " + title(sheet), sheet + " " + key, com.empire.investments.audit.Audit.summary(clean));
+        syncQuoteWarranty(sheet, key, clean, values, user.getUsername());
+        noticeAfterSave(sheet, key, Map.of(), clean, user.getUsername());
+        sendLostProfit(lostProfit, sheet, key);
+        workflow.afterSave(sheet, key, Map.of(), clean, user.getUsername());
+        int attached = attachPoLines(sheet, key, values, user);
+        return attached > 0 ? Map.of("key", key, "linesAttached", attached) : Map.of("key", key);
+    }
+
+    @Transactional
+    public Map<String, Object> update(String sheet, String key, Map<String, Object> values, User user) {
+        requireSheet(sheet);
+        if (!access.canEdit(user, sheet)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can view but not change " + sheet);
+        OpsRecord r = repo.findBySheetAndRecordKey(sheet, key)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, key + " not found"));
+        Map<String, Object> current = read(r.getDataJson());
+        Map<String, Object> before = read(r.getDataJson());
+        Map<String, Object> clean = cleanInputs(sheet, values);
+        String idKey = schema.idKey(sheet);
+        if (schema.prefix(sheet) != null && idKey != null) clean.remove(idKey);
+        for (String k : schema.inputKeys(sheet)) {
+            if (values.containsKey(k)) {
+                if (clean.containsKey(k)) current.put(k, clean.get(k));
+                else current.remove(k);
+            }
+        }
+        if (user.getRole() != User.Role.SUPER_ADMIN) { // only a super admin overrides VAT: keep what is stored
+            if (before.containsKey(VAT_OVERRIDE)) current.put(VAT_OVERRIDE, before.get(VAT_OVERRIDE));
+            else current.remove(VAT_OVERRIDE);
+        }
+        if (!access.isAdmin(user)) {
+            // staff never see admin-only columns, so keep what is stored
+            for (String k : schema.hiddenKeys(sheet, dept(user))) {
+                Map<String, Object> old = read(r.getDataJson());
+                if (old.containsKey(k)) current.put(k, old.get(k));
+                else current.remove(k);
+            }
+        }
+        workflow.prefill(sheet, current, user.getUsername());
+        checkBooksOpen(sheet, before, current, false);
+        checkAssessment(sheet, before, current, user);
+        checkPayment(sheet, before, current, user, false);
+        checkPowerOverride(sheet, before, current, user);
+        String[] lostProfit = checkMinimumMarkup(sheet, before, current, user);
+        com.empire.investments.audit.Audit.note("Changed a row in " + title(sheet), sheet + " " + key,
+                com.empire.investments.audit.Audit.diff(read(r.getDataJson()), current));
+        r.setDataJson(write(current));
+        r.setUpdatedBy(user.getUsername());
+        repo.save(r);
+        syncQuoteWarranty(sheet, key, current, values, user.getUsername());
+        noticeAfterSave(sheet, key, before, current, user.getUsername());
+        sendLostProfit(lostProfit, sheet, key);
+        workflow.afterSave(sheet, key, before, current, user.getUsername());
+        int attached = attachPoLines(sheet, key, values, user);
+        return attached > 0 ? Map.of("key", key, "linesAttached", attached) : Map.of("key", key);
+    }
+
+    static final java.time.format.DateTimeFormatter STAMP = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    static final Set<String> PAY_STAMPS = Set.of("reported_at", "confirmed_by", "confirmed_at");
+
+    /** Super admins, admins, managers and the Finance department approve cash and UBA payments and keep a customer's power on. */
+    public boolean paymentApprover(User user) {
+        return access.isAdmin(user) || user.manages() || (user.getRole() == User.Role.STAFF && user.hasDepartment(User.Department.FINANCE));
+    }
+
+    /**
+     * Payment rules: Pending, then Confirmed or Rejected; a confirmed payment that was wrong is Reversed with a
+     * reason (payments are never deleted). Cash is taken only for monthly instalments. Cash and transfers to the UBA
+     * account are confirmed only by an approver. Who set the status, and when, is stamped by the app.
+     */
+    private void checkPayment(String sheet, Map<String, Object> before, Map<String, Object> after, User user, boolean creating) {
+        if (!"Payments".equals(sheet)) return;
+        // the stamps are the app's: whatever was typed is put back
+        for (String k : PAY_STAMPS) { if (before.containsKey(k)) after.put(k, before.get(k)); else after.remove(k); }
+        String now = java.time.LocalDateTime.now(ZoneId.of("Africa/Lagos")).format(STAMP);
+        if (creating) after.put("reported_at", now);
+        String was = creating ? "" : OpsCalculator.str(before, "payment_status"), st = OpsCalculator.str(after, "payment_status");
+        if (st.isEmpty()) { st = "Pending"; after.put("payment_status", st); }
+        String method = OpsCalculator.str(after, "method"), type = OpsCalculator.str(after, "payment_type");
+        if ("Cash".equalsIgnoreCase(method) && !"Instalment".equalsIgnoreCase(type))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cash is accepted only for monthly instalments. Other payments go to the UBA account or through Paystack.");
+        boolean reason = !OpsCalculator.str(after, "status_reason").isEmpty();
+        if (!creating && was.equalsIgnoreCase(st)) {
+            if (("Confirmed".equalsIgnoreCase(was) || "Rejected".equalsIgnoreCase(was) || "Reversed".equalsIgnoreCase(was))) {
+                for (String k : List.of("date", "sale_id", "payment_type", "method", "amount", "invoice_no", "instalment_no_maintenance_year"))
+                    if (!String.valueOf(before.getOrDefault(k, "")).equals(String.valueOf(after.getOrDefault(k, ""))))
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A " + was.toLowerCase(Locale.ROOT)
+                                + " payment cannot be changed. If it is wrong, set it to Reversed with a reason and enter it again.");
+            }
+            return;
+        }
+        // the status changes (or a new payment is saved with a status other than Pending)
+        boolean ok = switch (was.isEmpty() ? "Pending" : was) {
+            case "Pending" -> List.of("Pending", "Confirmed", "Rejected").contains(st);
+            case "Confirmed" -> "Reversed".equals(st);
+            default -> false;
+        };
+        if (!ok) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, (was.isEmpty() ? "A new payment" : "A " + was.toLowerCase(Locale.ROOT) + " payment")
+                + " cannot be set to " + st + ". Pending payments are Confirmed or Rejected; a confirmed payment that was wrong is Reversed.");
+        if (("Rejected".equals(st) || "Reversed".equals(st)) && !reason)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give the reason it is " + st.toLowerCase(Locale.ROOT));
+        boolean needsApprover = "Cash".equalsIgnoreCase(method) || "Bank transfer".equalsIgnoreCase(method) || "Reversed".equals(st);
+        if (!"Pending".equals(st) && needsApprover && !paymentApprover(user))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Finance, a manager or an admin can " + ("Confirmed".equals(st) ? "confirm" : "Rejected".equals(st) ? "reject" : "reverse")
+                    + " a " + ("Reversed".equals(st) ? "" : method.toLowerCase(Locale.ROOT) + " ") + "payment. Save it as Pending; they are told.");
+        if (!"Pending".equals(st)) { after.put("confirmed_by", user.getUsername()); after.put("confirmed_at", now); }
+    }
+
+    /** Keeping a customer's power on beyond what they have paid needs an approver and a reason. */
+    private void checkPowerOverride(String sheet, Map<String, Object> before, Map<String, Object> after, User user) {
+        if (!"Shutdown_Boxes".equals(sheet)) return;
+        // adding a box, taking one out (Removed) or moving it to another sale or customer is for admins only
+        if (!access.isAdmin(user)) {
+            if (before.isEmpty()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can add a shutdown box");
+            boolean removedNow = "Removed".equalsIgnoreCase(OpsCalculator.str(after, "status")), removedBefore = "Removed".equalsIgnoreCase(OpsCalculator.str(before, "status"));
+            if (removedNow != removedBefore) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can remove a shutdown box or put one back in use");
+            for (String k : List.of("sale_id", "customer"))
+                if (!OpsCalculator.str(before, k).isEmpty() && !OpsCalculator.str(before, k).equalsIgnoreCase(OpsCalculator.str(after, k)))
+                    throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can move a shutdown box to another sale or customer");
+        }
+        // letting a technician work on a box outside an open job is for admins only
+        for (String k : List.of("tech_access_for", "tech_access_until"))
+            if (!OpsCalculator.str(before, k).equals(OpsCalculator.str(after, k)) && !access.isAdmin(user))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can let a technician work on a box");
+        String was = OpsCalculator.str(before, "override_until"), now = OpsCalculator.str(after, "override_until");
+        if (was.equals(now) && OpsCalculator.str(before, "override_reason").equals(OpsCalculator.str(after, "override_reason"))) {
+            if (before.containsKey("override_by")) after.put("override_by", before.get("override_by")); else after.remove("override_by");
+            return;
+        }
+        if (!paymentApprover(user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Finance, a manager or an admin can keep a customer's power on beyond what is paid");
+        if (!now.isEmpty() && OpsCalculator.str(after, "override_reason").isEmpty())
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give the reason for keeping the power on");
+        if (now.isEmpty()) { after.remove("override_by"); after.remove("override_reason"); }
+        else after.put("override_by", user.getUsername());
+    }
+
+    /** A Custom quote needs a finished site assessment; only an admin may quote without one. */
+    private void checkAssessment(String sheet, Map<String, Object> before, Map<String, Object> after, User user) {
+        if (!"Quotations".equals(sheet) || !"Custom".equalsIgnoreCase(OpsCalculator.str(after, "package")) || access.isAdmin(user)) return;
+        boolean changed = before.isEmpty() || !"Custom".equalsIgnoreCase(OpsCalculator.str(before, "package"))
+                || !OpsCalculator.str(before, "assessment_id").equalsIgnoreCase(OpsCalculator.str(after, "assessment_id"));
+        if (!changed) return;
+        String id = OpsCalculator.str(after, "assessment_id");
+        Map<String, Object> a = id.isEmpty() ? null : computedAll().getOrDefault("Site_Assessments", List.of()).stream()
+                .filter(x -> id.equalsIgnoreCase(OpsCalculator.str(x, "assessment_id"))).findFirst().orElse(null);
+        if (a == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A custom quote needs a site assessment. Book one in Site assessments, then choose it here. Only an admin can quote without one.");
+        if (!"Done".equalsIgnoreCase(OpsCalculator.str(a, "status")))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Site assessment " + id + " is not done yet. Finish it first; only an admin can quote without one.");
+    }
+
+    /** "The ball is in your court" after staff add or change a row. by never gets their own notice. */
+    private void noticeAfterSave(String sheet, String key, Map<String, Object> before, Map<String, Object> now, String by) {
+        String s = OpsCalculator.str(now, "status"), was = OpsCalculator.str(before, "status");
+        switch (sheet) {
+            case "Leads" -> {
+                if (!before.isEmpty()) return;
+                notifier.send(notifier.staffOf(List.of(User.Department.SALES), true), by, "New lead: " + OpsCalculator.str(now, "lead_name"),
+                        join(OpsCalculator.str(now, "location_address"), OpsCalculator.str(now, "package_interest"),
+                                OpsCalculator.str(now, "marketer").isEmpty() ? "" : "from " + OpsCalculator.str(now, "marketer")) + " (" + key + ")",
+                        "/staff/sheet/?s=Leads&k=" + key);
+            }
+            case "Auto_Leads" -> {
+                if (!before.isEmpty()) return;
+                notifier.send(notifier.staffOf(List.of(User.Department.AUTOMOBILE, User.Department.AUTO_SALES), true), by, "New car enquiry: " + OpsCalculator.str(now, "lead_name"),
+                        join(OpsCalculator.str(now, "interest"), OpsCalculator.str(now, "location")) + " (" + key + ")",
+                        "/auto/sheet/?s=Auto_Leads&k=" + key);
+            }
+            case "Work_Orders" -> {
+                String tech = OpsCalculator.str(now, "technician");
+                if (tech.isEmpty() || tech.equalsIgnoreCase(OpsCalculator.str(before, "technician"))) return;
+                if (testRow("Work_Orders", "wo_no", key)) return; // a test account's job: the technician is never told
+                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), by, "New work order " + key,
+                        "Empire assigned you a job" + (OpsCalculator.str(now, "scheduled_start").isEmpty() ? "" : ", starting " + OpsCalculator.str(now, "scheduled_start"))
+                                + ". Open your portal for the details.", "/portal/?as=TECHNICIAN");
+            }
+            case "Payments" -> {
+                // a cash or UBA payment waiting to be checked: Finance, managers and admins confirm or reject it
+                String m = OpsCalculator.str(now, "method"), ps = OpsCalculator.str(now, "payment_status");
+                if (!"Pending".equalsIgnoreCase(ps) || "Pending".equalsIgnoreCase(OpsCalculator.str(before, "payment_status"))) return;
+                if (!"Cash".equalsIgnoreCase(m) && !"Bank transfer".equalsIgnoreCase(m)) return;
+                notifier.send(notifier.approvers(), by,
+                        "Payment to confirm: " + key + ("Cash".equalsIgnoreCase(m) ? " (cash)" : " (UBA transfer)"),
+                        String.format(Locale.ROOT, "₦%,.0f %s for %s. Check it and set it to Confirmed or Rejected.", OpsCalculator.num(now, "amount"),
+                                OpsCalculator.str(now, "payment_type").toLowerCase(Locale.ROOT), OpsCalculator.str(now, "sale_id"))
+                                + ("Instalment".equalsIgnoreCase(OpsCalculator.str(now, "payment_type")) ? " The customer's shutoff waits up to 24 hours for it." : ""),
+                        "/staff/sheet/?s=Payments&k=" + key);
+            }
+            default -> { }
+        }
+    }
+
+    private static String join(String... parts) {
+        StringBuilder b = new StringBuilder();
+        for (String p : parts) if (p != null && !p.isBlank()) b.append(b.length() == 0 ? "" : ", ").append(p.trim());
+        return b.toString();
+    }
+
+    /**
+     * The extended warranty chosen on a quotation (plan and term) is kept as one priced quote line, as the Quote builder
+     * makes it, so totals, printing and quote-to-invoice work as before. No plan removes that line.
+     */
+    private void syncQuoteWarranty(String sheet, String quoteNo, Map<String, Object> head, Map<String, Object> values, String by) {
+        if (!"Quotations".equals(sheet) || values == null || !values.containsKey("warranty_plan")) return;
+        String plan = OpsCalculator.str(head, "warranty_plan");
+        plan = plan.equalsIgnoreCase("Annual") ? "Annual" : plan.equalsIgnoreCase("Prepaid") ? "Prepaid" : "";
+        long years = (long) OpsCalculator.num(head, "warranty_years");
+        if (plan.equals("Prepaid") && (years < 1 || years > 10))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose a warranty term of 1 to 10 years for the prepaid plan");
+        List<OpsRecord> lines = new ArrayList<>();
+        for (OpsRecord l : repo.findBySheetOrderByRowNoAsc("Quotation_Lines")) {
+            Map<String, Object> d = read(l.getDataJson());
+            if (quoteNo.equals(OpsCalculator.str(d, "quote_no")) && !OpsCalculator.str(d, "warranty_plan").isEmpty()
+                    && OpsCalculator.str(d, "extended_warranty_no_optional").isEmpty()) lines.add(l);
+        }
+        if (plan.isEmpty()) {
+            for (OpsRecord l : lines) repo.delete(l);
+            if (!lines.isEmpty()) com.empire.investments.audit.Audit.note("Took the extended warranty off a quotation", quoteNo, null);
+            return;
+        }
+        if (lines.isEmpty()) {
+            Map<String, Object> v = new LinkedHashMap<>();
+            v.put("quote_no", quoteNo);
+            v.put("warranty_plan", plan);
+            if (plan.equals("Prepaid")) v.put("warranty_years", years);
+            v.put("qty", 1);
+            v.put("vat_applies", "No".equalsIgnoreCase(OpsCalculator.str(head, "vat_on_package_blank_yes")) ? "No" : "Yes");
+            systemCreate("Quotation_Lines", v, by);
+            com.empire.investments.audit.Audit.note("Added an extended warranty to a quotation", quoteNo,
+                    plan + (plan.equals("Prepaid") ? ", " + years + " years" : ""));
+            return;
+        }
+        OpsRecord l = lines.get(0);
+        Map<String, Object> d = read(l.getDataJson());
+        if (plan.equals(OpsCalculator.str(d, "warranty_plan")) && (plan.equals("Annual") || years == (long) OpsCalculator.num(d, "warranty_years"))) return;
+        d.put("warranty_plan", plan);
+        if (plan.equals("Prepaid")) d.put("warranty_years", years); else d.remove("warranty_years");
+        l.setDataJson(write(d));
+        l.setUpdatedBy(by);
+        repo.save(l);
+        com.empire.investments.audit.Audit.note("Changed the extended warranty on a quotation", quoteNo,
+                plan + (plan.equals("Prepaid") ? ", " + years + " years" : ""));
+    }
+
+    /**
+     * PO lines are entered first with a blank PO no.; saving a purchase order with
+     * "_attachLines" (the lines' keys) puts those lines on it. A line already on another PO is left alone.
+     */
+    private int attachPoLines(String sheet, String poNo, Map<String, Object> values, User user) {
+        if (!"Purchase_Orders".equals(sheet) || values == null || !(values.get("_attachLines") instanceof List<?> keys)) return 0;
+        if (keys.isEmpty()) return 0;
+        if (!access.canEdit(user, "PO_Lines")) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can view but not change PO_Lines");
+        int n = 0;
+        for (Object k : keys) {
+            Optional<OpsRecord> line = repo.findBySheetAndRecordKey("PO_Lines", String.valueOf(k));
+            if (line.isEmpty()) continue;
+            Map<String, Object> data = read(line.get().getDataJson());
+            if (!OpsCalculator.str(data, "po_no").isEmpty()) continue;
+            data.put("po_no", poNo);
+            line.get().setDataJson(write(data));
+            line.get().setUpdatedBy(user.getUsername());
+            repo.save(line.get());
+            n++;
+        }
+        return n;
+    }
+
+    @Transactional
+    public void delete(String sheet, String key, User user) {
+        requireSheet(sheet);
+        if (!access.canDelete(user, sheet)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can delete rows");
+        if ("Shutdown_Boxes".equals(sheet) && !access.isAdmin(user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can remove a shutdown box");
+        if ("Payments".equals(sheet))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payments are never deleted: set its status to Rejected (not received) or Reversed (a wrong entry), with a reason");
+        repo.findBySheetAndRecordKey(sheet, key).ifPresent(r -> {
+            // a super admin may delete any row, even in a closed month (noted in the audit log)
+            boolean closedMonth = false;
+            if (user.getRole() == User.Role.SUPER_ADMIN) {
+                try { checkBooksOpen(sheet, read(r.getDataJson()), Map.of(), true); } catch (ResponseStatusException e) { closedMonth = true; }
+            } else checkBooksOpen(sheet, read(r.getDataJson()), Map.of(), true);
+            // a document's lines go with it (a purchase order's lines go back to waiting for a PO), so a later
+            // document can never pick them up
+            List<OpsRecord> lines = childLines(sheet, key);
+            boolean po = "Purchase_Orders".equals(sheet);
+            // a purchase order's goods leave stock with it (refused if any of them has already been used)
+            String stockGone = po ? removePoStock(key) : "";
+            for (OpsRecord l : lines) {
+                if (po) {
+                    Map<String, Object> v = read(l.getDataJson());
+                    v.remove(CHILD_LINES.get(sheet)[1]);
+                    v.remove("qty_received");
+                    l.setDataJson(write(v));
+                    l.setUpdatedBy(user.getUsername());
+                    repo.save(l);
+                } else repo.delete(l);
+            }
+            String also = (lines.isEmpty() ? "" : po ? " " + lines.size() + " PO line(s) set back to waiting for a PO." : " Also deleted its " + lines.size() + " line(s).") + stockGone;
+            com.empire.investments.audit.Audit.note("Deleted a row from " + title(sheet), sheet + " " + key,
+                    (closedMonth ? "In a closed month (" + monthName(booksClosedThrough()) + " or earlier). " : "") + "Deleted row: " + com.empire.investments.audit.Audit.summary(read(r.getDataJson())) + also);
+            repo.delete(r);
+        });
+    }
+
+    /**
+     * Takes a deleted purchase order's goods out of stock: the units received on it (Inventory) and its receipts
+     * (Stock_Movements). Refused when any of it has been used already: a unit no longer in stock or put on a work order
+     * or sale, or loose stock that would go below zero. Returns a note for the audit log.
+     */
+    private String removePoStock(String poNo) {
+        List<OpsRecord> units = new ArrayList<>(), receipts = new ArrayList<>();
+        List<String> used = new ArrayList<>();
+        for (OpsRecord r : repo.findBySheetOrderByRowNoAsc("Inventory")) {
+            Map<String, Object> v = read(r.getDataJson());
+            if (!poNo.equalsIgnoreCase(OpsCalculator.str(v, "po_no"))) continue;
+            String st = OpsCalculator.str(v, "status");
+            if (!(st.isEmpty() || "In stock".equalsIgnoreCase(st)) || !OpsCalculator.str(v, "work_order_no").isEmpty() || !OpsCalculator.str(v, "sale_id").isEmpty())
+                used.add(r.getRecordKey() + " " + OpsCalculator.str(v, "item_code") + (st.isEmpty() ? "" : " (" + st + ")"));
+            units.add(r);
+        }
+        Map<String, Double> balance = new HashMap<>(), fromPo = new HashMap<>();
+        for (OpsRecord r : repo.findBySheetOrderByRowNoAsc("Stock_Movements")) {
+            Map<String, Object> v = read(r.getDataJson());
+            String code = OpsCalculator.str(v, "item_code").toUpperCase(Locale.ROOT);
+            balance.merge(code, OpsCalculator.num(v, "qty_in") - OpsCalculator.num(v, "qty_out"), Double::sum);
+            if (poNo.equalsIgnoreCase(OpsCalculator.str(v, "po_no")) && "Receipt".equalsIgnoreCase(OpsCalculator.str(v, "type"))) {
+                receipts.add(r);
+                fromPo.merge(code, OpsCalculator.num(v, "qty_in"), Double::sum);
+            }
+        }
+        fromPo.forEach((code, q) -> {
+            double left = balance.getOrDefault(code, 0d) - q;
+            if (left < -1e-9) used.add(code + " (" + qtyText(-left) + " of the " + qtyText(q) + " received already issued)");
+        });
+        if (!used.isEmpty())
+            throw new ResponseStatusException(HttpStatus.CONFLICT, poNo + " cannot be deleted: some of its goods have already left stock: "
+                    + String.join("; ", used.subList(0, Math.min(6, used.size()))) + (used.size() > 6 ? "; and " + (used.size() - 6) + " more" : "")
+                    + ". Return them to stock or correct them first, or set the PO to Cancelled instead.");
+        for (OpsRecord r : units) repo.delete(r);
+        for (OpsRecord r : receipts) repo.delete(r);
+        return units.isEmpty() && receipts.isEmpty() ? "" : " Took its goods out of stock: " + units.size() + " unit(s) on Inventory and " + receipts.size() + " stock receipt(s).";
+    }
+
+    private static String qtyText(double q) { return q == Math.rint(q) ? String.valueOf((long) q) : String.valueOf(q); }
+
+    /** Documents and the tab of lines that belong to each (and the line column naming the document). */
+    static final Map<String, String[]> CHILD_LINES = Map.of(
+            "Quotations", new String[]{"Quotation_Lines", "quote_no"},
+            "Invoices", new String[]{"Invoice_Lines", "invoice_no"},
+            "Work_Orders", new String[]{"WO_Lines", "wo_no"},
+            "Purchase_Orders", new String[]{"PO_Lines", "po_no"});
+
+    /** The lines that name this document (also lines left behind earlier, so their number is never given out again). */
+    private List<OpsRecord> childLines(String sheet, String key) {
+        String[] c = CHILD_LINES.get(sheet);
+        if (c == null || key == null || key.isEmpty() || !schema.exists(c[0])) return List.of();
+        return repo.findBySheetOrderByRowNoAsc(c[0]).stream()
+                .filter(l -> key.equalsIgnoreCase(OpsCalculator.str(read(l.getDataJson()), c[1]))).toList();
+    }
+
+    /** Keep only typed-in columns, drop empty values, convert numbers and dates. */
+    private Map<String, Object> cleanInputs(String sheet, Map<String, Object> values) {
+        Set<String> inputs = schema.inputKeys(sheet);
+        Map<String, String> types = schema.columnTypes(sheet);
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (values == null) return out;
+        for (Map.Entry<String, Object> e : values.entrySet()) {
+            if (!inputs.contains(e.getKey())) continue;
+            Object v = e.getValue();
+            if (v == null) continue;
+            String s = String.valueOf(v).trim();
+            if (s.isEmpty()) continue;
+            String t = types.getOrDefault(e.getKey(), "text");
+            if (t.equals("money") || t.equals("number") || t.equals("percent")) {
+                String n = s.replace(",", "").replace("₦", "").replace("%", "").trim();
+                try {
+                    double dv = Double.parseDouble(n);
+                    if (t.equals("percent") && s.contains("%")) dv = dv / 100;
+                    out.put(e.getKey(), dv == Math.rint(dv) && Math.abs(dv) < 1e15 ? (Object) (long) dv : dv);
+                } catch (NumberFormatException ex) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label(sheet, e.getKey()) + " must be a number");
+                }
+            } else if (t.equals("date")) {
+                String dt = s.length() >= 10 ? s.substring(0, 10) : s;
+                try {
+                    LocalDate.parse(dt);
+                } catch (Exception ex) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, label(sheet, e.getKey()) + " must be a date");
+                }
+                out.put(e.getKey(), dt);
+            } else {
+                out.put(e.getKey(), s.length() > 2000 ? s.substring(0, 2000) : s);
+            }
+        }
+        return out;
+    }
+
+    private String label(String sheet, String key) {
+        for (JsonNode c : schema.sheet(sheet).get("columns")) if (c.get("key").asText().equals(key)) return c.get("label").asText();
+        return key;
+    }
+
+    // ------------------------------------------------------------------ system writes (portal approvals)
+
+    /**
+     * Adds a row on behalf of an approval (e.g. a marketer's lead approved by Sales).
+     * Access was checked by the caller; only typed-in columns are kept.
+     */
+    @Transactional
+    public String systemCreate(String sheet, Map<String, Object> values, String by) {
+        requireSheet(sheet);
+        Map<String, Object> clean = cleanInputs(sheet, values);
+        int rowNo = repo.maxRowNo(sheet) + 1;
+        String idKey = schema.idKey(sheet), prefix = schema.prefix(sheet), key;
+        if (prefix != null && idKey != null) {
+            key = prefix + String.format("%0" + schema.digits(sheet) + "d", rowNo);
+            while (repo.findBySheetAndRecordKey(sheet, key).isPresent() || !childLines(sheet, key).isEmpty()) {
+                rowNo++;
+                key = prefix + String.format("%0" + schema.digits(sheet) + "d", rowNo);
+            }
+            clean.put(idKey, key);
+        } else if (idKey != null && !OpsCalculator.str(clean, idKey).isEmpty()) {
+            key = OpsCalculator.str(clean, idKey);
+        } else {
+            key = "L" + rowNo + "-" + UUID.randomUUID().toString().substring(0, 8);
+        }
+        OpsRecord r = new OpsRecord();
+        r.setSheet(sheet);
+        r.setRecordKey(key);
+        r.setRowNo(rowNo);
+        r.setDataJson(write(clean));
+        r.setCreatedBy(by);
+        r.setUpdatedBy(by);
+        repo.save(r);
+        return key;
+    }
+
+    /** Runs the follow-on steps (OpsWorkflow) for a row the app added itself, e.g. a referral approved in the portal. */
+    @Transactional
+    public void afterSystemCreate(String sheet, String key, String by) {
+        repo.findBySheetAndRecordKey(sheet, key).ifPresent(r -> workflow.afterSave(sheet, key, Map.of(), read(r.getDataJson()), by));
+    }
+
+    /** Changes only the given typed-in columns of one row. Returns false if the row is not found. */
+    @Transactional
+    /** Runs the follow-on steps of a change made by the system (e.g. an approved portal form). */
+    public void workflowAfter(String sheet, String key, Map<String, Object> before, Map<String, Object> now, String by) {
+        workflow.afterSave(sheet, key, before, now, by);
+    }
+
+    public boolean systemUpdate(String sheet, String key, Map<String, Object> values, String by) {
+        requireSheet(sheet);
+        Optional<OpsRecord> found = repo.findBySheetAndRecordKey(sheet, key);
+        if (found.isEmpty()) return false;
+        OpsRecord r = found.get();
+        Map<String, Object> current = read(r.getDataJson());
+        Map<String, Object> clean = cleanInputs(sheet, values);
+        String idKey = schema.idKey(sheet);
+        if (schema.prefix(sheet) != null && idKey != null) clean.remove(idKey);
+        current.putAll(clean);
+        r.setDataJson(write(current));
+        r.setUpdatedBy(by);
+        repo.save(r);
+        return true;
+    }
+
+    /**
+     * Writes values only the app keeps (not typed in by staff, e.g. what a shutdown box was last told).
+     * A null or empty value removes the entry. Returns false if the row is not found.
+     */
+    @Transactional
+    public boolean systemSet(String sheet, String key, Map<String, Object> values, String by) {
+        requireSheet(sheet);
+        Optional<OpsRecord> found = repo.findBySheetAndRecordKey(sheet, key);
+        if (found.isEmpty()) return false;
+        OpsRecord r = found.get();
+        Map<String, Object> current = read(r.getDataJson());
+        values.forEach((k, v) -> { if (v == null || String.valueOf(v).isEmpty()) current.remove(k); else current.put(k, v); });
+        r.setDataJson(write(current));
+        r.setUpdatedBy(by);
+        repo.save(r);
+        return true;
+    }
+
+    /** Finds the record key of the first row whose column matches the value (ignoring case). */
+    public Optional<String> findKey(String sheet, String column, String value) {
+        if (value == null || value.isBlank()) return Optional.empty();
+        for (OpsRecord r : repo.findBySheetOrderByRowNoAsc(sheet)) {
+            Object v = read(r.getDataJson()).get(column);
+            if (v != null && String.valueOf(v).trim().equalsIgnoreCase(value.trim())) return Optional.of(r.getRecordKey());
+        }
+        return Optional.empty();
+    }
+
+    // ------------------------------------------------------------------ import
+
+    /** Loads ops-seed.json (the workbook's current data) when the tables are empty. */
+    @Transactional
+    public int importSeed(JsonNode seed, String by) {
+        int n = 0;
+        Iterator<Map.Entry<String, JsonNode>> it = seed.fields();
+        while (it.hasNext()) {
+            Map.Entry<String, JsonNode> e = it.next();
+            String sheet = e.getKey();
+            if (!schema.exists(sheet)) continue;
+            String idKey = schema.idKey(sheet);
+            int row = 0;
+            for (JsonNode rec : e.getValue()) {
+                row = rec.path("_row").asInt(row + 1);
+                Map<String, Object> values = mapper.convertValue(rec, new TypeReference<Map<String, Object>>() {});
+                values.remove("_row");
+                String key = idKey != null ? OpsCalculator.str(values, idKey) : "";
+                if (key.isEmpty()) key = "L" + row + "-" + UUID.randomUUID().toString().substring(0, 8);
+                if (repo.findBySheetAndRecordKey(sheet, key).isPresent()) continue;
+                OpsRecord r = new OpsRecord();
+                r.setSheet(sheet);
+                r.setRecordKey(key);
+                r.setRowNo(row);
+                r.setDataJson(write(values));
+                r.setCreatedBy(by);
+                r.setUpdatedBy(by);
+                repo.save(r);
+                n++;
+            }
+        }
+        return n;
+    }
+
+    // ------------------------------------------------------------------ rename a person everywhere
+
+    /**
+     * Every typed-in cell, in every tab of every business, that holds exactly this name (ignoring case and spaces at
+     * the ends): {sheet, key, column}. With apply, they are changed to the new name (worked-out columns follow on
+     * their own). Used by the admins' "Rename everywhere".
+     */
+    @Transactional
+    public List<Map<String, Object>> renameCells(String from, String to, boolean apply, String by) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        String f = from.trim();
+        for (OpsRecord r : repo.findAll()) {
+            if (!schema.exists(r.getSheet())) continue;
+            Set<String> inputs = schema.inputKeys(r.getSheet());
+            Map<String, String> types = schema.columnTypes(r.getSheet());
+            Map<String, Object> data = read(r.getDataJson());
+            boolean changed = false;
+            for (Map.Entry<String, Object> e : data.entrySet()) {
+                String type = types.getOrDefault(e.getKey(), "");
+                if (!inputs.contains(e.getKey()) || !(type.equals("text") || type.equals("ref"))) continue; // names only, never statuses or amounts
+                if (!(e.getValue() instanceof String s) || !s.trim().equalsIgnoreCase(f)) continue;
+                out.add(new LinkedHashMap<>(Map.of("sheet", r.getSheet(), "key", r.getRecordKey(), "column", e.getKey())));
+                if (apply) { e.setValue(to.trim()); changed = true; }
+            }
+            if (changed) {
+                r.setDataJson(write(data));
+                r.setUpdatedBy(by);
+                repo.save(r);
+            }
+        }
+        return out;
+    }
+
+    /** How many typed-in cells already hold this name. */
+    public int cellsNamed(String name) {
+        return renameCells(name, name, false, null).size();
+    }
+
+    // ------------------------------------------------------------------ json
+
+    private Map<String, Object> read(String json) {
+        try {
+            return mapper.readValue(json, new TypeReference<LinkedHashMap<String, Object>>() {});
+        } catch (Exception e) {
+            return new LinkedHashMap<>();
+        }
+    }
+
+    private String write(Object o) {
+        try {
+            return mapper.writeValueAsString(o);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

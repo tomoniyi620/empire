@@ -34,8 +34,8 @@ export default function VisitorMap({ points }: Readonly<VisitorMapProps>) {
               center={[point.lat, point.lng]}
               radius={radius}
               pathOptions={{
-                color: '#C9A84C',
-                fillColor: '#C9A84C',
+                color: '#E0B23A',
+                fillColor: '#E0B23A',
                 fillOpacity: 0.5,
                 weight: 1,
               }}
@@ -44,7 +44,7 @@ export default function VisitorMap({ points }: Readonly<VisitorMapProps>) {
                 <div className="text-sm">
                   <div className="font-semibold">{point.city || 'Unknown city'}</div>
                   <div className="text-gray-600">{point.country}</div>
-                  <div className="font-bold mt-1" style={{ color: '#C9A84C' }}>
+                  <div className="font-bold mt-1" style={{ color: '#E0B23A' }}>
                     {point.visits.toLocaleString()} visits
                   </div>
                 </div>

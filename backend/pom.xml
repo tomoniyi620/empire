@@ -14,8 +14,8 @@
   <groupId>com.empire</groupId>
   <artifactId>investments</artifactId>
   <version>1.0.0</version>
-  <name>Empire Investments</name>
-  <description>Empire Investments Int'l - Full Stack Application</description>
+  <name>Empire International</name>
+  <description>Empire International - Full Stack Application</description>
   <packaging>jar</packaging>
 
   <properties>

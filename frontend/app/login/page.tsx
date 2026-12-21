@@ -3,18 +3,47 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Eye, EyeOff, LogIn } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { login } from '@/lib/api'
-import { saveAuth, getAuthUser } from '@/lib/auth'
+import { login, linkLogin } from '@/lib/api'
+import { saveAuth, getAuthUser, homeFor, needsWelcome } from '@/lib/auth'
+import { useSiteImages } from '@/lib/siteImages'
+import Tagline from '@/components/Tagline'
 
 export default function LoginPage() {
+  const img = useSiteImages()
   const router = useRouter()
   const [form, setForm] = useState({ username: '', password: '' })
   const [showPass, setShowPass] = useState(false)
   const [loading, setLoading] = useState(false)
+  // one-time sign-in link from the welcome message: /login?u=username&c=code
+  const [link, setLink] = useState<{ u: string; c: string } | null>(null)
 
   useEffect(() => {
-    if (getAuthUser()) router.replace('/admin')
+    const q = new URLSearchParams(window.location.search)
+    const u = q.get('u') || '', c = q.get('c') || ''
+    if (u) setForm((f) => ({ ...f, username: u }))
+    if (u && c) { setLink({ u, c }); return }
+    const me = getAuthUser()
+    if (me) router.replace(homeFor(me))
   }, [router])
+
+  async function signInWithLink() {
+    if (!link) return
+    setLoading(true)
+    try {
+      const data = await linkLogin(link.u, link.c)
+      saveAuth(data)
+      window.history.replaceState(null, '', '/login')
+      toast.success(`Welcome, ${data.partyName || data.username}!`)
+      // everyone but the super admin: choose a password (if temporary) and install the app on this phone
+      router.push(data.role !== 'SUPER_ADMIN' ? '/welcome/' : homeFor(data))
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message || 'This sign-in link has been used or has expired', { duration: 8000 })
+      window.history.replaceState(null, '', `/login?u=${encodeURIComponent(link.u)}`)
+      setLink(null)
+    } finally {
+      setLoading(false)
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -23,7 +52,7 @@ export default function LoginPage() {
       const data = await login(form.username, form.password)
       saveAuth(data)
       toast.success(`Welcome back, ${data.username}!`)
-      router.push('/admin')
+      router.push(needsWelcome(data) ? '/welcome/' : homeFor(data))
     } catch (err: any) {
       toast.error(err?.response?.data?.message || 'Invalid credentials')
     } finally {
@@ -36,14 +65,29 @@ export default function LoginPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
-          <div className="w-40 h-40 bg-white rounded-sm flex items-center justify-center mx-auto mb-4 p-2">
-            <img src="/images/logo.png" alt="Empire International Limited" className="w-full h-full object-contain" />
+          <div className="w-48 bg-white rounded-sm flex items-center justify-center mx-auto mb-4 p-3">
+            <img src={img('logo_full')} alt="Empire International Limited: Powering Progress. Moving Possibilities. Building Legacies." className="w-full h-auto object-contain" />
           </div>
-          <h1 className="font-heading font-bold text-white text-2xl">Empire Investments</h1>
-          <p className="text-gray-400 text-sm mt-1">Admin Portal</p>
+          <p className="text-gray-400 text-sm mt-1">Staff, customer, technician, supplier and marketer sign-in</p>
+          <a href="/get-app" className="inline-block text-empire-gold text-xs mt-2 underline">New here? Get the app on your phone</a>
         </div>
 
         <div className="bg-empire-navy-light rounded-sm p-8 shadow-2xl border border-gray-700">
+          {link ? (
+            <div className="space-y-5">
+              <h2 className="font-heading font-semibold text-white text-xl">Welcome</h2>
+              <div>
+                <p className="text-sm text-gray-300">Signing in as</p>
+                <p className="text-lg font-semibold text-empire-gold break-all">{link.u}</p>
+              </div>
+              <button type="button" onClick={signInWithLink} disabled={loading} className="btn-gold w-full justify-center">
+                {loading ? 'Signing in...' : <><LogIn size={18} /> Sign In</>}
+              </button>
+              <button type="button" onClick={() => setLink(null)} className="w-full text-center text-xs text-gray-400 underline">
+                Not you? Sign in with a username and password
+              </button>
+            </div>
+          ) : (<>
           <h2 className="font-heading font-semibold text-white text-xl mb-6">Sign In</h2>
 
           <form onSubmit={handleSubmit} className="space-y-5">
@@ -90,11 +134,13 @@ export default function LoginPage() {
               {loading ? 'Signing in...' : <><LogIn size={18} /> Sign In</>}
             </button>
           </form>
+          </>)}
         </div>
 
         <p className="text-center text-gray-500 text-sm mt-6">
           <a href="/" className="hover:text-empire-gold transition-colors">← Back to website</a>
         </p>
+        <Tagline variant="dark" className="mt-6 text-center text-xs" />
       </div>
     </div>
   )

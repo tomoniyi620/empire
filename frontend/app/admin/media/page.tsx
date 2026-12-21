@@ -80,11 +80,18 @@ export default function MediaLibraryPage() {
               selected?.id === file.id ? 'ring-2 ring-empire-gold border-empire-gold' : 'border-gray-200 hover:border-empire-gold'
             }`}
           >
-            <img
-              src={file.publicUrl}
-              alt={file.altText || file.originalName}
-              className="w-full h-full object-cover pointer-events-none"
-            />
+            {file.mimeType === 'application/pdf' ? (
+              <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-empire-cream text-empire-navy pointer-events-none">
+                <span className="text-lg font-bold">PDF</span>
+                <span className="px-2 text-[11px] text-gray-500 text-center line-clamp-2">{file.originalName}</span>
+              </div>
+            ) : (
+              <img
+                src={file.publicUrl}
+                alt={file.altText || file.originalName}
+                className="w-full h-full object-cover pointer-events-none"
+              />
+            )}
             {/* Full-card select button sits at z-0; action buttons at z-10 capture their own clicks first */}
             <button
               type="button"
@@ -151,7 +158,12 @@ export default function MediaLibraryPage() {
             <h3 className="font-heading font-semibold text-empire-navy">File Details</h3>
             <button onClick={() => setSelected(null)}><X size={18} className="text-gray-400" /></button>
           </div>
-          <img src={selected.publicUrl} alt="" className="w-full aspect-square object-cover rounded-lg mb-4" />
+          {selected.mimeType === 'application/pdf' ? (
+            <a href={selected.publicUrl} target="_blank" rel="noopener noreferrer"
+              className="w-full aspect-square rounded-lg mb-4 flex items-center justify-center bg-empire-cream text-empire-navy font-bold">Open PDF</a>
+          ) : (
+            <img src={selected.publicUrl} alt="" className="w-full aspect-square object-cover rounded-lg mb-4" />
+          )}
           <div className="space-y-3 text-sm">
             <div>
               <div className="text-xs text-gray-400 uppercase font-medium">Filename</div>
@@ -189,7 +201,7 @@ export default function MediaLibraryPage() {
 
       {/* Delete confirm */}
       {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-sm w-full shadow-2xl">
             <h3 className="font-heading font-semibold text-empire-navy mb-2">Delete File</h3>
             <p className="text-gray-600 text-sm mb-6">This file will be permanently deleted. Any pages using this image will show a broken link.</p>

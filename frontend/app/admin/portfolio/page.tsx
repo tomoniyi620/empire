@@ -1,13 +1,16 @@
 'use client'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, Pencil, Trash2, EyeOff, X, Save } from 'lucide-react'
+import { Plus, Pencil, Trash2, EyeOff, X, Save, Upload } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { getAdminPortfolio, createPortfolioItem, updatePortfolioItem, deletePortfolioItem } from '@/lib/api'
+import { getAdminPortfolio, createPortfolioItem, updatePortfolioItem, deletePortfolioItem, uploadMedia } from '@/lib/api'
 import type { PortfolioItem } from '@/lib/types'
 import MediaPicker from '@/components/admin/MediaPicker'
 
-const MAX_PHOTOS = 5
+const MAX_PHOTOS = 6
+
+/** Project categories. Construction and Automobile projects also show on those pages. */
+const CATEGORIES = ['Solar', 'Construction', 'Automobile']
 
 const EMPTY_FORM = {
   title: '', description: '',
@@ -86,6 +89,30 @@ export default function AdminPortfolioPage() {
     })
   }
 
+  const [uploading, setUploading] = useState<'' | 'before' | 'after'>('')
+
+  /** Uploads several photos at once into the free slots (up to MAX_PHOTOS in all). */
+  async function uploadImages(type: 'before' | 'after', list: FileList | null) {
+    if (!list?.length) return
+    const key = type === 'before' ? 'beforeImages' : 'afterImages'
+    const room = MAX_PHOTOS - form[key].length
+    const files = Array.from(list).filter((f) => f.type.startsWith('image/'))
+    if (files.length > room) toast.error(`Only ${room} more photo${room === 1 ? '' : 's'} fit here; the first ${room} were added.`)
+    setUploading(type)
+    let added = 0
+    for (const f of files.slice(0, room)) {
+      try {
+        const media = await uploadMedia(f, form.title || 'Project photo')
+        addImage(type, media.publicUrl)
+        added++
+      } catch {
+        toast.error(`${f.name}: upload failed (images up to 10 MB)`)
+      }
+    }
+    setUploading('')
+    if (added) { qc.invalidateQueries({ queryKey: ['admin-media'] }); toast.success(`${added} photo${added === 1 ? '' : 's'} added`) }
+  }
+
   function removeImage(type: 'before' | 'after', idx: number) {
     const key = type === 'before' ? 'beforeImages' : 'afterImages'
     setForm((f) => ({ ...f, [key]: f[key].filter((_, i) => i !== idx) }))
@@ -122,7 +149,7 @@ export default function AdminPortfolioPage() {
 
       {/* Edit / Create modal */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-4">
           <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between p-5 border-b sticky top-0 bg-white z-10">
               <h3 className="font-heading font-semibold text-empire-navy">
@@ -150,6 +177,8 @@ export default function AdminPortfolioPage() {
                 images={form.beforeImages}
                 onRemove={(i) => removeImage('before', i)}
                 onAdd={() => setPicker({ type: 'before' })}
+                onUpload={(f) => uploadImages('before', f)}
+                uploading={uploading === 'before'}
               />
 
               {/* After photos */}
@@ -158,14 +187,21 @@ export default function AdminPortfolioPage() {
                 images={form.afterImages}
                 onRemove={(i) => removeImage('after', i)}
                 onAdd={() => setPicker({ type: 'after' })}
+                onUpload={(f) => uploadImages('after', f)}
+                uploading={uploading === 'after'}
               />
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="f-category" className="block text-sm font-medium text-gray-700 mb-1">Category</label>
-                  <input id="f-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
-                    placeholder="e.g. Residential"
-                    className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold" />
+                  <select id="f-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}
+                    className="w-full border border-gray-200 rounded px-3 py-2 text-sm bg-white focus:outline-none focus:border-empire-gold">
+                    <option value="">Choose…</option>
+                    {[...CATEGORIES, ...(form.category && !CATEGORIES.includes(form.category) ? [form.category] : [])].map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-400 mt-1">Construction and Automobile projects also show on those pages.</p>
                 </div>
                 <div>
                   <label htmlFor="f-location" className="block text-sm font-medium text-gray-700 mb-1">Location</label>
@@ -218,7 +254,7 @@ export default function AdminPortfolioPage() {
 
       {/* Delete confirm */}
       {deleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-sm w-full shadow-2xl">
             <h3 className="font-heading font-semibold text-empire-navy mb-2">Delete Project</h3>
             <p className="text-gray-600 text-sm mb-6">This will permanently delete this portfolio item. Are you sure?</p>
@@ -236,12 +272,14 @@ export default function AdminPortfolioPage() {
 // ── Sub-components ────────────────────────────────────────────────────────────
 
 function ImageSlots({
-  label, images, onRemove, onAdd,
+  label, images, onRemove, onAdd, onUpload, uploading,
 }: Readonly<{
   label: string
   images: string[]
   onRemove: (i: number) => void
   onAdd: () => void
+  onUpload: (files: FileList | null) => void
+  uploading: boolean
 }>) {
   return (
     <div>
@@ -249,7 +287,14 @@ function ImageSlots({
         {label}{' '}
         <span className="text-gray-400 font-normal">({images.length}/{MAX_PHOTOS})</span>
       </label>
-      <div className="grid grid-cols-5 gap-2">
+      {images.length < MAX_PHOTOS && (
+        <label className={`mb-2 inline-flex items-center gap-1.5 btn-navy text-xs px-3 py-1.5 cursor-pointer ${uploading ? 'opacity-60 pointer-events-none' : ''}`}>
+          <Upload size={13} /> {uploading ? 'Uploading…' : `Upload photos (up to ${MAX_PHOTOS - images.length} at once)`}
+          <input type="file" accept="image/*" multiple className="hidden" disabled={uploading}
+            onChange={(e) => { onUpload(e.target.files); e.target.value = '' }} />
+        </label>
+      )}
+      <div className="grid grid-cols-6 gap-2">
         {images.map((url, idx) => (
           <div key={url + idx} className="relative aspect-square group">
             <img
@@ -278,7 +323,7 @@ function ImageSlots({
             className="aspect-square border-2 border-dashed border-gray-200 rounded flex flex-col items-center justify-center text-gray-400 hover:border-empire-gold hover:text-empire-gold transition-colors gap-1"
           >
             <Plus size={18} />
-            <span className="text-[10px]">Add</span>
+            <span className="text-[10px]">Library</span>
           </button>
         )}
       </div>

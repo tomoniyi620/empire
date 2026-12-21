@@ -1,4 +1,4 @@
-# Empire Investments — Deployment Guide (Ubuntu 24 Server)
+# Empire International — Deployment Guide (Ubuntu 24 Server)
 
 ## Prerequisites
 
@@ -74,7 +74,7 @@ sudo nano /etc/systemd/system/empire-investments.service
 
 ```ini
 [Unit]
-Description=Empire Investments Application
+Description=Empire International Application
 After=network.target mysql.service
 
 [Service]

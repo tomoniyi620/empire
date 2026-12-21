@@ -32,6 +32,7 @@ backend/src/main/resources/static/
 # Frontend (Next.js / Node)
 frontend/node_modules/
 frontend/.next/
+frontend/.next-dev/
 frontend/out/
 frontend/*.tsbuildinfo
 frontend/coverage/
@@ -46,3 +47,15 @@ yarn-error.log*
 /Directories created/
 /echo/
 /IMG_2821.jpg
+
+# Business documents and local backups: keep out of git (private data)
+/Documents/
+/_backup_*/
+
+# Real workbook data and the tests that read it: kept on this computer only
+/backend/src/main/resources/ops/ops-seed.json
+/backend/src/main/resources/ops/auto-seed.json
+/backend/src/test/java/com/empire/investments/ops/AutoCalculatorTest.java
+/backend/src/test/java/com/empire/investments/ops/CustomQuoteTest.java
+/backend/src/test/java/com/empire/investments/ops/ExtendedWarrantyTest.java
+/backend/src/test/java/com/empire/investments/ops/OpsReportsTest.java

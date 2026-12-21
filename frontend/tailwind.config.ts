@@ -10,22 +10,25 @@ const config: Config = {
     extend: {
       colors: {
         empire: {
-          gold:    '#C9A84C',
-          'gold-light': '#E8C96A',
-          'gold-dark':  '#A88530',
-          navy:    '#0A1628',
-          'navy-light': '#132240',
-          'navy-dark':  '#060E1A',
-          cream:   '#F9F6EE',
-          charcoal:'#2C2C2C',
+          // Blue & gold palette ("Own your power").
+          gold:    '#E0B23A',
+          'gold-light': '#F2CD6B',
+          'gold-dark':  '#9A7514',
+          navy:    '#0B2A5B',
+          'navy-light': '#163D7A',
+          'navy-dark':  '#06183A',
+          cream:   '#F3F6FB',
+          charcoal:'#1E2533',
+          sun:     '#F5C542',
         },
       },
       fontFamily: {
-        heading: ['Playfair Display', 'Georgia', 'serif'],
+        heading: ['Plus Jakarta Sans', 'Inter', 'system-ui', 'sans-serif'],
         body:    ['Inter', 'system-ui', 'sans-serif'],
       },
       backgroundImage: {
-        'gold-gradient': 'linear-gradient(135deg, #C9A84C 0%, #E8C96A 50%, #A88530 100%)',
+        'gold-gradient': 'linear-gradient(135deg, #C9971F 0%, #E0B23A 45%, #F5D57A 100%)',
+        'energy-gradient': 'linear-gradient(160deg, #06183A 0%, #0B2A5B 50%, #1B4A94 100%)',
       },
       animation: {
         'fade-up':   'fadeUp 0.6s ease-out forwards',

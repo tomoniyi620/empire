@@ -1,0 +1,1130 @@
+{
+ "version": 1,
+ "settings": {
+  "hrAnnualLeaveDays": 6,
+  "hrSickLeaveDays": 12,
+  "hrMaternityLeaveDays": 60,
+  "hrPaternityLeaveDays": 14,
+  "complianceWarnDays": 30,
+  "dataRequestDays": 30,
+  "dataBreachHours": 72
+ },
+ "departments": {
+  "LEGAL_HR": {
+   "label": "Legal, HR and Compliance",
+   "edit": [
+    "Compliance_Register",
+    "Legal_Contracts",
+    "Legal_Matters",
+    "HR_Leave",
+    "HR_Discipline",
+    "HR_Training",
+    "HSE_Incidents",
+    "Data_Protection_Log",
+    "Employees",
+    "Auto_Employees"
+   ],
+   "view": [
+    "Compliance_Register",
+    "Legal_Contracts",
+    "Legal_Matters",
+    "HR_Leave",
+    "HR_Discipline",
+    "HR_Training",
+    "HSE_Incidents",
+    "Data_Protection_Log",
+    "Employees",
+    "Auto_Employees",
+    "Customers",
+    "Sales",
+    "Work_Orders",
+    "Technicians",
+    "Suppliers",
+    "Feedback"
+   ]
+  }
+ },
+ "sheets": [
+  {
+   "name": "Compliance_Register",
+   "title": "Compliance register",
+   "prefix": "CMP-",
+   "digits": 4,
+   "trigger": "obligation",
+   "columns": [
+    {
+     "key": "obligation_id",
+     "label": "Obligation ID",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "obligation",
+     "label": "Obligation",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "area",
+     "label": "Area",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Tax",
+      "Pension and social insurance",
+      "Employment",
+      "Data protection",
+      "Corporate (CAC)",
+      "Licences and permits",
+      "Insurance",
+      "Health and safety",
+      "Industry standards"
+     ]
+    },
+    {
+     "key": "regulator",
+     "label": "Regulator / body",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "applies_to",
+     "label": "Applies to",
+     "col": "E",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Whole company",
+      "Green Energy",
+      "Automobile"
+     ]
+    },
+    {
+     "key": "frequency",
+     "label": "How often",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Monthly",
+      "Quarterly",
+      "Every 6 months",
+      "Yearly",
+      "Every 2 years",
+      "Each time it happens",
+      "Once"
+     ]
+    },
+    {
+     "key": "due_rule",
+     "label": "When it is due",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "next_due",
+     "label": "Next due date",
+     "col": "H",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "last_done",
+     "label": "Last done on",
+     "col": "I",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "responsible",
+     "label": "Responsible person",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "evidence_ref",
+     "label": "Evidence / receipt ref",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "days_left",
+     "label": "Days left",
+     "col": "M",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "area",
+    "next_due",
+    "days_left",
+    "responsible"
+   ]
+  },
+  {
+   "name": "Legal_Contracts",
+   "title": "Contracts register",
+   "prefix": "CON-",
+   "digits": 4,
+   "trigger": "title",
+   "columns": [
+    {
+     "key": "contract_no",
+     "label": "Contract No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "title",
+     "label": "Contract title",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "party",
+     "label": "Other party",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "contract_type",
+     "label": "Type",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Supply, Installation, Finance and Access Agreement",
+      "Technician MOU",
+      "Supplier agreement",
+      "Employment contract",
+      "Fleet management agreement",
+      "Vehicle sale agreement",
+      "Loan agreement",
+      "Lease / tenancy",
+      "NDA",
+      "Other"
+     ]
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "col": "E",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Whole company",
+      "Green Energy",
+      "Automobile"
+     ]
+    },
+    {
+     "key": "start_date",
+     "label": "Start date",
+     "col": "F",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "end_date",
+     "label": "End date (blank if open-ended)",
+     "col": "G",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "value",
+     "label": "Contract value (₦)",
+     "col": "H",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "signed_by_both",
+     "label": "Signed by both sides? (Yes/No)",
+     "col": "I",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "stamp_duty_paid",
+     "label": "Stamp duty paid? (Yes/No)",
+     "col": "J",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "where_kept",
+     "label": "Where the signed copy is kept",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "renewal_notice_days",
+     "label": "Notice needed before end (days)",
+     "col": "L",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "responsible",
+     "label": "Responsible person",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "N",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "days_to_end",
+     "label": "Days to end",
+     "col": "O",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "P",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "party",
+    "contract_type",
+    "end_date",
+    "value"
+   ]
+  },
+  {
+   "name": "Legal_Matters",
+   "title": "Legal matters and disputes",
+   "prefix": "LM-",
+   "digits": 4,
+   "trigger": "title",
+   "columns": [
+    {
+     "key": "matter_no",
+     "label": "Matter No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "opened_date",
+     "label": "Date opened",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "title",
+     "label": "Matter",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "matter_type",
+     "label": "Type",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Debt recovery",
+      "Customer dispute",
+      "Supplier dispute",
+      "Employment dispute",
+      "Regulatory / tax",
+      "Property",
+      "Other"
+     ]
+    },
+    {
+     "key": "other_party",
+     "label": "Other party",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Whole company",
+      "Green Energy",
+      "Automobile"
+     ]
+    },
+    {
+     "key": "lawyer",
+     "label": "Lawyer / firm",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "forum",
+     "label": "Court / forum",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount_claimed",
+     "label": "Amount claimed (₦)",
+     "col": "I",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "next_date",
+     "label": "Next hearing / deadline",
+     "col": "J",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "next_step",
+     "label": "Next step",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "matter_status",
+     "label": "Matter status",
+     "col": "L",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Open",
+      "Awaiting court date",
+      "Settled",
+      "Won",
+      "Lost",
+      "Closed"
+     ]
+    },
+    {
+     "key": "legal_costs",
+     "label": "Legal costs to date (₦)",
+     "col": "M",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "N",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "days_open",
+     "label": "Days open",
+     "col": "O",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "alert",
+     "label": "Alert",
+     "col": "P",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "matter_status",
+    "other_party",
+    "next_date",
+    "alert"
+   ]
+  },
+  {
+   "name": "HR_Leave",
+   "title": "Leave",
+   "prefix": "LV-",
+   "digits": 4,
+   "trigger": "employee",
+   "columns": [
+    {
+     "key": "leave_no",
+     "label": "Leave No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "employee",
+     "label": "Employee",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
+    },
+    {
+     "key": "leave_type",
+     "label": "Leave type",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Annual leave",
+      "Sick leave",
+      "Maternity leave",
+      "Paternity leave",
+      "Compassionate leave",
+      "Study leave",
+      "Unpaid leave"
+     ]
+    },
+    {
+     "key": "start_date",
+     "label": "First day of leave",
+     "col": "D",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "end_date",
+     "label": "Last day of leave",
+     "col": "E",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "leave_status",
+     "label": "Leave status",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Requested",
+      "Approved",
+      "Declined",
+      "Taken",
+      "Cancelled"
+     ]
+    },
+    {
+     "key": "approved_by",
+     "label": "Approved by",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "medical_certificate",
+     "label": "Medical certificate (sick leave)? (Yes/No)",
+     "col": "H",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "working_days",
+     "label": "Working days",
+     "col": "J",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "entitlement",
+     "label": "Yearly entitlement (days)",
+     "col": "K",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "used_this_year",
+     "label": "Used this year incl. this (days)",
+     "col": "L",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "balance",
+     "label": "Days left this year",
+     "col": "M",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "check",
+     "label": "Check",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "leave_type",
+    "start_date",
+    "working_days",
+    "balance"
+   ]
+  },
+  {
+   "name": "HR_Discipline",
+   "title": "Discipline and grievances",
+   "prefix": "DSC-",
+   "digits": 4,
+   "trigger": "employee",
+   "columns": [
+    {
+     "key": "case_no",
+     "label": "Case No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "employee",
+     "label": "Employee",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
+    },
+    {
+     "key": "date_reported",
+     "label": "Date reported",
+     "col": "C",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "case_type",
+     "label": "Type",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Disciplinary",
+      "Grievance (raised by employee)"
+     ]
+    },
+    {
+     "key": "issue",
+     "label": "Issue",
+     "col": "E",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Lateness / absence",
+      "Misconduct",
+      "Poor performance",
+      "Theft / fraud",
+      "Harassment",
+      "Safety breach",
+      "Pay / working conditions",
+      "Other"
+     ]
+    },
+    {
+     "key": "details",
+     "label": "Details",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "query_date",
+     "label": "Query issued on",
+     "col": "G",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "response_received",
+     "label": "Written response received? (Yes/No)",
+     "col": "H",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "hearing_date",
+     "label": "Hearing date",
+     "col": "I",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "outcome",
+     "label": "Outcome",
+     "col": "J",
+     "input": true,
+     "type": "select",
+     "options": [
+      "No action",
+      "Verbal warning",
+      "Written warning",
+      "Final warning",
+      "Suspension",
+      "Termination",
+      "Dismissal",
+      "Grievance resolved"
+     ]
+    },
+    {
+     "key": "outcome_date",
+     "label": "Outcome date",
+     "col": "K",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "appeal",
+     "label": "Appealed? (Yes/No)",
+     "col": "L",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "issue",
+    "date_reported",
+    "outcome"
+   ]
+  },
+  {
+   "name": "HR_Training",
+   "title": "Training and certificates",
+   "prefix": "TRN-",
+   "digits": 4,
+   "trigger": "course",
+   "columns": [
+    {
+     "key": "record_no",
+     "label": "Record No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "employee",
+     "label": "Employee / technician",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "course",
+     "label": "Course / certificate",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "category",
+     "label": "Category",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "NEMSA electrical certification",
+      "Health and safety",
+      "Working at height",
+      "COREN / professional body",
+      "Product training",
+      "Driving / vehicle",
+      "Data protection",
+      "Induction",
+      "Other"
+     ]
+    },
+    {
+     "key": "provider",
+     "label": "Provider",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "date_completed",
+     "label": "Date completed",
+     "col": "F",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "certificate_no",
+     "label": "Certificate No.",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "expiry_date",
+     "label": "Expiry date (blank if none)",
+     "col": "H",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "cost",
+     "label": "Cost (₦)",
+     "col": "I",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "employee",
+    "category",
+    "expiry_date"
+   ]
+  },
+  {
+   "name": "HSE_Incidents",
+   "title": "Health and safety incidents",
+   "prefix": "INC-",
+   "digits": 4,
+   "trigger": "description",
+   "columns": [
+    {
+     "key": "incident_no",
+     "label": "Incident No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date",
+     "label": "Date of incident",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "location",
+     "label": "Location / site",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "work_order",
+     "label": "Work order (if at a job)",
+     "col": "D",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     }
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "col": "E",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Whole company",
+      "Green Energy",
+      "Automobile"
+     ]
+    },
+    {
+     "key": "incident_type",
+     "label": "Type",
+     "col": "F",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Injury",
+      "Near miss",
+      "Electrical fault / fire",
+      "Vehicle accident",
+      "Property damage",
+      "Theft",
+      "Other"
+     ]
+    },
+    {
+     "key": "person_involved",
+     "label": "Person involved",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "description",
+     "label": "What happened",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "injury",
+     "label": "Anyone injured? (Yes/No)",
+     "col": "I",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "days_off_work",
+     "label": "Days off work",
+     "col": "J",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "reported_to_nsitf",
+     "label": "Reported to NSITF? (Yes/No)",
+     "col": "K",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "reported_date",
+     "label": "Date reported to NSITF",
+     "col": "L",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "corrective_action",
+     "label": "Corrective action",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "incident_status",
+     "label": "Incident status",
+     "col": "N",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Open",
+      "Action taken",
+      "Closed"
+     ]
+    },
+    {
+     "key": "alert",
+     "label": "Alert",
+     "col": "O",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "date",
+    "incident_type",
+    "incident_status",
+    "alert"
+   ]
+  },
+  {
+   "name": "Data_Protection_Log",
+   "title": "Data protection log",
+   "prefix": "DPL-",
+   "digits": 4,
+   "trigger": "log_type",
+   "columns": [
+    {
+     "key": "log_no",
+     "label": "Log No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date_received",
+     "label": "Date received / found",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "log_type",
+     "label": "Type",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Access request",
+      "Correction request",
+      "Deletion request",
+      "Objection / consent withdrawn",
+      "Complaint",
+      "Data breach"
+     ]
+    },
+    {
+     "key": "person_or_system",
+     "label": "Person / system concerned",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "details",
+     "label": "Details",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "action_taken",
+     "label": "Action taken",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "reported_to_ndpc",
+     "label": "Breach reported to NDPC? (Yes/No)",
+     "col": "G",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "date_closed",
+     "label": "Date closed",
+     "col": "H",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "response_due",
+     "label": "Response due by",
+     "col": "I",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "J",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "person_or_system",
+    "date_received",
+    "response_due"
+   ]
+  }
+ ]
+}

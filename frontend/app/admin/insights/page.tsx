@@ -1,0 +1,157 @@
+'use client'
+import { Suspense, useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Lightbulb } from 'lucide-react'
+import toast from 'react-hot-toast'
+import { errorMessage, getMeta, saveSettings, type OpsMeta } from '@/lib/ops'
+import ReportView from '@/components/ops/ReportView'
+import OpsSheetTable from '@/components/admin/OpsSheetTable'
+import { cn } from '@/lib/utils'
+
+/*
+ * Business insights and projections: sales trend, what to focus on, money that is late, the market and the
+ * next 3 months, for the solar and automobile businesses. Its switches and the monthly market figures live here too.
+ */
+
+const VIEWS = [
+  { id: 'insights', label: 'Insights and projections' },
+  { id: 'market', label: 'Market figures', sheet: 'Market_Indicators',
+    columns: ['entry_no', 'month', 'usd_rate', 'rate_date', 'inflation_pct', 'petrol_price', 'diesel_price', 'figures_source', 'notes'],
+    note: 'One row a month, filled in by itself each morning: the naira to dollar rate from the CBN; inflation and petrol and diesel prices from the NBS releases as reported in the news (and NNPC pump price changes in Abuja). A figure you type is never replaced. If a month is still missing on the 18th, you get a reminder.' },
+  { id: 'power', label: 'Solar and power sector', sheet: 'Power_Sector_Watch',
+    columns: ['date', 'headline', 'topic', 'impact', 'advice', 'status', 'source', 'link', 'notes'],
+    note: 'Headlines from news feeds each morning (Nairametrics energy, Premium Times business), kept when they touch solar, renewable energy, electricity tariffs or the grid, with what they mean for us. Set the status once read; add your own items too.' },
+  { id: 'settings', label: 'Settings' },
+] as const
+
+const eqNo = (v: any) => String(v ?? '').trim().toLowerCase() === 'no'
+
+/** Figures the market advice works with. */
+const NUMBERS: { key: string; label: string; hint: string }[] = [
+  { key: 'costsAtUsdRate', label: 'Naira to $1 when standard costs were last priced', hint: '0 = compare with 3 months ago. Set it when you update Items costs.' },
+  { key: 'genHoursPerDay', label: 'Generator hours a day (typical customer)', hint: 'For the generator-cost and payback figures.' },
+  { key: 'genPetrolLitresPerHour', label: 'Petrol generator, litres an hour', hint: 'A small home generator burns about 1 litre an hour.' },
+  { key: 'genDieselLitresPerHour', label: 'Diesel generator, litres an hour', hint: 'A business generator burns about 2 to 3 litres an hour.' },
+  { key: 'genServicePerMonth', label: 'Generator servicing a month (₦)', hint: 'Oil, plugs, filters and repairs, for the quote comparison.' },
+  { key: 'gridTariffPerKwh', label: 'Grid tariff, ₦ per kWh (Band A)', hint: 'For the grid bill on the quote comparison.' },
+]
+
+/** The Business insights switches: the dashboard, which business it covers, and its market and projection parts. */
+const SWITCHES: { key: string; label: string }[] = [
+  { key: 'insightsOn', label: 'Business insights dashboard' },
+  { key: 'insightsSolar', label: 'Include the solar business' },
+  { key: 'insightsAuto', label: 'Include the automobile business' },
+  { key: 'insightsMarketOn', label: 'Market: inflation, naira to dollar and fuel prices, and what they mean for us' },
+  { key: 'marketFeedOn', label: 'Fill in the naira to dollar rate every morning (CBN)' },
+  { key: 'powerWatchOn', label: 'Solar and power sector watch (news each morning, with advice)' },
+  { key: 'quoteRunningCostsOn', label: 'On quotes: what the customer spends on a generator and the grid, and when solar pays for itself' },
+  { key: 'insightsProjectionsOn', label: 'Projections: sales and money due in over the next 3 months' },
+]
+
+export default function InsightsPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-gray-500">Loading…</p>}>
+      <Insights />
+    </Suspense>
+  )
+}
+
+function Insights() {
+  const sp = useSearchParams()
+  const router = useRouter()
+  const view = VIEWS.find((v) => v.id === sp.get('v')) || VIEWS[0]
+  const { data: meta, isLoading, error } = useQuery({ queryKey: ['ops-meta'], queryFn: getMeta })
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="font-heading text-2xl font-bold text-empire-navy flex items-center gap-2"><Lightbulb className="text-empire-gold" /> Business Insights and Projections</h1>
+        <p className="text-sm text-gray-500">Sales trend, what to focus on, money that is late, the market and the next 3 months, worked out live from both businesses.</p>
+      </div>
+
+      <div className="flex flex-wrap gap-1 border-b border-gray-200 print:hidden">
+        {VIEWS.map((v) => (
+          <button key={v.id} onClick={() => router.replace(`/admin/insights/?v=${v.id}`)}
+            className={cn('px-3 py-2 text-sm font-medium border-b-2 -mb-px',
+              v.id === view.id ? 'border-empire-gold text-empire-navy' : 'border-transparent text-gray-500 hover:text-empire-navy')}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {isLoading && <p className="text-sm text-gray-500">Loading…</p>}
+      {error && <p className="text-sm text-red-600">{errorMessage(error, 'Could not load')}</p>}
+      {meta && view.id === 'insights' && (eqNo(meta.settings.insightsOn)
+        ? <p className="text-sm text-gray-600 bg-white border rounded-lg p-4">The dashboard is switched off. Turn it on in Settings.</p>
+        : <ReportView id="business_insights" />)}
+      {meta && 'sheet' in view && <OpsSheetTable meta={meta} sheetName={view.sheet} columns={[...view.columns]} note={view.note} />}
+      {meta && view.id === 'settings' && <Switches meta={meta} />}
+    </div>
+  )
+}
+
+function Switches({ meta }: { meta: OpsMeta }) {
+  const qc = useQueryClient()
+  const [vals, setVals] = useState<Record<string, string>>({})
+  const [saving, setSaving] = useState(false)
+  useEffect(() => {
+    const v: Record<string, string> = {}
+    for (const s of SWITCHES) v[s.key] = eqNo(meta.settings[s.key]) ? 'No' : 'Yes'
+    for (const n of NUMBERS) v[n.key] = String(meta.settings[n.key] ?? '')
+    setVals(v)
+  }, [meta])
+
+  async function save() {
+    const body: Record<string, any> = {}
+    for (const s of SWITCHES) body[s.key] = vals[s.key] === 'No' ? 'No' : 'Yes'
+    for (const n of NUMBERS) {
+      const x = Number(vals[n.key])
+      if (vals[n.key] === '' || !Number.isFinite(x) || x < 0) { toast.error(`Check: ${n.label}`); return }
+      body[n.key] = x
+    }
+    setSaving(true)
+    try {
+      await saveSettings(body)
+      toast.success('Settings saved')
+      qc.invalidateQueries({ queryKey: ['ops-meta'] })
+      qc.invalidateQueries({ queryKey: ['ops-report'] })
+    } catch (e) {
+      toast.error(errorMessage(e, 'Could not save'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-5 max-w-xl space-y-4">
+      <h2 className="font-heading font-semibold text-empire-navy">What the dashboard covers</h2>
+      {SWITCHES.map((s) => {
+        const isOn = vals[s.key] !== 'No'
+        return (
+          <div key={s.key} className="flex items-center justify-between gap-3">
+            <span className="text-sm text-gray-700">{s.label}</span>
+            <button type="button" role="switch" aria-checked={isOn} aria-label={s.label}
+              onClick={() => setVals({ ...vals, [s.key]: isOn ? 'No' : 'Yes' })}
+              className={cn('relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors', isOn ? 'bg-empire-gold' : 'bg-gray-300')}>
+              <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', isOn ? 'translate-x-5' : 'translate-x-0.5')} />
+            </button>
+          </div>
+        )
+      })}
+      <h2 className="font-heading font-semibold text-empire-navy pt-2">Market figures used in the advice</h2>
+      {NUMBERS.map((n) => (
+        <label key={n.key} className="block">
+          <span className="text-sm text-gray-700">{n.label}</span>
+          <input inputMode="decimal" value={vals[n.key] ?? ''} onChange={(e) => setVals({ ...vals, [n.key]: e.target.value.replace(/[^0-9.]/g, '') })}
+            className="mt-1 w-40 border border-gray-200 rounded-md px-2 py-1.5 text-sm" />
+          <span className="block text-[11px] text-gray-500">{n.hint}</span>
+        </label>
+      ))}
+      <p className="text-xs text-gray-500">Car depreciation, normal kilometres a month and the cost of money are set in Automobile › Settings.</p>
+      <button onClick={save} disabled={saving} className="bg-empire-navy text-white text-sm font-semibold rounded-md px-4 py-2 disabled:opacity-50">
+        {saving ? 'Saving…' : 'Save settings'}
+      </button>
+    </div>
+  )
+}

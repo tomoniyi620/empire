@@ -24,6 +24,13 @@ public class UserDto {
     private String password;
 
     private User.Role role;
+    private User.Department department;
+    /** More departments for staff, e.g. [AUTOMOBILE] for someone who also works in the auto business. */
+    private java.util.List<User.Department> extraDepartments;
+    /** Staff who are also a customer, marketer etc.: their name in that portal's tab. Portal roles are added from Portal access. */
+    private String partyName;
+    /** Staff only: a manager approves payments, reversals, power-on overrides and box codes. */
+    private Boolean manager;
     private boolean active;
     private LocalDateTime lastLoginAt;
     private LocalDateTime createdAt;

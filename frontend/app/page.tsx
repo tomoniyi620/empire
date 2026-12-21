@@ -5,11 +5,11 @@ import Navbar from '@/components/public/Navbar'
 import Hero from '@/components/public/Hero'
 import About from '@/components/public/About'
 import Services from '@/components/public/Services'
-import PortfolioPreview from '@/components/public/PortfolioPreview'
 import Testimonials from '@/components/public/Testimonials'
+import { TrustBand, Plans, PowerCallout, PortalPromo, Faq, ExploreTiles } from '@/components/public/HomeSections'
 import Contact from '@/components/public/Contact'
 import Footer from '@/components/public/Footer'
-import { getContentSection, getPublicPortfolio, recordVisit } from '@/lib/api'
+import { getContentSection, recordVisit } from '@/lib/api'
 import { generateSessionId } from '@/lib/utils'
 
 export default function HomePage() {
@@ -37,10 +37,6 @@ export default function HomePage() {
     queryKey: ['content', 'footer'],
     queryFn: () => getContentSection('footer'),
   })
-  const { data: portfolio = [] } = useQuery({
-    queryKey: ['portfolio', 'public'],
-    queryFn: getPublicPortfolio,
-  })
 
   useEffect(() => {
     const sessionId = sessionStorage.getItem('emp_sid') || generateSessionId()
@@ -53,10 +49,15 @@ export default function HomePage() {
       <Navbar />
       <main>
         <Hero content={heroContent} />
-        <About content={aboutContent} />
-        <Services content={servicesContent} />
-        <PortfolioPreview items={portfolio} />
+        <TrustBand />
         <Testimonials content={testimonialsContent} />
+        <Plans />
+        <PowerCallout />
+        <Services content={servicesContent} />
+        <PortalPromo />
+        <About content={aboutContent} />
+        <Faq />
+        <ExploreTiles />
         <Contact content={contactContent} />
       </main>
       <Footer content={footerContent} contactContent={contactContent} />

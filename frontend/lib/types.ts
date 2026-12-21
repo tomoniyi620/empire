@@ -1,9 +1,18 @@
-export type UserRole = 'SUPER_ADMIN' | 'ADMIN'
+export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'CUSTOMER' | 'TECHNICIAN' | 'SUPPLIER' | 'MARKETER'
+  | 'AUTO_CUSTOMER' | 'AUTO_CLIENT' | 'AUTO_VENDOR' | 'AUTO_MARKETER'
+export type Department = 'SALES' | 'FINANCE' | 'OPERATIONS' | 'LEGAL_HR' | 'AUTOMOBILE' | 'ACCOUNTS' | 'AUTO_SALES' | 'AUTO_FINANCE' | 'AUTO_OPERATIONS'
 
 export interface AuthUser {
   username: string
   email: string
   role: UserRole
+  department?: Department | null
+  /** Every department of a staff user, main first (someone can work in both businesses). */
+  departments?: string[]
+  /** Every portal role of this login: a marketer who is also a customer, or a staff member who is a customer. */
+  roles?: string[]
+  partyName?: string | null
+  mustChangePassword?: boolean
   token: string
 }
 
@@ -50,6 +59,14 @@ export interface User {
   username: string
   email: string
   role: UserRole
+  department?: Department | null
+  /** More departments, comma separated, e.g. "AUTOMOBILE". */
+  extraDepartments?: string | null
+  /** Staff only: approves payments, reversals and power-on overrides. */
+  manager?: boolean | null
+  /** More portal roles, comma separated, e.g. "CUSTOMER". */
+  extraRoles?: string | null
+  partyName?: string | null
   active: boolean
   lastLoginAt: string | null
   createdAt: string

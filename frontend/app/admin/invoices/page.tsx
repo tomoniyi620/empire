@@ -9,6 +9,7 @@ import {
 } from '@/lib/api'
 import type { Invoice, InvoiceLineItem, InvoiceStatus } from '@/lib/types'
 import { cn, formatDay, formatMoney } from '@/lib/utils'
+import { shareOrigin } from '@/lib/site'
 
 const STATUSES: InvoiceStatus[] = ['DRAFT', 'SENT', 'PAID', 'CANCELLED']
 const CURRENCIES = ['NGN', 'USD', 'GBP', 'EUR']
@@ -36,7 +37,7 @@ type FormState = ReturnType<typeof emptyForm>
 const inputCls = 'w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold'
 
 function shareUrl(inv: Invoice) {
-  return `${window.location.origin}/invoice/?token=${encodeURIComponent(inv.publicToken)}`
+  return `${shareOrigin()}/invoice/?token=${encodeURIComponent(inv.publicToken)}`
 }
 
 export default function AdminInvoicesPage() {
@@ -197,7 +198,7 @@ export default function AdminInvoicesPage() {
 
       {/* Create / Edit modal */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-4">
           <div className="bg-white rounded-lg w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl">
             <div className="flex items-center justify-between p-5 border-b sticky top-0 bg-white z-10">
               <h3 className="font-heading font-semibold text-empire-navy">
@@ -312,7 +313,7 @@ export default function AdminInvoicesPage() {
 
       {/* Delete confirmation */}
       {deleteId !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-sm w-full shadow-2xl">
             <h3 className="font-heading font-semibold text-empire-navy mb-2">Delete invoice?</h3>
             <p className="text-sm text-gray-500 mb-5">This cannot be undone and the share link will stop working.</p>

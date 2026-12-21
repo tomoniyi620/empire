@@ -2,6 +2,10 @@
 import Link from 'next/link'
 import { Mail, Phone, MapPin } from 'lucide-react'
 import type { ContentSection } from '@/lib/types'
+import { useSiteImages } from '@/lib/siteImages'
+import { useFinancing, mentionsFinance } from '@/lib/financing'
+import GetAppButton from './GetAppButton'
+import Tagline from '@/components/Tagline'
 
 // Inline SVGs for social platforms (Lucide deprecated branded icons)
 const SocialSVGs: Record<string, React.ReactNode> = {
@@ -63,13 +67,17 @@ const NAV_LINKS = [
   { href: '/',          label: 'Home' },
   { href: '/about',     label: 'About Us' },
   { href: '/services',  label: 'Services' },
+  { href: '/solar-energy', label: 'Solar Energy' },
+  { href: '/automobile', label: 'Automobile' },
+  { href: '/construction', label: 'Construction' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/contact',   label: 'Contact' },
 ]
 
 const SERVICES = [
-  'Real Estate Development', 'Property Renovation',
-  'Property Management', 'Commercial Leasing', 'Land Acquisition',
+  'Residential Solar', 'Commercial Solar',
+  'Battery Storage & Backup', 'Inverters & Hybrid Systems',
+  'Maintenance & Monitoring', 'Extended Warranty', 'Solar Financing',
 ]
 
 interface FooterProps {
@@ -78,19 +86,22 @@ interface FooterProps {
 }
 
 export default function Footer({ content, contactContent }: Readonly<FooterProps>) {
+  const financing = useFinancing()
+  const services = SERVICES.filter((s) => financing || !mentionsFinance(s))
+  const img = useSiteImages()
   const activeSocials = SOCIAL_LINKS.filter(({ key }) => content[key] && content[key] !== '#')
 
   return (
-    <footer className="bg-empire-navy-dark text-gray-300">
+    <footer className="bg-empire-navy-dark text-blue-50/80">
       {/* Top CTA bar */}
-      <div className="bg-empire-gold py-12">
+      <div className="bg-gold-gradient py-12">
         <div className="container mx-auto px-4 text-center">
-          <h2 className="font-heading text-2xl md:text-3xl font-bold text-empire-navy mb-3">
-            Ready to Start Your Next Project?
+          <h2 className="font-heading text-2xl md:text-3xl font-extrabold text-empire-navy mb-3">
+            Ready to own your power?
           </h2>
-          <p className="text-empire-navy/80 mb-6">Contact us today for a free consultation</p>
+          <p className="text-empire-navy/80 mb-6">Book a free site assessment and get a tailored solar quote.</p>
           <Link href="/contact" className="btn-navy">
-            Get Free Consultation
+            Book Free Assessment
           </Link>
         </div>
       </div>
@@ -101,17 +112,21 @@ export default function Footer({ content, contactContent }: Readonly<FooterProps
           {/* Brand */}
           <div>
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-white rounded-sm flex items-center justify-center p-0.5">
-                <img src="/images/logo.png" alt="Empire International Limited" className="w-full h-full object-contain" />
+              <div className="w-12 h-12 bg-white rounded-xl flex items-center justify-center p-0.5">
+                <img src={img('logo')} alt="Empire International Limited" className="w-full h-full object-contain" />
               </div>
               <div>
                 <div className="font-heading font-bold text-white text-lg">Empire</div>
-                <div className="text-empire-gold text-xs tracking-widest uppercase">Investments</div>
+                <div className="text-empire-gold-light text-[11px] tracking-[0.2em] uppercase">Own your power</div>
               </div>
             </div>
             <p className="text-gray-400 text-sm leading-relaxed mb-6">
-              {content.tagline || 'Building Wealth. Creating Legacies.'}
+              {content.tagline || 'Own your power.'}
             </p>
+            <div className="mb-6">
+              <GetAppButton variant="footer" />
+              <p className="text-gray-500 text-xs mt-2">Keep Empire on your phone: packages, prices, chat and quotes.</p>
+            </div>
             {activeSocials.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {activeSocials.map(({ key, name, svgKey }) => (
@@ -121,7 +136,7 @@ export default function Footer({ content, contactContent }: Readonly<FooterProps
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={name}
-                    className="w-9 h-9 bg-gray-700 rounded-sm flex items-center justify-center hover:bg-empire-gold hover:text-empire-navy transition-colors"
+                    className="w-9 h-9 bg-white/10 rounded-full flex items-center justify-center hover:bg-empire-gold hover:text-empire-navy transition-colors"
                   >
                     {SocialSVGs[svgKey]}
                   </a>
@@ -148,7 +163,7 @@ export default function Footer({ content, contactContent }: Readonly<FooterProps
           <div>
             <h4 className="font-heading font-semibold text-white mb-4">Services</h4>
             <ul className="space-y-2 text-sm text-gray-400">
-              {SERVICES.map((s) => (
+              {services.map((s) => (
                 <li key={s}>{s}</li>
               ))}
             </ul>
@@ -158,12 +173,10 @@ export default function Footer({ content, contactContent }: Readonly<FooterProps
           <div>
             <h4 className="font-heading font-semibold text-white mb-4">Contact</h4>
             <ul className="space-y-3 text-sm">
-              {contactContent.address && (
-                <li className="flex gap-2 text-gray-400">
-                  <MapPin size={14} className="text-empire-gold flex-shrink-0 mt-0.5" />
-                  {contactContent.address}
-                </li>
-              )}
+              <li className="flex gap-2 text-gray-400">
+                <MapPin size={14} className="text-empire-gold flex-shrink-0 mt-0.5" />
+                {contactContent.address || '11 Crescent C Close House 7, Kado Estate, Abuja'}
+              </li>
               {contactContent.phone && (
                 <li className="flex gap-2 text-gray-400">
                   <Phone size={14} className="text-empire-gold flex-shrink-0 mt-0.5" />
@@ -181,10 +194,15 @@ export default function Footer({ content, contactContent }: Readonly<FooterProps
         </div>
       </div>
 
+      {/* Tagline */}
+      <div className="border-t border-white/10 py-6 text-center">
+        <Tagline variant="dark" className="container mx-auto px-4 text-base md:text-lg" />
+      </div>
+
       {/* Bottom bar */}
-      <div className="border-t border-gray-800 py-6">
+      <div className="border-t border-white/10 py-6">
         <div className="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4 text-sm text-gray-500">
-          <div>{content.copyright || "© 2024 Empire Investments Int'l. All rights reserved."}</div>
+          <div>{content.copyright || `© ${new Date().getFullYear()} Empire International Limited. All rights reserved.`}</div>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-empire-gold transition-colors">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-empire-gold transition-colors">Terms of Service</Link>

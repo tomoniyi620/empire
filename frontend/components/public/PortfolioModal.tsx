@@ -48,7 +48,7 @@ export default function PortfolioModal({ item, onClose }: Props) {
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
       onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="relative bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-sm shadow-2xl flex flex-col">
+      <div className="relative bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl flex flex-col">
 
         {/* Close */}
         <button
@@ -89,9 +89,11 @@ export default function PortfolioModal({ item, onClose }: Props) {
             </>
           )}
 
-          <span className={`absolute top-3 left-3 text-xs font-semibold px-2 py-1 rounded pointer-events-none ${activeTab === 'after' ? 'bg-empire-gold text-empire-navy' : 'bg-empire-navy text-white'}`}>
-            {activeTab === 'after' ? 'After' : 'Before'}
-          </span>
+          {hasAfter && hasBefore && (
+            <span className={`absolute top-3 left-3 text-xs font-semibold px-2 py-1 rounded pointer-events-none ${activeTab === 'after' ? 'bg-empire-gold text-empire-navy' : 'bg-empire-navy text-white'}`}>
+              {activeTab === 'after' ? 'After' : 'Before'}
+            </span>
+          )}
         </div>
 
         {/* Before / After tabs */}

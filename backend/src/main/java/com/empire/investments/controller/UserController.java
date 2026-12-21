@@ -33,9 +33,18 @@ public class UserController {
     }
 
     @PostMapping("/users")
-    public ResponseEntity<User> create(@Valid @RequestBody UserDto dto,
+    public ResponseEntity<java.util.Map<String, Object>> create(@Valid @RequestBody UserDto dto,
                                         @AuthenticationPrincipal UserDetails user) {
-        return ResponseEntity.ok(userService.create(dto, user.getUsername()));
+        return ResponseEntity.ok(userService.createWithWelcome(dto, user.getUsername()));
+    }
+
+    /** A one-time sign-in link to send a staff member with the app; body {"newPassword": true} also resets their password. */
+    @PostMapping("/users/{id}/app-link")
+    public ResponseEntity<java.util.Map<String, Object>> appLink(@PathVariable Long id,
+                                        @RequestBody(required = false) java.util.Map<String, Object> body,
+                                        @AuthenticationPrincipal UserDetails user) {
+        boolean reset = body != null && Boolean.TRUE.equals(body.get("newPassword"));
+        return ResponseEntity.ok(userService.appLink(id, reset, user.getUsername()));
     }
 
     @PutMapping("/users/{id}")

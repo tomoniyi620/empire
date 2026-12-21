@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -21,29 +21,29 @@
 @layer components {
   .btn-gold {
     @apply inline-flex items-center justify-center gap-2 px-6 py-3
-           bg-empire-gold text-empire-navy font-semibold rounded-sm
-           hover:bg-empire-gold-light active:bg-empire-gold-dark
+           bg-empire-gold text-empire-navy font-bold rounded-full
+           hover:bg-empire-gold-light active:bg-empire-gold
            transition-all duration-200 shadow-md hover:shadow-lg
            focus:outline-none focus:ring-2 focus:ring-empire-gold focus:ring-offset-2;
   }
 
   .btn-outline-gold {
     @apply inline-flex items-center justify-center gap-2 px-6 py-3
-           border-2 border-empire-gold text-empire-gold font-semibold rounded-sm
-           hover:bg-empire-gold hover:text-empire-navy
+           border-2 border-empire-navy text-empire-navy font-semibold rounded-full
+           hover:bg-empire-navy hover:text-white
            transition-all duration-200
            focus:outline-none focus:ring-2 focus:ring-empire-gold focus:ring-offset-2;
   }
 
   .btn-navy {
     @apply inline-flex items-center justify-center gap-2 px-6 py-3
-           bg-empire-navy text-white font-semibold rounded-sm
+           bg-empire-navy text-white font-semibold rounded-full
            hover:bg-empire-navy-light active:bg-empire-navy-dark
            transition-all duration-200 shadow-md hover:shadow-lg;
   }
 
   .section-title {
-    @apply text-3xl md:text-4xl lg:text-5xl font-heading font-bold text-empire-navy;
+    @apply text-3xl md:text-4xl lg:text-5xl font-heading font-extrabold tracking-tight text-empire-navy;
   }
 
   .section-subtitle {
@@ -51,11 +51,11 @@
   }
 
   .gold-divider {
-    @apply w-16 h-1 bg-empire-gold mx-auto my-4;
+    @apply w-16 h-1 rounded-full bg-gold-gradient mx-auto my-4;
   }
 
   .card {
-    @apply bg-white rounded-sm shadow-md hover:shadow-xl transition-shadow duration-300;
+    @apply bg-white rounded-2xl border border-empire-navy/5 shadow-sm hover:shadow-xl transition-shadow duration-300;
   }
 
   .admin-card {
@@ -66,4 +66,13 @@
 /* Leaflet map fix */
 .leaflet-container {
   z-index: 1;
+}
+
+/* Staff app printing (reports and documents): A4, no app chrome, keep colours */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .report-print table { font-size: 9px; }
+  .report-print .sticky { position: static; }
 }

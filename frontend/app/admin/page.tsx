@@ -66,15 +66,15 @@ export default function AdminDashboard() {
               <AreaChart data={stats.dailyVisits}>
                 <defs>
                   <linearGradient id="visitGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#C9A84C" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#C9A84C" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#E0B23A" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#E0B23A" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey="date" tick={{ fontSize: 11 }} tickFormatter={(v) => v.slice(5)} />
                 <YAxis tick={{ fontSize: 11 }} />
                 <Tooltip />
-                <Area type="monotone" dataKey="visits" stroke="#C9A84C" fill="url(#visitGrad)" strokeWidth={2} />
+                <Area type="monotone" dataKey="visits" stroke="#E0B23A" fill="url(#visitGrad)" strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
           ) : (
@@ -92,7 +92,7 @@ export default function AdminDashboard() {
                 <XAxis type="number" tick={{ fontSize: 11 }} />
                 <YAxis type="category" dataKey="page" tick={{ fontSize: 11 }} width={80} />
                 <Tooltip />
-                <Bar dataKey="visits" fill="#0A1628" radius={[0, 4, 4, 0]} />
+                <Bar dataKey="visits" fill="#0B2A5B" radius={[0, 4, 4, 0]} />
               </BarChart>
             </ResponsiveContainer>
           ) : (
