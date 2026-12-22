@@ -105,6 +105,18 @@
      ]
     },
     {
+     "key": "applicable_now",
+     "label": "Applies now? (N/A: not applicable at the moment)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Applies",
+      "N/A"
+     ]
+    },
+    {
      "key": "frequency",
      "label": "How often",
      "col": "F",
@@ -146,7 +158,11 @@
      "label": "Responsible person",
      "col": "J",
      "input": true,
-     "type": "text"
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
     },
     {
      "key": "evidence_ref",
@@ -306,7 +322,11 @@
      "label": "Responsible person",
      "col": "M",
      "input": true,
-     "type": "text"
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
     },
     {
      "key": "notes",
@@ -562,7 +582,11 @@
      "label": "Approved by",
      "col": "G",
      "input": true,
-     "type": "text"
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
     },
     {
      "key": "medical_certificate",
@@ -794,7 +818,11 @@
      "label": "Employee / technician",
      "col": "B",
      "input": true,
-     "type": "text"
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
     },
     {
      "key": "course",

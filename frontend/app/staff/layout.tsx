@@ -1,4 +1,5 @@
-'use client'
+'use client'
+
 import SiteShare from '@/components/SiteShare'
 import InstallAppCard from '@/components/InstallApp'
 import { useEffect, useState } from 'react'
@@ -16,7 +17,7 @@ import { cn } from '@/lib/utils'
 import { useSiteImages } from '@/lib/siteImages'
 import Tagline from '@/components/Tagline'
 
-const DEPT_LABEL: Record<string, string> = { SALES: 'Sales', FINANCE: 'Finance', OPERATIONS: 'Operations', LEGAL_HR: 'Legal, HR and Compliance', AUTOMOBILE: 'Automobile (all)', AUTO_SALES: 'Automobile Sales', AUTO_FINANCE: 'Automobile Finance', AUTO_OPERATIONS: 'Automobile Operations', ACCOUNTS: 'Accounts and Audit' }
+const DEPT_LABEL: Record<string, string> = { SALES: 'Sales', FINANCE: 'Finance', OPERATIONS: 'Operations', LEGAL_HR: 'Legal, HR and Compliance', AUTOMOBILE: 'Automobile (all)', AUTO_SALES: 'Automobile Sales', AUTO_FINANCE: 'Automobile Finance', AUTO_OPERATIONS: 'Automobile Operations', ACCOUNTS: 'Accounts and Audit', SAFETY: 'Health, Safety and Environment' }
 
 export default function StaffLayout({ children }: { children: React.ReactNode }) {
   const img = useSiteImages()

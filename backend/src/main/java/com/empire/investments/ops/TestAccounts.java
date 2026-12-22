@@ -19,6 +19,9 @@ public final class TestAccounts {
     static final String[] PARTIES = {"Customers", "Suppliers", "Technicians", "Marketers",
             "Auto_Customers", "Auto_Vendors", "Auto_Clients", "Auto_Marketers", "Auto_Vehicles"};
 
+    /** The parties whose jobs a test account's delete never takes: a real one's rows always stay. */
+    static final String[] OWNERS = {"Customers", "Auto_Customers", "Auto_Clients"};
+
     /** Sheets whose rows are found by a customer's name in a plain (not linked) column. */
     static final String[] NAME_COLUMNS = {"customer", "customer_name"};
 
@@ -51,9 +54,86 @@ public final class TestAccounts {
      */
     public static Map<String, List<Map<String, Object>>> without(Map<String, List<Map<String, Object>>> d, OpsSchema schema) {
         Set<String> names = names(d);
-        boolean any = !names.isEmpty();
-        for (String party : PARTIES) for (Map<String, Object> c : d.getOrDefault(party, List.of())) if (isTest(c)) any = true;
-        if (!any) return d;
+        Map<String, List<Map<String, Object>>> seeds = new LinkedHashMap<>();
+        for (String party : PARTIES)
+            for (Map<String, Object> c : d.getOrDefault(party, List.of()))
+                if (isTest(c)) seeds.computeIfAbsent(party, k -> new ArrayList<>()).add(c);
+        if (seeds.isEmpty()) return d;
+        Map<String, Set<Map<String, Object>>> dropped = linked(d, schema, seeds, names);
+        Map<String, List<Map<String, Object>>> out = new LinkedHashMap<>();
+        for (Map.Entry<String, List<Map<String, Object>>> e : d.entrySet()) {
+            Set<Map<String, Object>> x = dropped.getOrDefault(e.getKey(), Set.of());
+            List<Map<String, Object>> keep = new ArrayList<>();
+            for (Map<String, Object> row : e.getValue()) if (!x.contains(row)) keep.add(row);
+            out.put(e.getKey(), keep);
+        }
+        return out;
+    }
+
+    /** The test accounts (party rows marked test_account = Yes): sheet, key and name, for the admin's delete list. */
+    public static List<Map<String, Object>> list(Map<String, List<Map<String, Object>>> d, OpsSchema schema) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (String party : PARTIES)
+            for (Map<String, Object> c : d.getOrDefault(party, List.of())) {
+                if (!isTest(c)) continue;
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("sheet", party);
+                m.put("key", String.valueOf(c.get("_key")));
+                m.put("name", displayName(schema, party, c));
+                m.put("business", party.startsWith("Auto_") ? "Automobile" : "Solar");
+                out.add(m);
+            }
+        return out;
+    }
+
+    /**
+     * One test account and everything linked to it (its lead, quotes, sale, invoices, payments, work and purchase
+     * orders, stock, warranties ...), sheet by sheet in the data's order, the account's own row included.
+     * Empty when the row is not there or is not a test account.
+     */
+    public static Map<String, List<Map<String, Object>>> linkedTo(Map<String, List<Map<String, Object>>> d, OpsSchema schema,
+                                                                 String sheet, String key) {
+        Map<String, Object> seed = null;
+        if (Arrays.asList(PARTIES).contains(sheet))
+            for (Map<String, Object> c : d.getOrDefault(sheet, List.of()))
+                if (key.equals(String.valueOf(c.get("_key"))) && isTest(c)) seed = c;
+        if (seed == null) return new LinkedHashMap<>();
+        Set<String> names = new HashSet<>();
+        if ("Customers".equals(sheet) && !OpsCalculator.str(seed, "full_name").isEmpty())
+            names.add(OpsCalculator.str(seed, "full_name").toLowerCase(Locale.ROOT));
+        Map<String, List<Map<String, Object>>> seeds = new LinkedHashMap<>();
+        seeds.put(sheet, new ArrayList<>(List.of(seed)));
+        Map<String, Set<Map<String, Object>>> dropped = linked(d, schema, seeds, names);
+        // anything that hangs off a real customer or client is kept (e.g. a real customer's work order that a test
+        // technician was put on, or a real customer a test marketer referred)
+        Map<String, List<Map<String, Object>>> real = new LinkedHashMap<>();
+        Set<String> realNames = new HashSet<>();
+        for (String party : OWNERS)
+            for (Map<String, Object> c : d.getOrDefault(party, List.of())) {
+                if (isTest(c)) continue;
+                real.computeIfAbsent(party, k -> new ArrayList<>()).add(c);
+                if ("Customers".equals(party) && !OpsCalculator.str(c, "full_name").isEmpty())
+                    realNames.add(OpsCalculator.str(c, "full_name").toLowerCase(Locale.ROOT));
+            }
+        realNames.removeAll(names);
+        Map<String, Set<Map<String, Object>>> kept = real.isEmpty() ? Map.of() : linked(d, schema, real, realNames);
+        Map<String, List<Map<String, Object>>> out = new LinkedHashMap<>();
+        for (Map.Entry<String, List<Map<String, Object>>> e : d.entrySet()) {
+            Set<Map<String, Object>> x = dropped.getOrDefault(e.getKey(), Set.of());
+            Set<Map<String, Object>> k = kept.getOrDefault(e.getKey(), Set.of());
+            List<Map<String, Object>> rows = new ArrayList<>();
+            for (Map<String, Object> row : e.getValue()) if (x.contains(row) && (row == seed || !k.contains(row))) rows.add(row);
+            if (!rows.isEmpty()) out.put(e.getKey(), rows);
+        }
+        return out;
+    }
+
+    /**
+     * Starting from the seed rows, a row goes when it links (a ref column, or a plain customer column holding one of
+     * the names) to a row that went, repeated until nothing more goes. A customer's own lead goes too.
+     */
+    private static Map<String, Set<Map<String, Object>>> linked(Map<String, List<Map<String, Object>>> d, OpsSchema schema,
+                                                               Map<String, List<Map<String, Object>>> seeds, Set<String> names) {
         // for each sheet, its ref columns: column key -> [target sheet, target column key]
         Map<String, Map<String, String[]>> refs = new HashMap<>();
         for (String sheet : d.keySet()) {
@@ -71,9 +151,8 @@ public final class TestAccounts {
         }
         Map<String, Set<String>> gone = new HashMap<>(); // "Sheet|column" -> values (lower case) of rows that went
         Map<String, Set<Map<String, Object>>> dropped = new HashMap<>();
-        for (String party : PARTIES)
-            for (Map<String, Object> c : d.getOrDefault(party, List.of()))
-                if (isTest(c)) drop(dropped, gone, party, c);
+        for (Map.Entry<String, List<Map<String, Object>>> e : seeds.entrySet())
+            for (Map<String, Object> c : e.getValue()) drop(dropped, gone, e.getKey(), c);
         boolean more = true;
         while (more) {
             more = false;
@@ -106,14 +185,7 @@ public final class TestAccounts {
                     }
             }
         }
-        Map<String, List<Map<String, Object>>> out = new LinkedHashMap<>();
-        for (Map.Entry<String, List<Map<String, Object>>> e : d.entrySet()) {
-            Set<Map<String, Object>> x = dropped.getOrDefault(e.getKey(), Set.of());
-            List<Map<String, Object>> keep = new ArrayList<>();
-            for (Map<String, Object> row : e.getValue()) if (!x.contains(row)) keep.add(row);
-            out.put(e.getKey(), keep);
-        }
-        return out;
+        return dropped;
     }
 
     private static void drop(Map<String, Set<Map<String, Object>>> dropped, Map<String, Set<String>> gone, String sheet, Map<String, Object> row) {
@@ -122,6 +194,18 @@ public final class TestAccounts {
             String v = e.getValue() == null ? "" : String.valueOf(e.getValue()).trim().toLowerCase(Locale.ROOT);
             if (!v.isEmpty() && !e.getKey().startsWith("_")) gone.computeIfAbsent(sheet + "|" + e.getKey(), k -> new HashSet<>()).add(v);
         }
+    }
+
+    /** A party row's name as people know it (a vehicle: year, make, model and id). */
+    static String displayName(OpsSchema schema, String sheet, Map<String, Object> row) {
+        String key = String.valueOf(row.get("_key"));
+        if ("Auto_Vehicles".equals(sheet)) {
+            String car = String.join(" ", List.of(OpsCalculator.str(row, "year"), OpsCalculator.str(row, "make"), OpsCalculator.str(row, "model"))).trim().replaceAll("\\s+", " ");
+            return car.isEmpty() ? key : car + " (" + key + ")";
+        }
+        String nameKey = keyOfColumn(schema, sheet, "B");
+        String name = nameKey == null ? "" : OpsCalculator.str(row, nameKey);
+        return name.isEmpty() ? key : name;
     }
 
     /** The key of the column at a letter (e.g. Customers "B" is full_name). */

@@ -1,0 +1,668 @@
+{
+ "version": 1,
+ "settings": {
+  "safetyWarnDays": 14
+ },
+ "departments": {
+  "SAFETY": {
+   "label": "Health, Safety and Environment",
+   "edit": [
+    "Safety_Inspections",
+    "Permits_To_Work",
+    "Toolbox_Talks",
+    "PPE_Register",
+    "Safety_Equipment",
+    "HSE_Incidents"
+   ],
+   "view": [
+    "Safety_Inspections",
+    "Permits_To_Work",
+    "Toolbox_Talks",
+    "PPE_Register",
+    "Safety_Equipment",
+    "HSE_Incidents",
+    "HR_Training",
+    "Employees",
+    "Auto_Employees",
+    "Work_Orders",
+    "Technicians",
+    "Auto_Vehicles"
+   ]
+  }
+ },
+ "sheets": [
+  {
+   "name": "Safety_Inspections",
+   "title": "Site and safety inspections",
+   "prefix": "INS-",
+   "digits": 4,
+   "trigger": "location",
+   "columns": [
+    {
+     "key": "record_no",
+     "label": "Record No.",
+     "input": false,
+     "type": "text",
+     "id": true,
+     "col": "A"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "input": true,
+     "type": "date",
+     "col": "B"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Solar",
+      "Automobile",
+      "Whole company"
+     ],
+     "col": "C"
+    },
+    {
+     "key": "inspection_type",
+     "label": "What was inspected",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Roof / site before installation",
+      "Installation on completion",
+      "Battery and inverter room",
+      "Warehouse / store",
+      "Workshop",
+      "Vehicle (pre-trip / fleet)",
+      "Office",
+      "Fire safety walk-round",
+      "Other"
+     ],
+     "col": "D"
+    },
+    {
+     "key": "location",
+     "label": "Location / site",
+     "input": true,
+     "type": "text",
+     "col": "E"
+    },
+    {
+     "key": "work_order",
+     "label": "Work order (if at a job)",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "col": "F"
+    },
+    {
+     "key": "inspector",
+     "label": "Inspected by",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "col": "G"
+    },
+    {
+     "key": "findings",
+     "label": "What was found",
+     "input": true,
+     "type": "text",
+     "col": "H"
+    },
+    {
+     "key": "result",
+     "label": "Result",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Pass",
+      "Pass with actions",
+      "Fail: stop work"
+     ],
+     "col": "I"
+    },
+    {
+     "key": "actions_required",
+     "label": "Actions required",
+     "input": true,
+     "type": "text",
+     "col": "J"
+    },
+    {
+     "key": "action_owner",
+     "label": "Action owner",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "col": "K"
+    },
+    {
+     "key": "action_due",
+     "label": "Actions due by",
+     "input": true,
+     "type": "date",
+     "col": "L"
+    },
+    {
+     "key": "actions_done",
+     "label": "Actions done? (Yes/No)",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "col": "M"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "input": false,
+     "type": "text",
+     "col": "N"
+    }
+   ],
+   "cards": [
+    "date",
+    "inspection_type",
+    "result",
+    "status"
+   ]
+  },
+  {
+   "name": "Permits_To_Work",
+   "title": "Permits to work and risk assessments",
+   "prefix": "PTW-",
+   "digits": 4,
+   "trigger": "work_type",
+   "columns": [
+    {
+     "key": "record_no",
+     "label": "Record No.",
+     "input": false,
+     "type": "text",
+     "id": true,
+     "col": "A"
+    },
+    {
+     "key": "date",
+     "label": "Date issued",
+     "input": true,
+     "type": "date",
+     "col": "B"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Solar",
+      "Automobile",
+      "Whole company"
+     ],
+     "col": "C"
+    },
+    {
+     "key": "work_type",
+     "label": "Type of work",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Roof work / working at height",
+      "Electrical isolation (DC and AC)",
+      "Battery installation or replacement",
+      "Hot work (welding, cutting, grinding)",
+      "Vehicle lifting / under a vehicle",
+      "Confined space",
+      "Other"
+     ],
+     "col": "D"
+    },
+    {
+     "key": "work_order",
+     "label": "Work order (if at a job)",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "col": "F"
+    },
+    {
+     "key": "location",
+     "label": "Location / site",
+     "input": true,
+     "type": "text",
+     "col": "F"
+    },
+    {
+     "key": "hazards",
+     "label": "Hazards found",
+     "input": true,
+     "type": "text",
+     "col": "G"
+    },
+    {
+     "key": "controls",
+     "label": "Controls in place (PPE, isolation, harness, barriers ...)",
+     "input": true,
+     "type": "text",
+     "col": "H"
+    },
+    {
+     "key": "team",
+     "label": "Team doing the work",
+     "input": true,
+     "type": "text",
+     "col": "I"
+    },
+    {
+     "key": "issued_by",
+     "label": "Issued by",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "col": "J"
+    },
+    {
+     "key": "valid_until",
+     "label": "Valid until",
+     "input": true,
+     "type": "date",
+     "col": "K"
+    },
+    {
+     "key": "work_closed",
+     "label": "Work finished and site made safe? (Yes/No)",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "col": "L"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "input": false,
+     "type": "text",
+     "col": "M"
+    }
+   ],
+   "cards": [
+    "work_type",
+    "location",
+    "valid_until",
+    "status"
+   ]
+  },
+  {
+   "name": "Toolbox_Talks",
+   "title": "Toolbox talks",
+   "prefix": "TBT-",
+   "digits": 4,
+   "trigger": "topic",
+   "columns": [
+    {
+     "key": "record_no",
+     "label": "Record No.",
+     "input": false,
+     "type": "text",
+     "id": true,
+     "col": "A"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "input": true,
+     "type": "date",
+     "col": "B"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Solar",
+      "Automobile",
+      "Whole company"
+     ],
+     "col": "C"
+    },
+    {
+     "key": "topic",
+     "label": "Topic",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Working at height and ladders",
+      "Battery handling and storage",
+      "Electrical isolation and lock-out",
+      "Fire safety and extinguishers",
+      "First aid",
+      "Heat stress and hydration",
+      "Manual handling",
+      "PPE",
+      "Safe driving",
+      "Housekeeping",
+      "Harassment and respect at work",
+      "Other"
+     ],
+     "col": "D"
+    },
+    {
+     "key": "location",
+     "label": "Location / site",
+     "input": true,
+     "type": "text",
+     "col": "E"
+    },
+    {
+     "key": "work_order",
+     "label": "Work order (if at a job)",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "col": "F"
+    },
+    {
+     "key": "led_by",
+     "label": "Led by",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "col": "G"
+    },
+    {
+     "key": "attendees",
+     "label": "Who attended",
+     "input": true,
+     "type": "text",
+     "col": "H"
+    },
+    {
+     "key": "attendee_count",
+     "label": "Number attended",
+     "input": true,
+     "type": "number",
+     "col": "I"
+    },
+    {
+     "key": "notes",
+     "label": "Notes / questions raised",
+     "input": true,
+     "type": "text",
+     "col": "J"
+    }
+   ],
+   "cards": [
+    "date",
+    "topic",
+    "attendee_count"
+   ]
+  },
+  {
+   "name": "PPE_Register",
+   "title": "PPE issued",
+   "prefix": "PPE-",
+   "digits": 4,
+   "trigger": "item",
+   "columns": [
+    {
+     "key": "record_no",
+     "label": "Record No.",
+     "input": false,
+     "type": "text",
+     "id": true,
+     "col": "A"
+    },
+    {
+     "key": "employee",
+     "label": "Employee / technician",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "col": "B"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Solar",
+      "Automobile",
+      "Whole company"
+     ],
+     "col": "C"
+    },
+    {
+     "key": "item",
+     "label": "Item",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Hard hat",
+      "Full-body harness and lanyard",
+      "Insulated gloves (electrical)",
+      "Work gloves",
+      "Safety boots",
+      "Safety glasses / face shield",
+      "Hi-vis vest",
+      "Acid-resistant apron and gloves",
+      "Ear protection",
+      "Coverall",
+      "Dust mask",
+      "Other"
+     ],
+     "col": "D"
+    },
+    {
+     "key": "size",
+     "label": "Size",
+     "input": true,
+     "type": "text",
+     "col": "E"
+    },
+    {
+     "key": "date_issued",
+     "label": "Date issued",
+     "input": true,
+     "type": "date",
+     "col": "F"
+    },
+    {
+     "key": "replace_by",
+     "label": "Replace / re-test by",
+     "input": true,
+     "type": "date",
+     "col": "G"
+    },
+    {
+     "key": "condition",
+     "label": "Condition",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Good",
+      "Worn",
+      "Damaged: replace",
+      "Lost"
+     ],
+     "col": "H"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "input": true,
+     "type": "text",
+     "col": "I"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "input": false,
+     "type": "text",
+     "col": "J"
+    }
+   ],
+   "cards": [
+    "employee",
+    "item",
+    "replace_by",
+    "status"
+   ]
+  },
+  {
+   "name": "Safety_Equipment",
+   "title": "Fire and safety equipment",
+   "prefix": "SEQ-",
+   "digits": 4,
+   "trigger": "equipment",
+   "columns": [
+    {
+     "key": "record_no",
+     "label": "Record No.",
+     "input": false,
+     "type": "text",
+     "id": true,
+     "col": "A"
+    },
+    {
+     "key": "equipment",
+     "label": "Equipment",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Fire extinguisher (CO2)",
+      "Fire extinguisher (dry powder)",
+      "Fire blanket",
+      "First aid kit",
+      "Eyewash / acid wash",
+      "Battery spill kit",
+      "Smoke / heat detector",
+      "Harness and lanyard",
+      "Ladder",
+      "Roof anchor",
+      "Insulated tool set",
+      "Multimeter / tester",
+      "Other"
+     ],
+     "col": "B"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Solar",
+      "Automobile",
+      "Whole company"
+     ],
+     "col": "C"
+    },
+    {
+     "key": "location",
+     "label": "Location (office, store, van, workshop ...)",
+     "input": true,
+     "type": "text",
+     "col": "D"
+    },
+    {
+     "key": "tag",
+     "label": "Tag / serial No.",
+     "input": true,
+     "type": "text",
+     "col": "E"
+    },
+    {
+     "key": "last_checked",
+     "label": "Last checked",
+     "input": true,
+     "type": "date",
+     "col": "F"
+    },
+    {
+     "key": "next_check",
+     "label": "Next check due",
+     "input": true,
+     "type": "date",
+     "col": "G"
+    },
+    {
+     "key": "condition",
+     "label": "Condition",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Good",
+      "Needs service",
+      "Out of service"
+     ],
+     "col": "H"
+    },
+    {
+     "key": "checked_by",
+     "label": "Checked by",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "col": "I"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "input": true,
+     "type": "text",
+     "col": "J"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "input": false,
+     "type": "text",
+     "col": "K"
+    }
+   ],
+   "cards": [
+    "equipment",
+    "location",
+    "next_check",
+    "status"
+   ]
+  }
+ ]
+}

@@ -290,7 +290,9 @@ public class User {
     }
 
     public enum Department {
-        SALES, FINANCE, OPERATIONS, LEGAL_HR, AUTOMOBILE, ACCOUNTS, AUTO_SALES, AUTO_FINANCE, AUTO_OPERATIONS;
+        SALES, FINANCE, OPERATIONS, LEGAL_HR, AUTOMOBILE, ACCOUNTS, AUTO_SALES, AUTO_FINANCE, AUTO_OPERATIONS,
+        /** Health, Safety and Environment, for both businesses (Solar and Automobile). */
+        SAFETY;
 
         /** The Automobile business's departments: AUTOMOBILE (all of it) and its Sales, Finance and Operations. */
         public boolean isAuto() {

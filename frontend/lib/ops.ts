@@ -231,7 +231,7 @@ export function statusTone(v: string): string {
   return 'bg-gray-50 text-gray-600 border-gray-200'
 }
 
-export const DEPT_ORDER = ['SALES', 'FINANCE', 'OPERATIONS', 'LEGAL_HR']
+export const DEPT_ORDER = ['SALES', 'FINANCE', 'OPERATIONS', 'LEGAL_HR', 'SAFETY']
 
 /* ---------- reports (workbook report tabs, worked out by the server) ---------- */
 
@@ -409,3 +409,12 @@ export interface CleanupList {
 export const getInvoicesForCleanup = () => ops.get<CleanupList>('/admin/invoices').then((r) => r.data)
 export const deleteStrayLines = (invoiceNo: string) =>
   ops.delete('/admin/invoice-lines', { params: { invoiceNo } }).then((r) => r.data as { linesDeleted: number })
+
+/** Admin "Delete test data": the test accounts, what goes with one, and deleting it with everything linked to it. */
+export interface TestAccount { sheet: string; key: string; name: string; tab: string }
+export interface TestAccountPreview { total: number; tabs: { sheet: string; tab: string; keys: string[] }[] }
+export const getTestAccounts = () => ops.get<{ accounts: TestAccount[] }>('/admin/test-accounts').then((r) => r.data.accounts)
+export const previewTestAccount = (sheet: string, key: string) =>
+  ops.get<TestAccountPreview>(`/admin/test-accounts/${encodeURIComponent(sheet)}/${encodeURIComponent(key)}`).then((r) => r.data)
+export const deleteTestAccount = (sheet: string, key: string) =>
+  ops.delete(`/admin/test-accounts/${encodeURIComponent(sheet)}/${encodeURIComponent(key)}`).then((r) => r.data as { name: string; rowsDeleted: number })

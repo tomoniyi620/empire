@@ -105,4 +105,42 @@ class TestAccountsTest {
         assertEquals(List.of("CAR-1"), b.get("Auto_Sales").stream().map(r -> r.get("car_id")).toList());
         assertTrue(b.get("Auto_Buyer_Payments").isEmpty());
     }
+
+    /** One test account (to delete it): its own row and everything linked to it, and nothing of another test account. */
+    @Test
+    void oneTestAccountAndItsLinkedRows() throws Exception {
+        OpsSchema schema = new OpsSchema(new ObjectMapper());
+        Map<String, List<Map<String, Object>>> d = data();
+        for (Map.Entry<String, List<Map<String, Object>>> e : d.entrySet())
+            for (int i = 0; i < e.getValue().size(); i++) e.getValue().get(i).put("_key", e.getKey() + "-" + i);
+        Map<String, List<Map<String, Object>>> c = TestAccounts.linkedTo(d, schema, "Customers", "Customers-0");
+        assertEquals(List.of("LD-0009"), c.get("Leads").stream().map(r -> r.get("lead_id")).toList());
+        assertEquals(List.of("CUS-0009"), c.get("Customers").stream().map(r -> r.get("customer_id")).toList());
+        assertEquals(List.of("QT-0009"), c.get("Quotations").stream().map(r -> r.get("quote_no")).toList());
+        assertEquals(1, c.get("Quotation_Lines").size());
+        assertEquals(List.of("SL-0009"), c.get("Sales").stream().map(r -> r.get("sale_id")).toList());
+        assertEquals(List.of("INV-0009"), c.get("Invoices").stream().map(r -> r.get("invoice_no")).toList());
+        assertEquals(List.of("PAY-9", "PAY-2"), c.get("Payments").stream().map(r -> r.get("payment_id")).toList());
+        assertEquals(1, c.get("Shutdown_Boxes").size());
+        assertEquals(List.of("PO-8"), c.get("Purchase_Orders").stream().map(r -> r.get("po_no")).toList());
+        assertEquals(List.of("WO-9"), c.get("Work_Orders").stream().map(r -> r.get("wo_no")).toList());
+        // the test supplier and technician (other test accounts) and the real rows stay
+        assertFalse(c.containsKey("Suppliers"));
+        assertFalse(c.containsKey("Technicians"));
+        assertFalse(c.containsKey("Employees"));
+        // the test supplier: its own PO and lines only
+        Map<String, List<Map<String, Object>>> s = TestAccounts.linkedTo(d, schema, "Suppliers", "Suppliers-0");
+        assertEquals(List.of("PO-9"), s.get("Purchase_Orders").stream().map(r -> r.get("po_no")).toList());
+        assertEquals(1, s.get("PO_Lines").size());
+        assertFalse(s.containsKey("Customers"));
+        // the test technician: their own row only; WO-8 is a real customer's job, so it stays
+        Map<String, List<Map<String, Object>>> t = TestAccounts.linkedTo(d, schema, "Technicians", "Technicians-0");
+        assertEquals(List.of("Technicians"), new ArrayList<>(t.keySet()));
+        // a real account is never picked
+        assertTrue(TestAccounts.linkedTo(d, schema, "Customers", "Customers-1").isEmpty());
+        assertTrue(TestAccounts.linkedTo(d, schema, "Employees", "Employees-0").isEmpty());
+        // the drop-down: the three test accounts by name
+        assertEquals(List.of("Test Person", "Test Supplier", "Test Tech"),
+                TestAccounts.list(d, schema).stream().map(r -> r.get("name")).toList());
+    }
 }

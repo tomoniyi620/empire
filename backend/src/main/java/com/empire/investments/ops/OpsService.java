@@ -412,6 +412,22 @@ public class OpsService {
         return books.getOrDefault(sheet, List.of()).stream().noneMatch(r -> id.equalsIgnoreCase(OpsCalculator.str(r, idColumn)));
     }
 
+    /** Every sheet's rows as stored (no calculated columns), with their _key and _row, in row order. */
+    Map<String, List<Map<String, Object>>> rawData() {
+        Map<String, List<Map<String, Object>>> data = new LinkedHashMap<>();
+        for (String s : schema.sheetNames()) data.put(s, new ArrayList<>());
+        for (OpsRecord r : repo.findAll()) {
+            if (!schema.exists(r.getSheet())) continue;
+            Map<String, Object> row = read(r.getDataJson());
+            row.put("_key", r.getRecordKey());
+            row.put("_row", r.getRowNo());
+            data.get(r.getSheet()).add(row);
+        }
+        for (List<Map<String, Object>> l : data.values())
+            l.sort(Comparator.comparingInt(m -> ((Number) m.get("_row")).intValue()));
+        return data;
+    }
+
     private Map<String, List<Map<String, Object>>> compute(boolean books) {
         Map<String, List<Map<String, Object>>> data = new LinkedHashMap<>();
         for (String s : schema.sheetNames()) data.put(s, new ArrayList<>());
@@ -432,6 +448,7 @@ public class OpsService {
         new OpsCalculator(data, settings, schema.packages(), today).run();
         new AutoCalculator(data, settings, today).run();
         new LegalCalculator(data, settings, today).run();
+        new SafetyCalculator(data, settings, today).run();
         return data;
     }
 

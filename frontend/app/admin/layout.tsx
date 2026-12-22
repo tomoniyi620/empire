@@ -6,7 +6,7 @@ import Link from 'next/link'
 import {
   Lightbulb,
   LayoutDashboard, FileText, ImageIcon, BarChart2, Users,
-  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet
+  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2
 } from 'lucide-react'
 import { getAuthUser, clearAuth, isSuperAdmin, needsWelcome } from '@/lib/auth'
 import { logout } from '@/lib/api'
@@ -31,6 +31,7 @@ const NAV = [
   { href: '/admin/payment-documents', label: 'Payment Documents', icon: FolderOpen },
   { href: '/staff/report/?r=payroll', label: 'Payroll', icon: Wallet },
   { href: '/admin/settings',  label: 'Site Settings',  icon: Settings },
+  { href: '/admin/delete-test-data', label: 'Delete Test Data', icon: Trash2 },
   { href: '/admin/audit',     label: 'Audit Log',      icon: ScrollText, superAdminOnly: true },
   { href: '/admin/users',     label: 'Users',          icon: Users, superAdminOnly: true },
 ]

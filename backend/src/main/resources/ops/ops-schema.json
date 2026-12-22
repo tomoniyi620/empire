@@ -2833,7 +2833,11 @@
      "label": "Received by",
      "col": "K",
      "input": true,
-     "type": "text"
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
     },
     {
      "key": "notes",
@@ -3099,7 +3103,11 @@
      "label": "Paid by",
      "col": "I",
      "input": true,
-     "type": "text"
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
     },
     {
      "key": "commission_due_on_that_sale",

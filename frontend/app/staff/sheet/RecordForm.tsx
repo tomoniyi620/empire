@@ -12,6 +12,8 @@ import {
 import { ItemInfo, PoLinesPicker } from './PoHelpers'
 import WoStock from './WoStock'
 import ProofOfPayment, { PROOF_SHEETS, attachProof } from './ProofOfPayment'
+import RecordDocuments, { uploadPendingDocs } from './RecordDocuments'
+import { DOC_SHEETS } from '@/lib/recordDocs'
 import CheckInMessage from './CheckInMessage'
 import AssessmentMessage from './AssessmentMessage'
 import PoReceive from './PoReceive'
@@ -67,6 +69,8 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
   const [saving, setSaving] = useState(false)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const hasProof = PROOF_SHEETS.includes(sheet.name)
+  const hasDocs = DOC_SHEETS.includes(sheet.name)
+  const [docFiles, setDocFiles] = useState<File[]>([])
   const [showCalc, setShowCalc] = useState(!isNew)
 
   // Drop-down choices for columns that pick from another tab (customer, sale ID, item code ...)
@@ -242,6 +246,11 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
         } catch (err) {
           toast.error(`Saved as ${res.key}, but the proof of payment was not attached: ${errorMessage(err, 'upload failed')}. Open the entry and upload it again.`, { duration: 9000 })
         }
+      }
+      if (isNew && hasDocs && docFiles.length && res.key) {
+        const up = await uploadPendingDocs(docFiles, sheet.name, res.key)
+        if (up.sent) toast.success(up.sent === 1 ? 'Document attached' : `${up.sent} documents attached`)
+        if (up.failed.length) toast.error(`Saved, but not attached: ${up.failed.join('; ')}. Open the entry and add them again.`, { duration: 9000 })
       }
       if (isPo || isPoLine) qc.invalidateQueries({ queryKey: ['ops-rows'] })
       const docAfter = PRINTABLE[sheet.name]?.doc || ''
@@ -481,6 +490,11 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
           {hasProof && (
             <ProofOfPayment sheet={sheet.name} rowKey={isNew ? null : String(row!._key)} editable={editable}
               pending={proofFile} onPending={setProofFile} />
+          )}
+
+          {hasDocs && (
+            <RecordDocuments sheet={sheet.name} rowKey={isNew ? null : String(row!._key)} editable={editable}
+              pending={docFiles} onPending={setDocFiles} />
           )}
 
           {!isNew && sheet.name === 'Leads' && row?.lead_id && meta.sheets.some((x) => x.name === 'Site_Assessments' && x.canEdit) && (

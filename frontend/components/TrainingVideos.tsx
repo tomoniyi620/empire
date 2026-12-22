@@ -25,10 +25,12 @@ const ALL: Video[] = [
   { key: 'company_accounts', title: 'Accounts and Audit', group: 'Company-wide', depts: ['ACCOUNTS'] },
   { key: 'company_managers', title: 'Managers and admins', group: 'Company-wide', depts: [] },
   { key: 'construction', title: 'Empire Construction', group: 'Construction', depts: ['*'] },
+  { key: 'hse_solar', title: 'Health and safety: solar work', group: 'Company-wide', depts: ['OPERATIONS', 'SAFETY'] },
+  { key: 'harassment', title: 'Prevention of harassment', group: 'Company-wide', depts: ['*'] },
 ]
 
 /** Videos approved for the app. Add a key here only after the video has been reviewed and approved. */
-const READY: string[] = ['onboarding', 'solar_sales', 'solar_finance', 'solar_operations', 'auto_sales', 'auto_finance', 'auto_operations', 'company_legal_hr', 'company_accounts', 'company_managers', 'construction']
+const READY: string[] = ['onboarding', 'solar_sales', 'solar_finance', 'solar_operations', 'auto_sales', 'auto_finance', 'auto_operations', 'company_legal_hr', 'company_accounts', 'company_managers', 'construction', 'hse_solar', 'harassment']
 
 export default function TrainingVideos() {
   const [playing, setPlaying] = useState<Video | null>(null)

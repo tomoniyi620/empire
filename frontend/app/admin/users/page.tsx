@@ -14,7 +14,7 @@ import { formatDate } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 
 
-const DEPT_LABELS: Record<string, string> = { SALES: 'Sales', FINANCE: 'Finance', OPERATIONS: 'Operations', LEGAL_HR: 'Legal, HR and Compliance', AUTOMOBILE: 'Automobile (all)', AUTO_SALES: 'Automobile Sales', AUTO_FINANCE: 'Automobile Finance', AUTO_OPERATIONS: 'Automobile Operations', ACCOUNTS: 'Accounts and Audit' }
+const DEPT_LABELS: Record<string, string> = { SALES: 'Sales', FINANCE: 'Finance', OPERATIONS: 'Operations', LEGAL_HR: 'Legal, HR and Compliance', AUTOMOBILE: 'Automobile (all)', AUTO_SALES: 'Automobile Sales', AUTO_FINANCE: 'Automobile Finance', AUTO_OPERATIONS: 'Automobile Operations', ACCOUNTS: 'Accounts and Audit', SAFETY: 'Health, Safety and Environment' }
 const PORTAL_LABELS: Record<string, string> = {
   CUSTOMER: 'Solar customer', MARKETER: 'Solar marketer', TECHNICIAN: 'Technician', SUPPLIER: 'Supplier',
   AUTO_CUSTOMER: 'Car buyer', AUTO_CLIENT: 'Car owner (fleet)', AUTO_VENDOR: 'Fleet operator', AUTO_MARKETER: 'Auto marketer',
@@ -351,6 +351,7 @@ function UsersContent({ me }: { me: any }) {
                     <option value="FINANCE">Finance</option>
                     <option value="OPERATIONS">Operations and warehouse</option>
                     <option value="LEGAL_HR">Legal, HR and Compliance</option>
+                    <option value="SAFETY">Health, Safety and Environment (both businesses)</option>
                     <option value="ACCOUNTS">Accounts and Audit</option>
                     <option value="AUTO_SALES">Automobile Sales</option>
                     <option value="AUTO_FINANCE">Automobile Finance</option>

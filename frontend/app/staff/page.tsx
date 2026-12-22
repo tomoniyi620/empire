@@ -46,6 +46,16 @@ const KPIS: Record<string, Kpi[]> = {
     { label: 'Open safety incidents', key: 'openIncidents', alert: true, sheet: 'HSE_Incidents' },
     { label: 'Open data protection items', key: 'openDataRequests', alert: true, sheet: 'Data_Protection_Log' },
   ],
+  SAFETY: [
+    { label: 'Inspections failed: work stopped', key: 'stopWork', alert: true, sheet: 'Safety_Inspections' },
+    { label: 'Inspection actions open', key: 'inspectionActions', alert: true, sheet: 'Safety_Inspections' },
+    { label: 'Open safety incidents', key: 'openIncidents', alert: true, sheet: 'HSE_Incidents' },
+    { label: 'Permits to work open', key: 'openPermits', sheet: 'Permits_To_Work' },
+    { label: 'Permits expired, not closed', key: 'permitsExpired', alert: true, sheet: 'Permits_To_Work' },
+    { label: 'PPE to replace', key: 'ppeToReplace', alert: true, sheet: 'PPE_Register' },
+    { label: 'Fire and safety kit due or faulty', key: 'equipmentDue', alert: true, sheet: 'Safety_Equipment' },
+    { label: 'Toolbox talks this month', key: 'toolboxTalksThisMonth', sheet: 'Toolbox_Talks' },
+  ],
   COMPANY: [
     { label: 'Solar operation loans owed', key: 'loansOwed', money: true, sheet: 'Loans' },
     { label: 'Loan repayments behind', key: 'loanArrears', money: true, alert: true, sheet: 'Loans' },

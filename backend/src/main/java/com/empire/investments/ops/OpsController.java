@@ -34,9 +34,12 @@ public class OpsController {
     private final QuoteToInvoice quoteToInvoice;
     private final InvoiceCleanup invoiceCleanup;
     private final SystemSizer sizer;
+    private final TestAccountCleanup testCleanup;
 
     public OpsController(OpsService service, OpsSchema schema, OpsAccess access, ObjectMapper mapper, OpsReports reports,
-                         CustomQuote customQuote, QuoteToInvoice quoteToInvoice, InvoiceCleanup invoiceCleanup, SystemSizer sizer) {
+                         CustomQuote customQuote, QuoteToInvoice quoteToInvoice, InvoiceCleanup invoiceCleanup, SystemSizer sizer,
+                         TestAccountCleanup testCleanup) {
+        this.testCleanup = testCleanup;
         this.sizer = sizer;
         this.invoiceCleanup = invoiceCleanup;
         this.customQuote = customQuote;
@@ -118,6 +121,14 @@ public class OpsController {
                 .filter(r -> "Overdue".equals(OpsCalculator.str(r, "status"))).count();
         if (overdue > 0) out.add(overdue + " compliance deadline" + (overdue == 1 ? " is" : "s are")
                 + " overdue (Legal, HR and Compliance: Compliance register).");
+        long stop = all.getOrDefault("Safety_Inspections", List.of()).stream()
+                .filter(r -> OpsCalculator.str(r, "status").startsWith("Stop work")).count();
+        if (stop > 0) out.add(stop + " safety inspection" + (stop == 1 ? " has" : "s have")
+                + " failed: work stopped until fixed (Health, Safety and Environment: Inspections).");
+        long kit = all.getOrDefault("Safety_Equipment", List.of()).stream()
+                .filter(r -> { String st = OpsCalculator.str(r, "status"); return st.startsWith("Check overdue") || st.startsWith("Out of service"); }).count();
+        if (kit > 0) out.add(kit + " fire or safety equipment item" + (kit == 1 ? " is" : "s are")
+                + " overdue for a check or out of service (Health, Safety and Environment: Fire and safety equipment).");
         long unsent = all.getOrDefault("Auto_Client_Statements", List.of()).stream()
                 .filter(r -> "Ready to send".equals(OpsCalculator.str(r, "status"))).count();
         if (unsent > 0) out.add(unsent + " client statement" + (unsent == 1 ? " is" : "s are")
@@ -135,6 +146,24 @@ public class OpsController {
     public Map<String, Object> deleteStrayLines(@RequestParam(defaultValue = "") String invoiceNo,
                                                 @AuthenticationPrincipal UserDetails principal) {
         return invoiceCleanup.deleteStrayLines(invoiceNo, service.user(principal.getUsername()));
+    }
+
+    /** Admin "Delete test data" page: the test accounts, what goes with one, and deleting it with all it links to. */
+    @GetMapping("/admin/test-accounts")
+    public Map<String, Object> testAccounts(@AuthenticationPrincipal UserDetails principal) {
+        return testCleanup.list(service.user(principal.getUsername()));
+    }
+
+    @GetMapping("/admin/test-accounts/{sheet}/{key}")
+    public Map<String, Object> testAccountPreview(@PathVariable String sheet, @PathVariable String key,
+                                                  @AuthenticationPrincipal UserDetails principal) {
+        return testCleanup.preview(sheet, key, service.user(principal.getUsername()));
+    }
+
+    @DeleteMapping("/admin/test-accounts/{sheet}/{key}")
+    public Map<String, Object> deleteTestAccount(@PathVariable String sheet, @PathVariable String key,
+                                                 @AuthenticationPrincipal UserDetails principal) {
+        return testCleanup.delete(sheet, key, service.user(principal.getUsername()));
     }
 
     @GetMapping("/reports")
@@ -396,6 +425,41 @@ public class OpsController {
             l.put("openIncidents", incidents);
             l.put("openDataRequests", dataOpen);
             out.put("LEGAL_HR", l);
+        }
+        if (admin || depts.contains("SAFETY")) {
+            Map<String, Object> s = new LinkedHashMap<>();
+            long incidents = 0, actions = 0, stopWork = 0, permits = 0, permitsLate = 0, ppe = 0, equipment = 0, talks = 0;
+            for (Map<String, Object> r : d.get("HSE_Incidents"))
+                if (!"Closed".equals(OpsCalculator.str(r, "incident_status")) && OpsCalculator.has(r, "description")) incidents++;
+            for (Map<String, Object> r : d.get("Safety_Inspections")) {
+                String st = OpsCalculator.str(r, "status");
+                if (st.startsWith("Actions")) actions++;
+                if (st.startsWith("Stop work")) stopWork++;
+            }
+            for (Map<String, Object> r : d.get("Permits_To_Work")) {
+                String st = OpsCalculator.str(r, "status");
+                if (st.equals("Open")) permits++;
+                if (st.startsWith("Expired")) permitsLate++;
+            }
+            for (Map<String, Object> r : d.get("PPE_Register"))
+                if (OpsCalculator.str(r, "status").startsWith("Replace")) ppe++;
+            for (Map<String, Object> r : d.get("Safety_Equipment")) {
+                String st = OpsCalculator.str(r, "status");
+                if (st.startsWith("Check overdue") || st.startsWith("Out of service") || st.startsWith("Needs service")) equipment++;
+            }
+            for (Map<String, Object> r : d.get("Toolbox_Talks")) {
+                LocalDate dt = OpsCalculator.date(r, "date");
+                if (dt != null && dt.getYear() == today.getYear() && dt.getMonth() == today.getMonth()) talks++;
+            }
+            s.put("openIncidents", incidents);
+            s.put("stopWork", stopWork);
+            s.put("inspectionActions", actions);
+            s.put("openPermits", permits);
+            s.put("permitsExpired", permitsLate);
+            s.put("ppeToReplace", ppe);
+            s.put("equipmentDue", equipment);
+            s.put("toolboxTalksThisMonth", talks);
+            out.put("SAFETY", s);
         }
         if (admin || depts.contains("ACCOUNTS")) {
             Map<String, Object> c = new LinkedHashMap<>();

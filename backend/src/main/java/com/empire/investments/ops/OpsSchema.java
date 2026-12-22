@@ -28,7 +28,7 @@ public class OpsSchema {
         // The Automobile tabs (from the Empire Auto workbook) and the company-level tabs (from the
         // Accounts 2026 workbook), kept out of the solar staff app's tab list. The Automobile tabs come with
         // the Automobile department and the Legal, HR and Compliance tabs with theirs; company tabs are admin-only.
-        for (String extra : List.of("ops/auto-schema.json", "ops/legal-schema.json")) {
+        for (String extra : List.of("ops/auto-schema.json", "ops/legal-schema.json", "ops/safety-schema.json")) {
             ClassPathResource res = new ClassPathResource(extra);
             if (!res.exists()) continue;
             try (InputStream in = res.getInputStream()) {

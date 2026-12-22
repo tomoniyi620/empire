@@ -90,7 +90,7 @@ export const deletePayDoc = (id: number) => api.delete(`/payment-docs/${id}`)
 export const getMissing = (month: string, business?: string) =>
   api.get<RecordView[]>('/payment-docs/missing', { params: { month, business } }).then((r) => r.data)
 
-async function blobTo(url: string, params: Record<string, any> | undefined, open: boolean, name: string) {
+export async function blobTo(url: string, params: Record<string, any> | undefined, open: boolean, name: string) {
   const win = open ? window.open('', '_blank') : null
   try {
     const r = await api.get(url, { params, responseType: 'blob' })

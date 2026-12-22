@@ -16,6 +16,9 @@ import static com.empire.investments.ops.OpsCalculator.*;
  */
 public class LegalCalculator {
 
+    /** Compliance register status for an obligation marked N/A (not applicable at the moment). */
+    static final String NOT_APPLICABLE = "N/A (not applicable now)";
+
     private final Map<String, List<Map<String, Object>>> d;
     private final JsonNode settings;
     private final LocalDate today;
@@ -59,6 +62,12 @@ public class LegalCalculator {
         int warn = setting("complianceWarnDays", 30);
         for (Map<String, Object> r : rows("Compliance_Register")) {
             LocalDate due = date(r, "next_due"), done = date(r, "last_done");
+            // marked N/A: not applicable at the moment, so never overdue or due soon (switch back to Applies to track it again)
+            if ("N/A".equalsIgnoreCase(str(r, "applicable_now"))) {
+                r.remove("days_left");
+                r.put("status", NOT_APPLICABLE);
+                continue;
+            }
             if (due == null) {
                 r.put("status", "Each time it happens".equals(str(r, "frequency")) ? "As needed" : "Set a due date");
                 continue;

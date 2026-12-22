@@ -1,6 +1,6 @@
 export type UserRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF' | 'CUSTOMER' | 'TECHNICIAN' | 'SUPPLIER' | 'MARKETER'
   | 'AUTO_CUSTOMER' | 'AUTO_CLIENT' | 'AUTO_VENDOR' | 'AUTO_MARKETER'
-export type Department = 'SALES' | 'FINANCE' | 'OPERATIONS' | 'LEGAL_HR' | 'AUTOMOBILE' | 'ACCOUNTS' | 'AUTO_SALES' | 'AUTO_FINANCE' | 'AUTO_OPERATIONS'
+export type Department = 'SALES' | 'FINANCE' | 'OPERATIONS' | 'LEGAL_HR' | 'AUTOMOBILE' | 'ACCOUNTS' | 'AUTO_SALES' | 'AUTO_FINANCE' | 'AUTO_OPERATIONS' | 'SAFETY'
 
 export interface AuthUser {
   username: string
