@@ -1,6 +1,7 @@
 {
  "version": 1,
  "settings": {
+  "assistantEnabled": "Yes",
   "companyName": "Empire International Limited",
   "rcNumber": "RC 1224024",
   "address": "11 Crescent C Close, House 7, Kado Estate, Abuja",

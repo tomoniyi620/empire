@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import NotificationBell from '@/components/NotificationBell'
+import StaffAssistant from '@/components/StaffAssistant'
 import { Calculator, FileBarChart, Home, Inbox, LayoutGrid, LogOut, MessageCircle, Settings2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { getStaffUnread } from '@/lib/portal'
@@ -94,6 +95,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
       </header>
 
       <main className="max-w-3xl mx-auto px-3 py-4 print:max-w-none print:p-0"><InstallAppCard who="your work" />{children}<Tagline variant="app" className="pt-8 pb-2" /></main>
+      <StaffAssistant />
 
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="max-w-3xl mx-auto flex">
