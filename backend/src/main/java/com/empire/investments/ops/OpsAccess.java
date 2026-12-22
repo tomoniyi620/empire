@@ -73,7 +73,11 @@ public class OpsAccess {
     public boolean canEdit(User user, String sheet) { return editable(user).contains(sheet); }
 
     /** Deleting rows is kept to admins, as in the workbooks ("do not delete rows"). */
-    public boolean canDelete(User user, String sheet) { return isAdmin(user); }
+    public boolean canDelete(User user, String sheet) {
+        // a payment is deleted only by a super admin (e.g. a test payment); everyone else rejects or reverses it
+        if ("Payments".equals(sheet)) return user != null && user.getRole() == User.Role.SUPER_ADMIN;
+        return isAdmin(user);
+    }
 
     private Set<String> deptList(User user, String which) {
         if (user == null || user.getRole() != User.Role.STAFF || user.departments().isEmpty()) return Collections.emptySet();

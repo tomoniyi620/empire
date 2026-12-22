@@ -76,6 +76,17 @@ export default function StaffAssistant() {
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null)
+  // the round button sits on the left edge, out of the way of the app's own buttons; drag it up, down or to the other
+  // side and it stays there (it snaps to the nearest edge)
+  const [spot, setSpot] = useState<{ side: 'left' | 'right'; y: number } | null>(null)
+  const drag = useRef<{ dx: number; dy: number; x: number; y: number; moved: boolean } | null>(null)
+  const [live, setLive] = useState<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    let saved: { side: 'left' | 'right'; y: number } | null = null
+    try { saved = JSON.parse(localStorage.getItem(KEY + ':spot') || 'null') } catch { /* none */ }
+    const clampY = (y: number) => Math.min(Math.max(y, 60), window.innerHeight - 110)
+    setSpot(saved ? { side: saved.side, y: clampY(saved.y) } : { side: 'left', y: clampY(window.innerHeight * 0.62) })
+  }, [])
 
   useEffect(() => {
     try { setMsgs(JSON.parse(sessionStorage.getItem(KEY) || '[]')) } catch { /* nothing saved */ }
@@ -116,9 +127,32 @@ export default function StaffAssistant() {
   return (
     <>
       {!open && (
-        <button onClick={() => setOpen(true)} aria-label="Ask Empire"
-          className="fixed right-4 bottom-20 z-40 print:hidden inline-flex items-center gap-2 rounded-full bg-empire-navy text-white shadow-lg px-4 py-3 text-sm font-semibold">
-          <Sparkles size={18} className="text-empire-gold" /> Ask Empire
+        <button aria-label="Ask Empire" title="Ask Empire (drag to move)"
+          onPointerDown={(e) => {
+            const r = e.currentTarget.getBoundingClientRect()
+            drag.current = { dx: e.clientX - r.left, dy: e.clientY - r.top, x: e.clientX, y: e.clientY, moved: false }
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            const d = drag.current
+            if (!d) return
+            if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6) return
+            d.moved = true
+            setLive({ x: e.clientX - d.dx, y: e.clientY - d.dy })
+          }}
+          onPointerUp={(e) => {
+            const d = drag.current
+            drag.current = null
+            if (!d?.moved) { setLive(null); setOpen(true); return }
+            const y = Math.min(Math.max(e.clientY - d.dy, 60), window.innerHeight - 110)
+            const next = { side: (e.clientX < window.innerWidth / 2 ? 'left' : 'right') as 'left' | 'right', y }
+            setSpot(next)
+            setLive(null)
+            try { localStorage.setItem(KEY + ':spot', JSON.stringify(next)) } catch { /* storage full */ }
+          }}
+          style={live ? { left: live.x, top: live.y } : spot ? { [spot.side]: 8, top: spot.y } : { display: 'none' }}
+          className="fixed z-40 print:hidden touch-none select-none flex items-center justify-center w-11 h-11 rounded-full bg-empire-navy/90 text-empire-gold shadow-lg ring-2 ring-white">
+          <Sparkles size={20} />
         </button>
       )}
       {open && (

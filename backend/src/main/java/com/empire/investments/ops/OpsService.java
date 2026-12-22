@@ -490,6 +490,8 @@ public class OpsService {
         checkAssessment(sheet, Map.of(), clean, user);
         checkPayment(sheet, Map.of(), clean, user, true);
         checkPowerOverride(sheet, Map.of(), clean, user);
+        checkVatMonth(sheet, Map.of(), clean);
+        rollComplianceDue(sheet, Map.of(), clean);
         String[] lostProfit = checkMinimumMarkup(sheet, Map.of(), clean, user);
         String trigger = schema.trigger(sheet);
         if (trigger != null && OpsCalculator.str(clean, trigger).isEmpty()) {
@@ -565,6 +567,8 @@ public class OpsService {
         checkAssessment(sheet, before, current, user);
         checkPayment(sheet, before, current, user, false);
         checkPowerOverride(sheet, before, current, user);
+        checkVatMonth(sheet, before, current);
+        rollComplianceDue(sheet, before, current);
         String[] lostProfit = checkMinimumMarkup(sheet, before, current, user);
         com.empire.investments.audit.Audit.note("Changed a row in " + title(sheet), sheet + " " + key,
                 com.empire.investments.audit.Audit.diff(read(r.getDataJson()), current));
@@ -616,9 +620,12 @@ public class OpsService {
         // the status changes (or a new payment is saved with a status other than Pending)
         boolean ok = switch (was.isEmpty() ? "Pending" : was) {
             case "Pending" -> List.of("Pending", "Confirmed", "Rejected").contains(st);
-            case "Confirmed" -> "Reversed".equals(st);
+            // a super admin may also take a confirmed payment back to Pending or Rejected (e.g. a test payment)
+            case "Confirmed" -> "Reversed".equals(st) || (user.getRole() == User.Role.SUPER_ADMIN && List.of("Pending", "Rejected").contains(st));
             default -> false;
         };
+        if ("Confirmed".equalsIgnoreCase(was) && !"Reversed".equals(st) && !reason)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give the reason the confirmed payment is now " + st.toLowerCase(Locale.ROOT));
         if (!ok) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, (was.isEmpty() ? "A new payment" : "A " + was.toLowerCase(Locale.ROOT) + " payment")
                 + " cannot be set to " + st + ". Pending payments are Confirmed or Rejected; a confirmed payment that was wrong is Reversed.");
         if (("Rejected".equals(st) || "Reversed".equals(st)) && !reason)
@@ -628,6 +635,51 @@ public class OpsService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Finance, a manager or an admin can " + ("Confirmed".equals(st) ? "confirm" : "Rejected".equals(st) ? "reject" : "reverse")
                     + " a " + ("Reversed".equals(st) ? "" : method.toLowerCase(Locale.ROOT) + " ") + "payment. Save it as Pending; they are told.");
         if (!"Pending".equals(st)) { after.put("confirmed_by", user.getUsername()); after.put("confirmed_at", now); }
+        else if ("Confirmed".equalsIgnoreCase(was)) { after.remove("confirmed_by"); after.remove("confirmed_at"); }
+        if ("Confirmed".equalsIgnoreCase(was))
+            com.empire.investments.audit.Audit.note("Changed a confirmed payment", "Payments " + OpsCalculator.str(after, "payment_id"),
+                    "Confirmed to " + st + " by " + user.getUsername() + ". Reason: " + OpsCalculator.str(after, "status_reason"));
+    }
+
+    /**
+     * A VAT payment is recorded against the month the VAT is for (the return filed by the 21st of the next month), so the
+     * VAT month can never be this month or later: e.g. the return filed on 21 December is for November.
+     */
+    static void checkVatMonth(String sheet, Map<String, Object> before, Map<String, Object> after) {
+        if (!"Company_VAT_Payments".equals(sheet)) return;
+        String v = OpsCalculator.str(after, "vat_month");
+        if (v.isEmpty() || v.equals(OpsCalculator.str(before, "vat_month"))) return;
+        LocalDate m = OpsCalculator.date(after, "vat_month");
+        LocalDate thisMonth = LocalDate.now(ZoneId.of("Africa/Lagos")).withDayOfMonth(1);
+        if (m != null && !m.isBefore(thisMonth))
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The VAT month is the month the VAT is for, not the day you filed: the return filed by "
+                    + "21 " + monthName(thisMonth.toString().substring(0, 7)) + " is for " + monthName(thisMonth.minusMonths(1).toString().substring(0, 7))
+                    + ". Choose " + monthName(thisMonth.minusMonths(1).toString().substring(0, 7)) + " or earlier.");
+        if (m != null) after.put("vat_month", m.withDayOfMonth(1).toString());
+    }
+
+    /**
+     * When a repeating compliance item is marked done (its last done date is on or after its next due date), the next due
+     * date moves on by its frequency: a monthly VAT return done on 21 December is next due 21 January.
+     */
+    static void rollComplianceDue(String sheet, Map<String, Object> before, Map<String, Object> after) {
+        if (!"Compliance_Register".equals(sheet)) return;
+        LocalDate done = OpsCalculator.date(after, "last_done"), due = OpsCalculator.date(after, "next_due");
+        if (done == null || due == null || done.isBefore(due)) return;
+        if (OpsCalculator.str(after, "last_done").equals(OpsCalculator.str(before, "last_done"))
+                && OpsCalculator.str(after, "next_due").equals(OpsCalculator.str(before, "next_due"))) return;
+        java.time.Period step = switch (OpsCalculator.str(after, "frequency")) {
+            case "Monthly" -> java.time.Period.ofMonths(1);
+            case "Quarterly" -> java.time.Period.ofMonths(3);
+            case "Every 6 months" -> java.time.Period.ofMonths(6);
+            case "Yearly" -> java.time.Period.ofYears(1);
+            case "Every 2 years" -> java.time.Period.ofYears(2);
+            default -> null;
+        };
+        if (step == null) return;
+        LocalDate next = due;
+        for (int i = 0; i < 100 && !next.isAfter(done); i++) next = due.plus(step.multipliedBy(i + 1));
+        after.put("next_due", next.toString());
     }
 
     /** Keeping a customer's power on beyond what they have paid needs an approver and a reason. */
@@ -792,10 +844,10 @@ public class OpsService {
     @Transactional
     public void delete(String sheet, String key, User user) {
         requireSheet(sheet);
+        if ("Payments".equals(sheet) && user.getRole() != User.Role.SUPER_ADMIN)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a super admin can delete a payment: set its status to Rejected (not received) or Reversed (a wrong entry), with a reason");
         if (!access.canDelete(user, sheet)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can delete rows");
         if ("Shutdown_Boxes".equals(sheet) && !access.isAdmin(user)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can remove a shutdown box");
-        if ("Payments".equals(sheet))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payments are never deleted: set its status to Rejected (not received) or Reversed (a wrong entry), with a reason");
         repo.findBySheetAndRecordKey(sheet, key).ifPresent(r -> {
             // a super admin may delete any row, even in a closed month (noted in the audit log)
             boolean closedMonth = false;

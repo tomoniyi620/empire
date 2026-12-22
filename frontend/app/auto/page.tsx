@@ -22,7 +22,8 @@ const SECTIONS: { title: string; kpis: Kpi[] }[] = [
   {
     title: 'Profit (all time)', kpis: [
       { label: 'Gross profit on car sales', from: 'Gross profit on car sales', money: true, sheet: 'Auto_Sales' },
-      { label: 'Fleet management fees', from: 'Fleet management fees', money: true, sheet: 'Auto_Vendor_Payments' },
+      { label: "Fleet management fees (owners' cars)", from: "Fleet management fees (owners' cars)", money: true, sheet: 'Auto_Vendor_Payments' },
+      { label: 'Hire income from company fleet cars', from: 'Hire income from company fleet cars', money: true, sheet: 'Auto_Vendor_Payments' },
       { label: 'General overheads excl. VAT', from: 'General overheads excl. VAT', money: true, sheet: 'Auto_Expenses' },
       { label: 'Net profit', from: 'Net profit', money: true, sheet: 'Auto_Sales' },
     ],

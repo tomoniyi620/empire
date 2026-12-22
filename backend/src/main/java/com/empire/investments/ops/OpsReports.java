@@ -1308,7 +1308,7 @@ public class OpsReports {
                 {"Green Energy", null}, {"Sales, excl. VAT", geSales}, {"Cost of sales", geCost}, {"Gross profit", geGp, true},
                 {"Overheads (expenses and misc costs)", geOver}, {"Payroll", gePay}, {"Loan interest", geInt}, {"Green Energy net profit", geNet, true},
                 {"Automobile", null}, {"Car sales, excl. VAT", aSales}, {"Cost of cars sold", aCost}, {"Gross profit on cars", aGp, true},
-                {"Fleet management fees", aFees}, {"Overheads", aOver}, {"Loan interest", aInt}, {"Automobile net profit", aNet, true},
+                {"Fleet income (management fees and company car hire)", aFees}, {"Overheads", aOver}, {"Loan interest", aInt}, {"Automobile net profit", aNet, true},
                 {"Company level", null}, {"Other income", oInc}, {"Other expenses", oExp}, {"Company-level net", oNet, true},
                 {"Empire International Limited - total", null}, {"Total revenue", tRev}, {"Total cost of sales", tCost},
                 {"Gross profit", tGp, true}, {"Overheads and payroll", tOver}, {"Loan interest", tInt}, {"Profit before tax", pbt, true},

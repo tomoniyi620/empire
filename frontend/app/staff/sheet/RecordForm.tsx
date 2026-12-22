@@ -292,7 +292,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
 
   async function remove() {
     if (!row) return
-    const withLines = !lineCfg ? '' : isPo ? ' Its lines go back to waiting for a PO, and anything received on it is taken out of stock.' : ' Its lines are deleted too.'
+    const withLines = sheet.name === 'Payments' ? ' The payment leaves the books, receipts and reports. For a real payment entered wrongly, setting it to Reversed keeps the record instead.' : !lineCfg ? '' : isPo ? ' Its lines go back to waiting for a PO, and anything received on it is taken out of stock.' : ' Its lines are deleted too.'
     if (!window.confirm(`Delete ${row[idk || ''] || 'this row'} from ${sheet.title}?${withLines} This cannot be undone.`)) return
     try {
       await deleteRow(sheet.name, row._key)

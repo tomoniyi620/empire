@@ -1617,7 +1617,7 @@
     },
     {
      "key": "mgmt_fees_earned",
-     "label": "Mgmt Fees Earned (₦)",
+     "label": "Our Fleet Income (₦): mgmt fees, or the full hire for a company car",
      "col": "Q",
      "input": false,
      "type": "money"
@@ -1733,7 +1733,7 @@
     },
     {
      "key": "mgmt_fee",
-     "label": "Mgmt Fee (₦)",
+     "label": "Our Income (₦): mgmt fee, or the full hire for a company car",
      "col": "G",
      "input": false,
      "type": "money"
@@ -3787,7 +3787,7 @@
     },
     {
      "key": "vat_month",
-     "label": "VAT month (any date in the month)",
+     "label": "VAT month: the month the VAT is for (e.g. November for the return filed by 21 December)",
      "col": "B",
      "input": true,
      "type": "date"

@@ -151,16 +151,20 @@ final class AutoReports {
             if (!has(s, "car_id")) continue;
             if (AutoCalculator.profitFinal(s)) { sales += num(s, "net_sale_excl_vat"); cost += num(s, "landed_cost"); } else pendingSales++;
         }
-        double fees = sum(c, "Auto_Vendor_Payments", "mgmt_fee"), interest = sum(c, "Auto_Repayments", "interest_portion");
+        double fees = 0, hire = 0;
+        for (Map<String, Object> p : c.rows("Auto_Vendor_Payments"))
+            if (AutoCalculator.companyCar(Map.of("client_car_owner", OpsCalculator.str(p, "client_owner")))) hire += num(p, "mgmt_fee");
+            else fees += num(p, "mgmt_fee");
+        double interest = sum(c, "Auto_Repayments", "interest_portion");
         double overheads = 0;
         for (Map<String, Object> e : c.rows("Auto_Expenses")) if (!has(e, "car_id_optional")) overheads += num(e, "amount_excl_vat");
         double payroll = sum(c, "Auto_Payroll", "gross_pay"), marketers = sum(c, "Auto_Marketer_Payments", "amount");
         blocks(r).add(kv("Sales and profit",
                 "Sales revenue excl. VAT", sales, "money", "Cost of cars sold", cost, "money",
-                "Gross profit on car sales", sales - cost, "money", "Fleet management fees", fees, "money",
-                "General overheads excl. VAT", overheads, "money", "Payroll (gross pay)", payroll, "money",
+                "Gross profit on car sales", sales - cost, "money", "Fleet management fees (owners' cars)", fees, "money",
+                "Hire income from company fleet cars", hire, "money", "General overheads excl. VAT", overheads, "money", "Payroll (gross pay)", payroll, "money",
                 "Paid to marketers", marketers, "money", "Loan interest paid", interest, "money",
-                "Net profit", sales - cost + fees - overheads - payroll - marketers - interest, "money",
+                "Net profit", sales - cost + fees + hire - overheads - payroll - marketers - interest, "money",
                 "Unpaid balances from buyers", f.get("buyerBalances"), "money",
                 "Car sales not counted yet (price or cost not final)", pendingSales, "number"));
         double overseas = sum(c, "Auto_Vehicles", "overseas_cost");
@@ -191,7 +195,7 @@ final class AutoReports {
                 "Collected from vendors", sum(c, "Auto_Fleet_Cars", "collected_from_vendor"), "money",
                 "Vendor arrears", f.get("vendorArrears"), "money",
                 "Fleet payments overdue", count(c, "Auto_Fleet_Cars", car -> num(car, "overdue_amount") > 0), "number",
-                "Fleet income earned (management fees and company cars)", sum(c, "Auto_Fleet_Cars", "mgmt_fees_earned"), "money",
+                "Fleet income earned (management fees and company car hire)", sum(c, "Auto_Fleet_Cars", "mgmt_fees_earned"), "money",
                 "Deductions recovered from clients", sum(c, "Auto_Fleet_Cars", "deductions"), "money",
                 "Paid to clients", sum(c, "Auto_Fleet_Cars", "paid_to_client"), "money",
                 "Still owed to clients", f.get("owedToClients"), "money"));
@@ -239,7 +243,7 @@ final class AutoReports {
                         "margin", tr == 0 ? 0 : (tr - tc) / tr, "avg", ts == 0 ? 0 : (tr - tc) / ts)));
 
         double[][] m = monthly(c, year);
-        String[] labels = {"Cars sold", "Car sales excl. VAT", "Cost of cars sold", "Gross profit on cars", "Fleet management fees",
+        String[] labels = {"Cars sold", "Car sales excl. VAT", "Cost of cars sold", "Gross profit on cars", "Fleet income (management fees and company car hire)",
                 "Overheads (incl. payroll and marketers)", "Loan interest", "Net profit", "Cash in from car buyers", "Cash out to suppliers",
                 "Collected from vendors", "Paid to clients"};
         List<Map<String, Object>> cols = new ArrayList<>();
@@ -258,7 +262,7 @@ final class AutoReports {
             if (k == NET) pl.add(row("line", "Cash movements", "_heading", true));
         }
         blocks(r).add(kv("Year to date", "Car sales excl. VAT", m[0][SALES], "money", "Gross profit on cars", m[0][GP], "money",
-                "Fleet income (management fees and company cars)", m[0][FEES], "money", "Overheads (incl. payroll and marketers)", m[0][OVERHEADS], "money",
+                "Fleet income (management fees and company car hire)", m[0][FEES], "money", "Overheads (incl. payroll and marketers)", m[0][OVERHEADS], "money",
                 "Loan interest", m[0][INTEREST], "money", "Net profit", m[0][NET], "money"));
         blocks(r).add(table("Monthly profit and loss", cols, pl, null));
 
