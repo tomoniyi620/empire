@@ -85,7 +85,7 @@ export default function StaffAssistant() {
     let saved: { side: 'left' | 'right'; y: number } | null = null
     try { saved = JSON.parse(localStorage.getItem(KEY + ':spot') || 'null') } catch { /* none */ }
     const clampY = (y: number) => Math.min(Math.max(y, 60), window.innerHeight - 110)
-    setSpot(saved ? { side: saved.side, y: clampY(saved.y) } : { side: 'left', y: clampY(window.innerHeight * 0.62) })
+    setSpot(saved ? { side: saved.side, y: saved.side === 'right' ? Math.min(clampY(saved.y), window.innerHeight - 200) : clampY(saved.y) } : { side: 'left', y: clampY(window.innerHeight * 0.62) })
   }, [])
 
   useEffect(() => {
@@ -144,8 +144,10 @@ export default function StaffAssistant() {
             const d = drag.current
             drag.current = null
             if (!d?.moved) { setLive(null); setOpen(true); return }
-            const y = Math.min(Math.max(e.clientY - d.dy, 60), window.innerHeight - 110)
-            const next = { side: (e.clientX < window.innerWidth / 2 ? 'left' : 'right') as 'left' | 'right', y }
+            const side = (e.clientX < window.innerWidth / 2 ? 'left' : 'right') as 'left' | 'right'
+            // on the right it stays above the page's gold + (add) button
+            const y = Math.min(Math.max(e.clientY - d.dy, 60), window.innerHeight - (side === 'right' ? 200 : 110))
+            const next = { side, y }
             setSpot(next)
             setLive(null)
             try { localStorage.setItem(KEY + ':spot', JSON.stringify(next)) } catch { /* storage full */ }
