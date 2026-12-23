@@ -16,11 +16,52 @@ public class AssistantController {
 
     private final StaffAssistant assistant;
     private final OpsService ops;
+    private final VideoDirector director;
+    private final ClaudeMeter meter;
 
-    public AssistantController(StaffAssistant assistant, OpsService ops) {
+    public AssistantController(StaffAssistant assistant, OpsService ops, VideoDirector director, ClaudeMeter meter) {
         this.assistant = assistant;
         this.ops = ops;
+        this.director = director;
+        this.meter = meter;
     }
+
+    /** What Claude has cost today and this month, and the estimated balance left (admins). */
+    @GetMapping("/meter")
+    public Map<String, Object> meter(@AuthenticationPrincipal UserDetails principal) {
+        User u = ops.user(principal.getUsername());
+        if (u == null || (u.getRole() != User.Role.ADMIN && u.getRole() != User.Role.SUPER_ADMIN))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Admins only");
+        return meter.summary();
+    }
+
+    /** An admin enters the Claude balance from the billing page, and the naira rate. */
+    @PutMapping("/meter")
+    public Map<String, Object> setMeter(@RequestBody Map<String, Object> body, @AuthenticationPrincipal UserDetails principal) {
+        return meter.setBalance(ops.user(principal.getUsername()), num(body.get("balanceUsd")), num(body.get("ngnPerUsd")),
+                num(body.get("reloadAtUsd")), num(body.get("reloadToUsd")));
+    }
+
+    private static Double num(Object o) {
+        if (o == null || String.valueOf(o).isBlank()) return null;
+        try { return Double.parseDouble(String.valueOf(o).replace(",", "")); } catch (NumberFormatException e) {
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Enter a number");
+        }
+    }
+
+    /** Social Video Maker (admins): a plain-words command and small copies of the pictures in, a plan for the video out. */
+    @PostMapping("/video-plan")
+    public Map<String, Object> videoPlan(@RequestBody VideoPlanRequest req, @AuthenticationPrincipal UserDetails principal) {
+        return director.plan(ops.user(principal.getUsername()), req.command(), req.settings(), req.items(), req.history());
+    }
+
+    /** Social Video Maker (admins): trending Nigerian music for the video's mood, and royalty-free tracks. */
+    @PostMapping("/video-music")
+    public Map<String, Object> videoMusic(@RequestBody VideoPlanRequest req, @AuthenticationPrincipal UserDetails principal) {
+        return director.musicIdeas(ops.user(principal.getUsername()), req.command(), req.items());
+    }
+
+    public record VideoPlanRequest(String command, Map<String, Object> settings, List<VideoDirector.Item> items, List<VideoDirector.Turn> history) {}
 
     @GetMapping("/status")
     public Map<String, Object> status(@AuthenticationPrincipal UserDetails principal) {

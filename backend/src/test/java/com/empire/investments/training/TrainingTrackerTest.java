@@ -68,4 +68,23 @@ class TrainingTrackerTest {
         for (TrainingTracker.Video v : TrainingTracker.required(staff.get(1))) w.add(watch("chidi", v.key(), 100));
         assertTrue(TrainingTracker.alerts(staff, w).isEmpty());
     }
+
+    @Test
+    void weeklyReminderOnlyForThoseBehind() {
+        User bola = staff("bola", User.Department.SAFETY), tunde = staff("tunde", User.Department.AUTOMOBILE);
+        List<VideoWatch> w = new ArrayList<>();
+        for (TrainingTracker.Video v : TrainingTracker.required(bola)) w.add(watch("bola", v.key(), 95));
+        w.add(watch("tunde", "onboarding", 100));
+        w.add(watch("tunde", "harassment", 50));
+        Map<User, List<String>> left = TrainingTracker.stillToWatch(List.of(bola, tunde), w);
+        assertEquals(Set.of(tunde), left.keySet(), "staff who watched all theirs get no reminder");
+        List<String> t = left.get(tunde);
+        assertTrue(t.contains("Prevention of harassment") && !t.contains("Welcome to Empire (start here)"));
+        assertEquals(t.size() + " training videos to watch this week", TrainingReminderJob.title(t));
+        assertEquals("1 training video to watch this week", TrainingReminderJob.title(List.of("A")));
+        assertEquals("Still to watch: A, B, C and 2 more. Open Training videos on your home page and watch to the end.",
+                TrainingReminderJob.body(List.of("A", "B", "C", "D", "E")));
+        assertEquals("/auto/", TrainingReminderJob.url(tunde));
+        assertEquals("/staff/", TrainingReminderJob.url(bola));
+    }
 }

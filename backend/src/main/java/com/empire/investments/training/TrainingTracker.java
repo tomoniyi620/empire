@@ -122,6 +122,22 @@ public class TrainingTracker {
 
     public List<String> alerts() { return alerts(staff(), watches.findAll()); }
 
+    /** Each staff member who still has videos to watch, with those videos' titles (for the weekly reminder). */
+    public Map<User, List<String>> stillToWatch() { return stillToWatch(staff(), watches.findAll()); }
+
+    static Map<User, List<String>> stillToWatch(List<User> staff, List<VideoWatch> all) {
+        Map<String, VideoWatch> w = index(all);
+        Map<User, List<String>> out = new LinkedHashMap<>();
+        for (User u : staff) {
+            List<String> left = required(u).stream().filter(v -> {
+                VideoWatch x = w.get(u.getUsername() + "|" + v.key());
+                return x == null || x.getCompletedAt() == null;
+            }).map(Video::title).toList();
+            if (!left.isEmpty()) out.put(u, left);
+        }
+        return out;
+    }
+
     static String name(User u) {
         String p = u.getPartyName();
         return p == null || p.isBlank() ? u.getUsername() : p;

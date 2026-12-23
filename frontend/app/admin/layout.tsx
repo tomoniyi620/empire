@@ -6,8 +6,7 @@ import Link from 'next/link'
 import {
   Lightbulb,
   LayoutDashboard, FileText, ImageIcon, BarChart2, Users,
-  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2
-} from 'lucide-react'
+  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard } from 'lucide-react'
 import { getAuthUser, clearAuth, isSuperAdmin, needsWelcome } from '@/lib/auth'
 import { logout } from '@/lib/api'
 import type { AuthUser } from '@/lib/types'
@@ -23,6 +22,7 @@ const NAV = [
   { href: '/admin/content',   label: 'Content Editor', icon: FileText },
   { href: '/admin/portfolio', label: 'Portfolio',      icon: Briefcase },
   { href: '/admin/media',     label: 'Media Library',  icon: ImageIcon },
+  { href: '/admin/social-video', label: 'Social Video Maker', icon: Clapperboard },
   { href: '/admin/analytics', label: 'Analytics',      icon: BarChart2 },
   { href: '/admin/performance', label: 'Company Performance', icon: TrendingUp },
   { href: '/admin/insights', label: 'Business Insights & Projections', icon: Lightbulb },

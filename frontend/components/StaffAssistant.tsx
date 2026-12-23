@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { FilePlus2, Send, Sparkles, Trash2, X } from 'lucide-react'
 import api from '@/lib/api'
 import { errorMessage } from '@/lib/ops'
+import { ClaudeMeterCard } from '@/components/ClaudeMeter'
 
 /*
  * "Ask Empire": the staff assistant (Claude). Staff ask how to do something in the app, or ask for a record to be
@@ -40,7 +41,8 @@ export function AssistantSwitch() {
     }
   }
   return (
-    <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
+    <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 space-y-3">
+     <div className="flex items-center gap-4">
       <Sparkles className="text-empire-gold shrink-0" />
       <div className="flex-1">
         <div className="font-semibold text-empire-navy">Ask Empire for staff (Claude assistant)</div>
@@ -54,6 +56,8 @@ export function AssistantSwitch() {
         <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${status.enabled ? 'translate-x-6' : 'translate-x-1'}`} />
       </button>
       <span className={`text-sm font-semibold w-8 ${status.enabled ? 'text-green-700' : 'text-gray-500'}`}>{status.enabled ? 'On' : 'Off'}</span>
+     </div>
+      <ClaudeMeterCard />
     </section>
   )
 }

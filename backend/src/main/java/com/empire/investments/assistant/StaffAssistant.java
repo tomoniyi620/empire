@@ -44,6 +44,9 @@ public class StaffAssistant {
     private final OpsSchema schema;
     private final OpsAccess access;
     private final com.empire.investments.ops.OpsService ops;
+    /** Prices and keeps every call (absent in tests). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    ClaudeMeter meter;
     private final String key;
     private final String keyFile;
     private volatile AnthropicClient client;
@@ -99,7 +102,7 @@ public class StaffAssistant {
         return user != null && (user.getRole() == User.Role.STAFF || user.getRole() == User.Role.ADMIN || user.getRole() == User.Role.SUPER_ADMIN);
     }
 
-    private AnthropicClient client() {
+    AnthropicClient client() {
         String k = apiKey();
         if (k.isEmpty()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "The assistant is not set up yet: an admin needs to add the Claude API key");
         if (client == null || !k.equals(clientKey)) {
@@ -113,7 +116,7 @@ public class StaffAssistant {
         return client;
     }
 
-    private void rateLimit(User user) {
+    void rateLimit(User user) {
         Deque<Instant> q = recent.computeIfAbsent(user.getUsername(), u -> new ArrayDeque<>());
         synchronized (q) {
             Instant cut = Instant.now().minus(Duration.ofHours(1));
@@ -155,6 +158,7 @@ public class StaffAssistant {
             log.warn("Assistant call failed for {}: {}", user.getUsername(), e.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "The assistant could not answer just now. Please try again.");
         }
+        if (meter != null) meter.record(user, "Ask Empire", m);
         return read(user, m);
     }
 
