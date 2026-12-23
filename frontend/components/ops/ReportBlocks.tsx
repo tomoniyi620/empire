@@ -14,6 +14,8 @@ const STATUS_STYLE: Record<string, string> = {
   Recovered: 'bg-green-50 text-green-700', Behind: 'bg-red-50 text-red-700',
   Active: 'bg-green-50 text-green-700', 'No login': 'bg-red-50 text-red-700', 'Never signed in': 'bg-amber-50 text-amber-800',
   'Setup not finished': 'bg-amber-50 text-amber-800', Inactive: 'bg-gray-100 text-gray-700',
+  Watched: 'bg-green-50 text-green-700', 'All watched': 'bg-green-50 text-green-700', Started: 'bg-amber-50 text-amber-800',
+  'In progress': 'bg-amber-50 text-amber-800', 'Not started': 'bg-red-50 text-red-700',
   Act: 'bg-red-50 text-red-700', Focus: 'bg-green-50 text-green-700', Watch: 'bg-amber-50 text-amber-800', Info: 'bg-gray-100 text-gray-700',
 }
 

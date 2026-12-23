@@ -35,6 +35,9 @@ public class OpsController {
     private final InvoiceCleanup invoiceCleanup;
     private final SystemSizer sizer;
     private final TestAccountCleanup testCleanup;
+    /** Who has watched the training videos, for the admin alerts. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.empire.investments.training.TrainingTracker training;
 
     public OpsController(OpsService service, OpsSchema schema, OpsAccess access, ObjectMapper mapper, OpsReports reports,
                          CustomQuote customQuote, QuoteToInvoice quoteToInvoice, InvoiceCleanup invoiceCleanup, SystemSizer sizer,
@@ -133,6 +136,7 @@ public class OpsController {
                 .filter(r -> "Ready to send".equals(OpsCalculator.str(r, "status"))).count();
         if (unsent > 0) out.add(unsent + " client statement" + (unsent == 1 ? " is" : "s are")
                 + " ready to send to fleet clients (Automobile: Client statements).");
+        if (training != null) out.addAll(training.alerts());
         return out;
     }
 

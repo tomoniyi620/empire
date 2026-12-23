@@ -41,6 +41,7 @@ public class OpsReports {
             new Def("revenue_by_marketer", "Revenue by marketer", "Company (admins only)", Set.of()),
             new Def("company_performance", "Company performance (Accounts 2026)", "Company (admins only)", Set.of()),
             new Def("business_insights", "Business insights and projections", "Company (admins only)", Set.of()),
+            new Def("training_videos", "Training videos: who has watched", "Company (admins only)", Set.of()),
             new Def("payroll", "Payroll (both businesses)", "Payroll", Set.of()),
             new Def("warranty", "Warranty report", "Warranty", Set.of("OPERATIONS", "SALES", "FINANCE")),
             new Def("shutdown_boxes", "Shutdown boxes", "Shutdown boxes", Set.of("OPERATIONS", "FINANCE")),
@@ -61,6 +62,9 @@ public class OpsReports {
     /** Portal logins, for the Shutdown boxes report (absent in tests). */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.empire.investments.repository.UserRepository users;
+    /** Who has watched the training videos (absent in tests). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.empire.investments.training.TrainingTracker training;
 
     public OpsReports(OpsService service, OpsAccess access) {
         this.service = service;
@@ -95,7 +99,8 @@ public class OpsReports {
         Def def = DEFS.stream().filter(d -> d.id().equals(id)).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown report: " + id));
         if (!allowed(user, def)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No access to " + def.title());
-        Map<String, Object> r = "people".equals(id) || "auto_people".equals(id)
+        Map<String, Object> r = "training_videos".equals(id) && training != null ? training.report()
+                : "people".equals(id) || "auto_people".equals(id)
                 ? PeopleReports.build(new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS)), peopleLogins(), "auto_people".equals(id))
                 : "shutdown_boxes".equals(id)
                 ? shutdownBoxes(new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS)),
