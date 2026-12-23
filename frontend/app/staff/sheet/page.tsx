@@ -10,6 +10,7 @@ import {
   type OpsColumn, type OpsRow,
 } from '@/lib/ops'
 import RecordForm from './RecordForm'
+import NextStep, { nextSteps } from './NextStep'
 import { useAppBase } from '@/lib/appBase'
 import MileageImport from './MileageImport'
 
@@ -38,22 +39,25 @@ function SheetView() {
   })
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<OpsRow | 'new' | null>(null)
+  // just saved a new entry: offer the next step (e.g. customer -> site assessment or quotation)
+  const [next, setNext] = useState<{ sheet: string; key: string; values: Record<string, any> } | null>(null)
 
   // Opened from the loan simulator: start a new entry with its figures filled in
   const prefill = useMemo<Record<string, any>>(() => {
     try { return JSON.parse(params.get('pf') || '{}') } catch { return {} }
   }, [params])
   const wantsNew = params.get('new') === '1'
+  const pfRaw = params.get('pf') || ''
   useEffect(() => {
     if (wantsNew && sheet?.canEdit) setEditing('new')
-  }, [wantsNew, sheet?.canEdit])
+  }, [wantsNew, sheet?.canEdit, name, pfRaw])
   // Opened from a notification: show that record (once)
   const wantKey = params.get('k') || ''
   const [openedKey, setOpenedKey] = useState('')
   useEffect(() => {
     if (!wantKey || openedKey === wantKey || !sheet || !rows) return
     const k = idKey(sheet)
-    const hit = k ? rows.find((r) => String(r[k] ?? '') === wantKey) : undefined
+    const hit = rows.find((r) => r._key === wantKey) || (k ? rows.find((r) => String(r[k] ?? '') === wantKey) : undefined)
     if (hit) setEditing(hit)
     setOpenedKey(wantKey)
   }, [wantKey, openedKey, sheet, rows])
@@ -174,13 +178,25 @@ function SheetView() {
             ? { ...(wantsNew ? prefill : {}), ...(parentFilter && parentKey ? { [parentKey]: parentFilter } : {}) }
             : {}}
           onClose={() => setEditing(null)}
-          onSaved={() => {
+          onSaved={(saved) => {
             qc.invalidateQueries({ queryKey: ['ops-rows'] })
             qc.invalidateQueries({ queryKey: ['ops-dashboard'] })
             setEditing(null)
+            if (saved?.isNew && saved.key && nextSteps(base, { sheet: sheet.name, key: saved.key, values: saved.values }).length)
+              setNext({ sheet: sheet.name, key: saved.key, values: saved.values })
           }}
         />
       )}
+
+      {next && <NextStep base={base} saved={next} onClose={() => setNext(null)} />}
+
+      {/* back at the bottom too, so a long list need not be scrolled up */}
+      <div className="mt-6 mb-20 flex justify-center">
+        <Link href={parentFilter && parentSheet ? `${base}/sheet/?s=${parentSheet.name}` : `${base}/tabs/`}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700">
+          <ArrowLeft size={16} /> Back to {parentFilter && parentSheet ? parentSheet.title : 'tabs'}
+        </Link>
+      </div>
     </div>
   )
 }

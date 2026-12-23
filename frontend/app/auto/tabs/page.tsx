@@ -1,4 +1,5 @@
 'use client'
+import Greetings from '@/components/Greetings'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import TabLauncher, { type App, type Group } from '@/components/ops/TabLauncher'
@@ -44,6 +45,7 @@ export default function AutoTabsPage() {
   const name = ((meta.user.username || '').split(/[._\s@]/)[0] || '').replace(/^./, (c) => c.toUpperCase())
   return (
     <div className="space-y-3">
+      <Greetings />
       <TabLauncher groups={groups} name={name} />
       <p className="text-xs text-gray-500">Grey fields in each form are worked out for you, as in the workbook.</p>
     </div>

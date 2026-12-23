@@ -545,7 +545,7 @@ public class PortalService {
             case MARKETER -> {
                 Map<String, Object> m = first(d.get("Marketers"), "name", name);
                 out.put("profile", m == null ? null : pick(m, "marketer_id", "name", "phone", "email", "bank_name", "account_name",
-                        "account_no", "status", "sales_referred", "commission_earned", "commission_when_all_paid", "paid_per_register", "balance_owed"));
+                        "account_no", "status", "sales_referred", "commission_earned", "commission_when_all_paid", "bonuses_awarded", "paid_per_register", "balance_owed"));
                 List<Map<String, Object>> leads = new ArrayList<>();
                 for (Map<String, Object> r : where(d.get("Leads"), "marketer", name))
                     leads.add(pick(r, "lead_id", "date_received", "lead_name", "package_interest", "status"));
@@ -560,8 +560,14 @@ public class PortalService {
                 }
                 out.put("referredSales", sales);
                 List<Map<String, Object>> paid = new ArrayList<>();
-                for (Map<String, Object> r : where(d.get("Referral_Payments"), "marketer", name))
-                    paid.add(pick(r, "payment_no", "date_paid", "amount_paid", "sale_id_optional", "payment_for", "payment_method", "reference"));
+                for (Map<String, Object> r : where(d.get("Referral_Payments"), "marketer", name)) {
+                    Map<String, Object> x = pick(r, "payment_no", "date_paid", "amount_paid", "sale_id_optional", "payment_for", "payment_method", "reference",
+                            "date_due", "amount_due", "payout_status");
+                    // a bonus says what it is for (the reason is kept in the notes)
+                    if ("Bonus".equalsIgnoreCase(s(r, "payment_for"))) x.put("reason", s(r, "notes"));
+                    x.put("proof", !paymentDocs.findByLinkedSheetAndLinkedKey("Referral_Payments", s(r, "payment_no")).isEmpty());
+                    paid.add(x);
+                }
                 out.put("referralPayments", paid);
                 var rs = ops.settings();
                 out.put("referralPct", rs.path("referralPct").asDouble(0.01));
@@ -683,8 +689,11 @@ public class PortalService {
                 refs.sort((a, b) -> s(b, "referral_no").compareTo(s(a, "referral_no")));
                 out.put("referrals", refs);
                 List<Map<String, Object>> pays = new ArrayList<>();
-                for (Map<String, Object> r : where(d.get("Auto_Marketer_Payments"), "marketer", name))
-                    pays.add(pick(r, "payment_no", "date_paid", "referral_no", "amount", "payment_method", "reference"));
+                for (Map<String, Object> r : where(d.get("Auto_Marketer_Payments"), "marketer", name)) {
+                    Map<String, Object> x = pick(r, "payment_no", "date_paid", "referral_no", "amount", "payment_method", "reference");
+                    x.put("proof", !paymentDocs.findByLinkedSheetAndLinkedKey("Auto_Marketer_Payments", s(r, "payment_no")).isEmpty());
+                    pays.add(x);
+                }
                 out.put("payments", pays);
             }
             default -> {

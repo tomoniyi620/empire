@@ -255,6 +255,11 @@ public class OpsCalculator {
         return "Override".equalsIgnoreCase(str(r, "payment_for"));
     }
 
+    /** A Referral Payments row for a bonus (payment_for Bonus): owed to the marketer, but not commission on a sale. */
+    static boolean isBonus(Map<String, Object> r) {
+        return "Bonus".equalsIgnoreCase(str(r, "payment_for"));
+    }
+
     /**
      * Solarcare extended warranty price excl. VAT, as the workbook's Extended_Warranty column K reads Warranty_Rates.
      * A standard package with no typed covered value uses its own rates (Annual = year-1 premium; Prepaid 5 or 10 years);
@@ -731,7 +736,7 @@ public class OpsCalculator {
             String refBy = sale.isEmpty() ? "" : lookupStr(salesById, sale, ovr ? "override_marketer" : "referred_by_marketer");
             put(r, "commission_due_on_that_sale", sale.isEmpty() ? "" : lookup(salesById, sale, ovr ? "override_earned_so_far" : "referral_earned_so_far"));
             put(r, "referred_by_on_that_sale", sale.isEmpty() ? "" : lookupStr(salesById, sale, "referred_by_marketer"));
-            put(r, "check", !has(r, "marketer") ? "Choose marketer" : sale.isEmpty() ? "OK"
+            put(r, "check", !has(r, "marketer") ? "Choose marketer" : isBonus(r) ? (sale.isEmpty() ? "OK" : "A bonus is not for a sale: clear the Sale ID") : sale.isEmpty() ? "OK"
                     : refBy.equalsIgnoreCase(str(r, "marketer")) ? "OK"
                     : ovr ? "No override on that sale for " + str(r, "marketer") + (refBy.isEmpty() ? "" : " (it goes to " + refBy + ")")
                     : "Sale was referred by " + (refBy.isEmpty() ? "nobody" : refBy));
@@ -748,7 +753,12 @@ public class OpsCalculator {
             put(r, "commission_when_all_paid", sum(s, "referral_commission"));
             List<Map<String, Object>> pays = refPayByMarketer.getOrDefault(str(r, "name"), List.of());
             double paidReg = sum(pays, "amount_paid"), paidCommission = 0;
-            for (Map<String, Object> p : pays) if (!isOverride(p)) paidCommission += num(p, "amount_paid");
+            double bonuses = 0;
+            for (Map<String, Object> p : pays) {
+                if (isBonus(p)) bonuses += has(p, "amount_due") ? num(p, "amount_due") : num(p, "amount_paid");
+                else if (!isOverride(p)) paidCommission += num(p, "amount_paid");
+            }
+            put(r, "bonuses_awarded", bonuses);
             List<Map<String, Object>> ov = salesByRecruiter.getOrDefault(str(r, "name"), List.of());
             double overrideEarned = sum(ov, "override_earned_so_far");
             put(r, "override_earned", overrideEarned);
@@ -762,7 +772,7 @@ public class OpsCalculator {
             put(r, "sales_referred", s.size());
             put(r, "commission_earned", earned);
             put(r, "paid_per_register", paidReg);
-            put(r, "balance_owed", earned + overrideEarned - paidReg);
+            put(r, "balance_owed", earned + overrideEarned + bonuses - paidReg);
             put(r, "paid_per_sales_flags", paidFlags);
             // the Sales flags cover the marketer's own commission only, so override payments are left out here
             put(r, "reconciliation", round0(paidCommission - paidFlags) == 0 ? "Matches Sales flags"

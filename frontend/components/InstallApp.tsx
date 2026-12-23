@@ -60,7 +60,7 @@ export function InstallHelp({ device, onClose, link: given, intro }: { device: D
   const step = 'list-decimal pl-5 space-y-1.5 text-sm text-gray-700'
   return (
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-3 sm:items-center print:hidden" onClick={onClose}>
-      <div className="w-full max-w-md space-y-4 rounded-lg bg-white p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="w-full max-w-md space-y-4 rounded-lg bg-white p-5 max-h-[90dvh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <h2 className="font-semibold text-empire-navy">Install the Empire app</h2>
           <button onClick={onClose} aria-label="Close" className="p-1 text-gray-400"><X size={18} /></button>

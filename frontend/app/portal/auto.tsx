@@ -7,6 +7,8 @@ import { ChevronRight, FileText, Gauge } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { errorMessage, fmtDate, fmtMoney } from '@/lib/ops'
 import { recordOdometer, type Overview } from '@/lib/portal'
+import PaidProofButton from './PaidProof'
+import MarketingMaterials from './Materials'
 
 /** A fleet operator types the car's odometer reading; due once a month, with the monthly payment. */
 function OdometerEntry({ car }: { car: any }) {
@@ -397,6 +399,7 @@ export function AutoMarketer({ o }: { o: Overview }) {
         { label: 'Commission agreed on closed deals', value: Number(p.commission_agreed || 0) },
         { label: 'Still owed to you', value: Number(p.balance_owed || 0) },
       ]} />
+      <MarketingMaterials business="AUTO" />
 
       <Card title="To do">
         <div className="divide-y divide-gray-100">
@@ -443,7 +446,10 @@ export function AutoMarketer({ o }: { o: Overview }) {
                   <span className="block text-empire-navy">{fmtMoney(x.amount)}{x.referral_no ? ` · for ${x.referral_no}` : ''}</span>
                   <span className="block text-[11px] text-gray-500">{fmtDate(x.date_paid)} · {x.payment_no}{x.reference ? ` · ref ${x.reference}` : ''}</span>
                 </span>
-                <span className="text-[11px] text-gray-500 shrink-0">{x.payment_method}</span>
+                <span className="flex items-center gap-2 shrink-0">
+                  <span className="text-[11px] text-gray-500">{x.payment_method}</span>
+                  {x.proof && <PaidProofButton no={x.payment_no} />}
+                </span>
               </li>
             ))}
           </ul>

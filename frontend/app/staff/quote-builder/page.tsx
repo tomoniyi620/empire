@@ -7,6 +7,7 @@ import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle, ArrowLeft, Plus, Save, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import SearchSelect, { rowSub } from '../sheet/SearchSelect'
+import { QTY_LIST, QtyChoices } from '../sheet/LinesEditor'
 import {
   buildCustomQuote, errorMessage, fmtMoney, getMeta, getRows, getRunningCosts, saveCustomQuote, type CqResult, type OpsRow,
 } from '@/lib/ops'
@@ -83,7 +84,9 @@ export default function QuoteBuilderPage() {
 
   // saving as a quotation
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10)
+  // a quote is valid for 3 weeks (Settings: quoteValidDays) unless changed
+  const validDays = Number(meta?.settings?.quoteValidDays ?? 21) || 21
+  const in30 = new Date(Date.now() + 21 * 86400000).toISOString().slice(0, 10)
   const [q, setQ] = useState({ quote_no: '', customer: '', lead_id: '', assessment_id: '', sale_type: 'Cash', quote_date: today, valid_until: in30, prepared_by: '', notes: '', running_costs: 'Yes' })
 
   // a finished site assessment fills in the customer and the suggested system (the customer's own equipment ticked)
@@ -145,6 +148,7 @@ export default function QuoteBuilderPage() {
 
   return (
     <div className="space-y-4 pb-6">
+      <QtyChoices />
       <div className="flex items-center gap-2">
         <Link href="/staff/tabs/" aria-label="Back" className="p-1 -ml-1 text-gray-500"><ArrowLeft size={18} /></Link>
         <div>
@@ -185,9 +189,14 @@ export default function QuoteBuilderPage() {
               options={Array.from(new Set(employees.map((e) => String(e.full_name ?? e.name ?? '')).filter(Boolean)), (value) => ({ value }))} />
           </label>
           <label><span className={label}>Quote date</span>
-            <input type="date" value={q.quote_date} onChange={(e) => setQ({ ...q, quote_date: e.target.value })} className={field} disabled={!!q.quote_no} />
+            <input type="date" value={q.quote_date} className={field} disabled={!!q.quote_no}
+              onChange={(e) => {
+                const d = e.target.value
+                const until = d ? new Date(new Date(`${d}T12:00:00`).getTime() + validDays * 86400000).toISOString().slice(0, 10) : q.valid_until
+                setQ({ ...q, quote_date: d, valid_until: until })
+              }} />
           </label>
-          <label><span className={label}>Valid until</span>
+          <label><span className={label}>Valid until (3 weeks; can be changed)</span>
             <input type="date" value={q.valid_until} onChange={(e) => setQ({ ...q, valid_until: e.target.value })} className={field} disabled={!!q.quote_no} />
           </label>
         </div>
@@ -205,11 +214,11 @@ export default function QuoteBuilderPage() {
           <label><span className={label}>Inverter</span>
             <select value={inv} onChange={(e) => setInv(e.target.value)} className={field}><option value="">Choose…</option>{inverters.map(opt)}</select>
           </label>
-          <label><span className={label}>How many</span><input inputMode="numeric" value={nInv} onChange={(e) => setNInv(e.target.value.replace(/\D/g, ''))} className={field} /></label>
+          <label><span className={label}>How many</span><input inputMode="numeric" list={QTY_LIST} autoComplete="off" value={nInv} onChange={(e) => setNInv(e.target.value.replace(/\D/g, ''))} className={field} /></label>
           <label><span className={label}>Battery</span>
             <select value={bat} onChange={(e) => setBat(e.target.value)} className={field}><option value="">Choose…</option>{batteries.map(opt)}</select>
           </label>
-          <label><span className={label}>How many</span><input inputMode="numeric" value={nBat} onChange={(e) => setNBat(e.target.value.replace(/\D/g, ''))} className={field} /></label>
+          <label><span className={label}>How many</span><input inputMode="numeric" list={QTY_LIST} autoComplete="off" value={nBat} onChange={(e) => setNBat(e.target.value.replace(/\D/g, ''))} className={field} /></label>
         </div>
         <div className="rounded-md bg-empire-cream/60 px-3 py-2">
           <p className="text-xs font-medium text-gray-700">Customer already has (adding to an existing system)</p>
@@ -236,7 +245,7 @@ export default function QuoteBuilderPage() {
               <select value={panel} onChange={(e) => setPanel(e.target.value)} className={field}><option value="">Choose…</option>{panels.map(opt)}</select>
             </label>
             <label><span className={label}>Panels</span>
-              <input inputMode="numeric" value={nPanels} onChange={(e) => setNPanels(e.target.value.replace(/\D/g, ''))} className={field}
+              <input inputMode="numeric" list={QTY_LIST} autoComplete="off" value={nPanels} onChange={(e) => setNPanels(e.target.value.replace(/\D/g, ''))} className={field}
                 placeholder={r ? `${r.system.suggestedPanels} suggested` : 'Suggested'} />
             </label>
           </div>
@@ -379,7 +388,7 @@ export default function QuoteBuilderPage() {
                         </td>
                         <td className="py-1.5 px-1 text-right">
                           {editable ? (
-                            <input inputMode="numeric" value={overrides[l.code] ?? ''} placeholder={String(l.qty)}
+                            <input inputMode="numeric" list={QTY_LIST} autoComplete="off" value={overrides[l.code] ?? ''} placeholder={String(l.qty)}
                               onChange={(e) => setOverrides((o) => ({ ...o, [l.code]: e.target.value.replace(/[^0-9.]/g, '') }))}
                               className={`w-16 border rounded px-1.5 py-1 text-right ${overrides[l.code] ? 'border-empire-gold bg-empire-gold/10' : 'border-gray-200'}`} />
                           ) : l.qty}
@@ -414,7 +423,7 @@ export default function QuoteBuilderPage() {
                   <SearchSelect className="flex-1" value={e.code} placeholder="Item: search code or name"
                     options={items.map((it) => ({ value: String(it.item_code), sub: [it.description, [it.make, it.model_spec].filter(Boolean).join(' ')].filter(Boolean).join(' · ') }))}
                     onChange={(v) => setExtras((x) => x.map((y, j) => (j === i ? { ...y, code: v } : y)))} />
-                  <input inputMode="numeric" value={e.qty} placeholder="Qty"
+                  <input inputMode="numeric" list={QTY_LIST} autoComplete="off" value={e.qty} placeholder="Qty"
                     onChange={(ev) => setExtras((x) => x.map((y, j) => (j === i ? { ...y, qty: ev.target.value.replace(/[^0-9.]/g, '') } : y)))} className={`${field} w-20`} />
                   <button type="button" onClick={() => setExtras((x) => x.filter((_, j) => j !== i))} className="p-2 text-gray-400" aria-label="Remove"><Trash2 size={16} /></button>
                 </div>

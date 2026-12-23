@@ -6,6 +6,7 @@ import { Menu, X, ArrowRight, UserRound } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useSiteImages } from '@/lib/siteImages'
 import GetAppButton from './GetAppButton'
+import { getAuthUser, getToken, homeFor, isPortalUser } from '@/lib/auth'
 
 const NAV_LINKS = [
   { href: '/solar-energy', label: 'Solar Energy' },
@@ -31,6 +32,14 @@ export default function Navbar() {
   }, [])
 
   const isActive = (href: string) => pathname?.replace(/\/$/, '') === href
+
+  // signed in already (staff, admin or a portal user): straight back to their app, still signed in
+  const [me, setMe] = useState<{ href: string; label: string } | null>(null)
+  useEffect(() => {
+    const u = getAuthUser()
+    if (u && getToken()) setMe({ href: homeFor(u), label: isPortalUser(u) ? 'My portal' : 'My app' })
+  }, [])
+  const account = me || { href: '/portal', label: 'Login' }
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50">
@@ -77,11 +86,11 @@ export default function Navbar() {
           <div className="hidden xl:flex items-center gap-5">
             <GetAppButton variant="nav" />
             <Link
-              href="/portal"
+              href={account.href}
               className="flex items-center gap-1.5 text-sm font-semibold text-empire-navy hover:text-empire-gold transition-colors"
             >
               <UserRound size={16} />
-              Login
+              {account.label}
             </Link>
             <Link href="/contact#contact" className="btn-gold text-sm px-6 py-2.5">
               Get a quote
@@ -90,7 +99,11 @@ export default function Navbar() {
 
           {/* Mobile */}
           <div className="flex items-center gap-1.5 xl:hidden">
-            <GetAppButton variant="icon" />
+            {me ? (
+              <Link href={me.href} className="flex items-center gap-1 rounded-full border border-empire-navy px-2.5 py-1.5 text-xs font-semibold text-empire-navy whitespace-nowrap">
+                <UserRound size={14} /> {me.label}
+              </Link>
+            ) : <GetAppButton variant="icon" />}
             <Link href="/contact#contact" className="btn-gold text-sm px-3 py-2 whitespace-nowrap">
               Get a quote
             </Link>
@@ -118,11 +131,11 @@ export default function Navbar() {
               </Link>
             ))}
             <Link
-              href="/portal"
+              href={account.href}
               className="flex items-center gap-2 px-6 py-3.5 text-empire-navy font-semibold hover:bg-empire-cream"
               onClick={() => setOpen(false)}
             >
-              <UserRound size={18} /> Login
+              <UserRound size={18} /> {account.label}
             </Link>
             <GetAppButton variant="menu" onDone={() => setOpen(false)} />
           </div>

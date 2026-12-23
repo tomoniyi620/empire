@@ -4,6 +4,7 @@ import {
   ArrowDown, ArrowUp, Clapperboard, Download, Eraser, Film, ImagePlus, Music, Play, Send, Sparkles, Square, Stamp, Trash2, Wand2, X,
 } from 'lucide-react'
 import api from '@/lib/api'
+import { AUDIENCE_LABEL, sendMaterial, type Audience } from '@/lib/marketing'
 import { errorMessage } from '@/lib/ops'
 import { MeterBar, dollars, naira, type Meter } from '@/components/ClaudeMeter'
 
@@ -968,6 +969,7 @@ export default function SocialVideoPage() {
               <div className="text-xs font-medium text-green-800">{SIZES[r.format].label} · ready</div>
               <video src={r.url} controls playsInline className="w-full max-h-72 rounded bg-black" />
               <a href={r.url} download={r.name} className="inline-flex items-center gap-1.5 rounded-lg bg-empire-navy text-white px-4 py-2 text-sm"><Download size={16} /> Download {r.name.split('.').pop()?.toUpperCase()} ({(r.size / 1048576).toFixed(1)} MB)</a>
+              <SendToMarketers url={r.url} name={r.name} />
             </div>
           ))}
           {!mp4 && <p className="text-xs text-amber-700 text-center">This browser saves WebM. For MP4 (best for WhatsApp and Instagram) use Chrome or Edge on a computer, or Safari on an iPhone.</p>}
@@ -1057,3 +1059,48 @@ function LetteringEditor({ item, onClose, onApply }: { item: Item; onClose: () =
   )
 }
 
+
+/** Puts a finished video in Marketing materials, so marketers and the Sales team can download and share it. */
+function SendToMarketers({ url, name }: { url: string; name: string }) {
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState('')
+  const [caption, setCaption] = useState('')
+  const [audience, setAudience] = useState<Audience>('SOLAR')
+  const [progress, setProgress] = useState<number | null>(null)
+  const [done, setDone] = useState('')
+
+  async function send() {
+    if (!title.trim()) { setDone('Give it a title'); return }
+    setProgress(0); setDone('')
+    try {
+      const blob = await (await fetch(url)).blob()
+      const r = await sendMaterial(blob, name, { title, caption, audience, notify: true }, setProgress)
+      setDone(`Sent. ${r.notified} people told. See it under Staff → Marketing materials.`)
+      setOpen(false)
+    } catch (e) {
+      setDone(errorMessage(e, 'Could not send it. Check your connection and try again.'))
+    } finally { setProgress(null) }
+  }
+
+  if (!open) return (
+    <div className="space-y-1">
+      <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg bg-empire-gold text-empire-navy font-semibold px-4 py-2 text-sm">Send to marketers</button>
+      {done && <p className="text-xs text-green-800">{done}</p>}
+    </div>
+  )
+  return (
+    <div className="text-left space-y-2 rounded border border-gray-200 bg-white p-2 text-sm">
+      <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={150} placeholder="Title, e.g. Christmas solar offer" className="w-full rounded border px-2 py-1.5" />
+      <textarea value={caption} onChange={(e) => setCaption(e.target.value)} maxLength={2000} rows={3} placeholder="Suggested caption for their post" className="w-full rounded border px-2 py-1.5" />
+      <select value={audience} onChange={(e) => setAudience(e.target.value as Audience)} className="rounded border px-2 py-1.5">
+        {(Object.keys(AUDIENCE_LABEL) as Audience[]).map((a) => <option key={a} value={a}>{AUDIENCE_LABEL[a]}</option>)}
+      </select>
+      <div className="flex gap-2">
+        <button onClick={send} disabled={progress !== null} className="rounded bg-empire-navy text-white px-3 py-1.5 disabled:opacity-50">{progress === null ? 'Send' : `Sending… ${Math.round(progress * 100)}%`}</button>
+        <button onClick={() => setOpen(false)} disabled={progress !== null} className="rounded border px-3 py-1.5">Cancel</button>
+      </div>
+      {done && <p className="text-xs text-red-600">{done}</p>}
+      <p className="text-xs text-gray-500">Marketers and the Sales team are told, and can download it, share it and copy the caption.</p>
+    </div>
+  )
+}

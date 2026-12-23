@@ -6,6 +6,7 @@ import { ArrowLeft, CheckCircle2, Clock, FileText, Trash2, Upload } from 'lucide
 import toast from 'react-hot-toast'
 import { errorMessage, fmtDate, fmtMoney } from '@/lib/ops'
 import { getProofs, openProof, sendProof, withdrawProof } from '@/lib/portal'
+import { confirmDelete } from '@/lib/confirm'
 
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
 
@@ -39,7 +40,7 @@ export default function PortalPayments() {
   }
 
   async function withdraw(id: number) {
-    if (!window.confirm('Remove this proof of payment? Send it again if you made a mistake.')) return
+    if (!(await confirmDelete('Remove this proof of payment? Send it again if you made a mistake.', { yes: 'Remove' }))) return
     try {
       await withdrawProof(id)
       qc.invalidateQueries({ queryKey: ['portal-proofs'] })

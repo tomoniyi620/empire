@@ -70,7 +70,7 @@ const isBlank = (cfg: LineCfg, d: LineDraft) =>
 const isPlanLine = (d: LineDraft) => !!d.row?.warranty_plan && !d.row?.item_code_optional && !d.row?.extended_warranty_no_optional
 
 /** Lines that would not save: say why, so the whole document is not half saved. */
-export function checkLines(cfg: LineCfg, drafts: LineDraft[]): string | null {
+export function checkLines(cfg: LineCfg, drafts: LineDraft[], items?: OpsRow[]): string | null {
   for (const [i, d] of drafts.entries()) {
     if (d.deleted || (!d.key && isBlank(cfg, d)) || isPlanLine(d)) continue
     const n = `Line ${i + 1}`
@@ -80,6 +80,11 @@ export function checkLines(cfg: LineCfg, drafts: LineDraft[]): string | null {
     if (cfg.noun === 'quotation' && !d.values.item_code_optional?.trim() && !d.values.extended_warranty_no_optional?.trim()) {
       if (!d.values.description_overrides_item_name?.trim()) return `${n}: choose an item or type a description`
       if (!d.values.unit_price_excl_vat?.trim()) return `${n}: type the unit price (it has no item to price from)`
+    }
+    // installation (SVC-INST) with no standard cost in Items: the fee for this job must be typed
+    if (cfg.noun === 'quotation' && String(d.values.item_code_optional || '').trim().toUpperCase() === 'SVC-INST' && !d.values.unit_price_excl_vat?.trim()) {
+      const it = items?.find((i) => String(i.item_code ?? '').toUpperCase() === 'SVC-INST')
+      if (!it || !(Number(it.standard_unit_cost) > 0)) return `${n}: type the installation fee for this job (unit price of SVC-INST)`
     }
     const q = Number(d.values[cfg.qty] || 0)
     if (!(q > 0) && !(cfg.noun === 'invoice' && d.values.extended_warranty_no_optional)) return `${n}: the quantity must be more than 0`
@@ -232,6 +237,11 @@ export default function LinesEditor({
       )
     }
     if (c.type === 'date') return <input type="date" value={v} onChange={(e) => on(e.target.value)} disabled={ro} className={field} />
+    if (c.key === cfg.qty || c.key === cfg.qty2) {
+      // quantity: pick from the list or type any number
+      return <input inputMode="decimal" list={QTY_LIST} value={v} placeholder={ph} disabled={ro} className={field} autoComplete="off"
+        onChange={(e) => on(e.target.value.replace(/[^0-9.]/g, ''))} />
+    }
     if (c.type === 'money' || c.type === 'number') {
       return <input inputMode="decimal" value={v} placeholder={ph} disabled={ro} className={field}
         onChange={(e) => on(e.target.value.replace(/[^0-9.\-]/g, ''))} />
@@ -245,6 +255,7 @@ export default function LinesEditor({
 
   return (
     <div className="rounded-md border border-gray-200 bg-white">
+      <QtyChoices />
       <div className="flex items-center justify-between border-b border-gray-100 px-3 py-2">
         <span className="text-sm font-medium text-empire-navy">Lines on this {cfg.noun}</span>
         {editable && (
@@ -299,7 +310,8 @@ export default function LinesEditor({
                           {priceCol && (
                             <label className="block">
                               <span className="block text-[10px] text-gray-500">{cfg.noun === 'purchase order' ? 'Unit cost' : 'Unit price'} ex VAT</span>
-                              {input(d, priceCol, ro, it ? String(est && !d.values[cfg.price!] ? est.unit : '') || 'From Items' : '')}
+                              {input(d, priceCol, ro, it && String(it.item_code).toUpperCase() === 'SVC-INST' && !(Number(it.standard_unit_cost) > 0) ? 'Installation fee'
+                                : it ? String(est && !d.values[cfg.price!] ? est.unit : '') || 'From Items' : '')}
                             </label>
                           )}
                           {cfg.vat && colOf(cfg.vat) && (
@@ -380,6 +392,13 @@ export default function LinesEditor({
       )}
     </div>
   )
+}
+
+/** The quantities offered in a quantity box's list (any other number can be typed). */
+export const QTY_LIST = 'qty-choices'
+export const QTY_CHOICES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 15, 16, 18, 20, 24, 25, 30, 40, 50, 60, 80, 100]
+export function QtyChoices() {
+  return <datalist id={QTY_LIST}>{QTY_CHOICES.map((n) => <option key={n} value={n} />)}</datalist>
 }
 
 /** The package chosen on a quote: its price and what it includes (from Package BOM), shown as soon as it is picked. */

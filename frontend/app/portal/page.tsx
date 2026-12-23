@@ -11,6 +11,9 @@ import { AutoClient, AutoCustomer, AutoMarketer, AutoVendor } from './auto'
 import { getOverview, saveWoParts, PAYING_ROLES, FORM_TITLES, STATUS_LABEL, STATUS_TONE, type FormType, type Overview, type Submission } from '@/lib/portal'
 import { shareOrigin } from '@/lib/site'
 import FieldBoxes from './FieldBoxes'
+import PaidProofButton from './PaidProof'
+import MarketingMaterials from './Materials'
+import Greetings from '@/components/Greetings'
 import { TAGLINE } from '@/components/Tagline'
 import TabLauncher, { type App, type Group } from '@/components/ops/TabLauncher'
 
@@ -105,6 +108,7 @@ export default function PortalHome() {
           <p className="text-xs text-gray-500">{o.business === 'AUTOMOBILE' ? 'Empire Automobile · car sales and fleet management' : TAGLINE}</p>
         </div>
       </div>
+      <Greetings />
       <PortalLauncher o={o} />
       {o.role === 'CUSTOMER' && <Customer o={o} />}
       {o.role === 'TECHNICIAN' && <Technician o={o} />}
@@ -159,7 +163,7 @@ function GuideVideo({ role }: { role: string }) {
 function sectionKey(title: string) {
   const t = title.toLowerCase()
   const rules: [RegExp, string][] = [
-    [/simulator/, 'portal-simulator'], [/to do/, 'portal-todo'], [/service|problem|claim/, 'portal-service'], [/installation/, 'portal-install'], [/how to pay/, 'portal-pay'],
+    [/simulator/, 'portal-simulator'], [/marketing material/, 'portal-marketing'], [/to do/, 'portal-todo'], [/service|problem|claim/, 'portal-service'], [/installation/, 'portal-install'], [/how to pay/, 'portal-pay'],
     [/invoice/, 'Invoices'], [/quote/, 'Quotations'], [/statement/, 'portal-statements'], [/payment|paid|fees/, 'Payments'],
     [/document/, 'portal-docs'], [/agreement/, 'portal-agreement'], [/assessment/, 'Site_Assessments'], [/work order/, 'Work_Orders'],
     [/purchase order/, 'Purchase_Orders'], [/commission/, 'portal-commission'], [/lead|referral/, 'Leads'], [/sales/, 'Sales'],
@@ -570,6 +574,9 @@ function Marketer({ o }: { o: Overview }) {
   const leads: any[] = o.leads || []
   const sales: any[] = o.referredSales || []
   const paid: any[] = o.referralPayments || []
+  // still to be paid (commission, override or a bonus) and already paid, newest first
+  const owedRows = paid.filter((r) => Number(r.amount_due || 0) - Number(r.amount_paid || 0) >= 1).reverse()
+  const paidRows = paid.filter((r) => Number(r.amount_paid || 0) > 0).reverse()
   const tiers: { from: number; pct: number }[] = o.referralTiers || [{ from: 0, pct: Number(o.referralPct ?? 0.01) }]
   const pc = (x: number) => `${+(x * 100).toFixed(2)}%`
   const mil = (x: number) => `₦${+(x / 1e6).toFixed(1)}m`
@@ -581,6 +588,8 @@ function Marketer({ o }: { o: Overview }) {
       <Link href={formHref('LEAD')} className="flex items-center justify-center gap-2 btn-gold py-3">
         <Plus size={18} /> Submit a new lead
       </Link>
+
+      <MarketingMaterials business="SOLAR" />
 
       <Card title="Solar energy audit">
         <Link href="/portal/solar-needs/" className="flex items-center justify-between px-3 py-3 text-sm">
@@ -600,6 +609,7 @@ function Marketer({ o }: { o: Overview }) {
           <Row label="Earned so far" value={fmtMoney(p.commission_earned)} />
           {p.commission_when_all_paid != null && <Row label="When customers finish paying" value={fmtMoney(p.commission_when_all_paid)} />}
           {(recruits.length > 0 || Number(p.override_earned) > 0) && <Row label="Override earned on marketers you brought in" value={fmtMoney(p.override_earned ?? 0)} />}
+          {Number(p.bonuses_awarded) > 0 && <Row label="Bonuses from Empire" value={fmtMoney(p.bonuses_awarded)} />}
           <Row label="Paid to you" value={fmtMoney(p.paid_per_register)} />
           <Row label="Owed to you" value={<b>{fmtMoney(p.balance_owed)}</b>} />
         </div>
@@ -684,13 +694,33 @@ function Marketer({ o }: { o: Overview }) {
         </Card>
       )}
 
-      {paid.length > 0 && (
-        <Card title="Payments to you">
+      {owedRows.length > 0 && (
+        <Card title="Owed to you">
           <ul className="divide-y divide-gray-100">
-            {paid.slice().reverse().map((r, i) => (
-              <li key={i} className="flex justify-between px-3 py-2.5 text-sm">
-                <span>{fmtDate(r.date_paid)} <span className="text-[11px] text-gray-500">{r.sale_id_optional ? `· ${r.sale_id_optional}` : ''}{r.payment_for === 'Override' ? ' · override' : ''}</span></span>
-                <span className="text-empire-navy">{fmtMoney(r.amount_paid)}</span>
+            {owedRows.map((r, i) => (
+              <li key={i} className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <span className="block text-empire-navy">{r.payment_for === 'Bonus' ? 'Bonus' : r.payment_for === 'Override' ? 'Override' : 'Commission'}{r.reason ? `: ${r.reason}` : ''}</span>
+                  <span className="block text-[11px] text-gray-500">{r.date_due ? `Due ${fmtDate(r.date_due)}` : ''}{r.payment_no ? ` · ${r.payment_no}` : ''}{r.sale_id_optional ? ` · ${r.sale_id_optional}` : ''} · {r.payout_status || 'Due'}</span>
+                </span>
+                <span className="text-empire-navy font-medium shrink-0">{fmtMoney(Math.max(0, Number(r.amount_due || 0) - Number(r.amount_paid || 0)))}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="px-3 pb-3 text-[11px] text-gray-500">Empire pays this to the bank account in your details. You will be told when it is paid, with the transfer receipt.</p>
+        </Card>
+      )}
+
+      {paidRows.length > 0 && (
+        <Card title="Payments to you (tap Proof to see the transfer receipt)">
+          <ul className="divide-y divide-gray-100">
+            {paidRows.map((r, i) => (
+              <li key={i} className="flex items-center justify-between gap-2 px-3 py-2.5 text-sm">
+                <span className="min-w-0">{fmtDate(r.date_paid)} <span className="text-[11px] text-gray-500">{r.payment_no ? `· ${r.payment_no}` : ''}{r.sale_id_optional ? ` · ${r.sale_id_optional}` : ''}{r.payment_for === 'Override' ? ' · override' : r.payment_for === 'Bonus' ? ' · bonus' : ''}{r.reference ? ` · ref ${r.reference}` : ''}</span></span>
+                <span className="flex items-center gap-2 shrink-0">
+                  <span className="text-empire-navy">{fmtMoney(r.amount_paid)}</span>
+                  {r.proof && <PaidProofButton no={r.payment_no} />}
+                </span>
               </li>
             ))}
           </ul>
@@ -706,3 +736,4 @@ function Marketer({ o }: { o: Overview }) {
     </>
   )
 }
+

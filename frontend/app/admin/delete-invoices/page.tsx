@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import {
   deleteStrayLines, errorMessage, fmtMoney, getInvoicesForCleanup, type CleanupLine,
 } from '@/lib/ops'
+import { confirmDelete } from '@/lib/confirm'
 
 /*
  * Invoice lines that belong to no invoice (e.g. test lines) are listed and can be deleted here.
@@ -25,7 +26,7 @@ export default function DeleteInvoicesPage() {
   }
 
   async function removeLines(invoiceNo: string, lines: number) {
-    if (!window.confirm(`Delete ${lines} invoice line(s) marked "${invoiceNo || '(no invoice no.)'}"? This cannot be undone.`)) return
+    if (!(await confirmDelete(`Delete ${lines} invoice line(s) marked "${invoiceNo || '(no invoice no.)'}"? This cannot be undone.`, {}))) return
     setBusy('lines' + invoiceNo)
     try {
       const r = await deleteStrayLines(invoiceNo)

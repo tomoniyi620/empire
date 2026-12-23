@@ -6,7 +6,7 @@ import Link from 'next/link'
 import {
   Lightbulb,
   LayoutDashboard, FileText, ImageIcon, BarChart2, Users,
-  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard } from 'lucide-react'
+  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard, Megaphone } from 'lucide-react'
 import { getAuthUser, clearAuth, isSuperAdmin, needsWelcome } from '@/lib/auth'
 import { logout } from '@/lib/api'
 import type { AuthUser } from '@/lib/types'
@@ -23,6 +23,9 @@ const NAV = [
   { href: '/admin/portfolio', label: 'Portfolio',      icon: Briefcase },
   { href: '/admin/media',     label: 'Media Library',  icon: ImageIcon },
   { href: '/admin/social-video', label: 'Social Video Maker', icon: Clapperboard },
+  { href: '/staff/marketing', label: 'Marketing materials', icon: Megaphone },
+  { href: '/admin/broadcast', label: 'Broadcasts & greetings', icon: Bell },
+  { href: '/staff/marketer-payouts', label: 'Marketers owed money', icon: Wallet },
   { href: '/admin/analytics', label: 'Analytics',      icon: BarChart2 },
   { href: '/admin/performance', label: 'Company Performance', icon: TrendingUp },
   { href: '/admin/insights', label: 'Business Insights & Projections', icon: Lightbulb },
@@ -142,14 +145,14 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
       {/* Main content */}
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         {/* Top bar */}
-        <header className="bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between sticky top-0 z-30 shadow-sm">
-          <div className="flex items-center gap-3">
-            <button className="md:hidden p-2" onClick={() => setMobileOpen(true)} aria-label="Open menu">
-              <Menu size={20} />
+        <header className="bg-white border-b border-gray-100 px-3 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2 sticky top-0 z-30 shadow-sm">
+          <div className="flex items-center gap-2 min-w-0">
+            <button className="md:hidden p-2 -ml-1 shrink-0" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+              <Menu size={22} />
             </button>
-            <h1 className="font-heading font-semibold text-empire-navy">{currentLabel}</h1>
+            <h1 className="font-heading font-semibold text-empire-navy truncate">{currentLabel}</h1>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
             <NotificationBell tone="light" home="/admin" />
             <AlertsBell />
             <div className="flex items-center gap-2">
@@ -167,7 +170,7 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
         </header>
 
         {/* Page content */}
-        <main className="flex-1 min-w-0 p-6">
+        <main className="flex-1 min-w-0 p-3 sm:p-6 overflow-x-hidden">
           {children}
           <Tagline variant="app" className="pt-10" />
         </main>
@@ -182,7 +185,7 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
             onClick={() => setMobileOpen(false)}
             aria-label="Close menu"
           />
-          <aside className="relative w-64 bg-empire-navy h-full flex flex-col">
+          <aside className="relative w-72 max-w-[85vw] bg-empire-navy h-[100dvh] flex flex-col overflow-hidden">
             <div className="flex items-center gap-3 px-4 py-5 border-b border-gray-700">
               <div className="w-8 h-8 bg-empire-gold rounded-sm flex items-center justify-center">
                 <span className="text-empire-navy font-heading font-bold text-sm">E</span>
@@ -192,7 +195,7 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
                 <div className="text-empire-gold text-xs">{user.role.replace('_', ' ')}</div>
               </div>
             </div>
-            <nav className="flex-1 py-4">
+            <nav className="flex-1 min-h-0 py-2 overflow-y-auto overscroll-contain touch-pan-y">
               {visibleNav.map(({ href, label, icon: Icon }) => (
                 <Link key={href} href={href} onClick={() => setMobileOpen(false)}
                   className={cn('flex items-center gap-3 px-4 py-3 text-sm font-medium mx-2 rounded-sm',
@@ -203,7 +206,10 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
                 </Link>
               ))}
             </nav>
-            <div className="border-t border-gray-700 py-4">
+            <div className="border-t border-gray-700 py-2 shrink-0 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+              <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-3 px-4 py-2 text-gray-400 text-sm">
+                <Globe size={16} /> View Site
+              </Link>
               <button onClick={handleLogout} className="flex items-center gap-3 px-4 py-2 text-gray-400 text-sm">
                 <LogOut size={16} /> Logout
               </button>

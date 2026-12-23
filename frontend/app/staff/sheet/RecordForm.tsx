@@ -21,6 +21,7 @@ import BoxLink from './BoxLink'
 import LinesEditor, { PackageSummary, quoteLineExcl, warrantyPrice, LINE_CFG, INLINE_LINE_SHEETS, blankLine, checkLines, draftsFrom, saveLines, type LineDraft } from './LinesEditor'
 import SearchSelect, { rowSub, type PickOption } from './SearchSelect'
 import { useAppBase } from '@/lib/appBase'
+import { confirmDelete } from '@/lib/confirm'
 
 interface Props {
   meta: OpsMeta
@@ -28,7 +29,8 @@ interface Props {
   row: OpsRow | null
   defaults?: Record<string, any>
   onClose: () => void
-  onSaved: () => void
+  /** After saving; for a new entry, its key and values (to offer the next step in the workflow). */
+  onSaved: (saved?: { key: string; values: Record<string, any>; isNew: boolean }) => void
 }
 
 /** Value as shown in an input box. Percent values are stored as fractions (0.6) and typed as 60. */
@@ -41,6 +43,10 @@ function toInput(col: OpsColumn, v: any): string {
   if (col.type === 'date') return String(v).slice(0, 10)
   return String(v)
 }
+
+const INSTALL_CODE = 'SVC-INST'
+const todayIso = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
+const plusDays = (iso: string, n: number) => { const d = new Date(`${iso.slice(0, 10)}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
 
 function fromInput(col: OpsColumn, s: string): any {
   if (s.trim() === '') return ''
@@ -59,9 +65,15 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
   const calculated = sheet.columns.filter((c) => !c.input && !c.hidden && !c.id)
   const idk = idKey(sheet)
 
+  const validDays = Number(meta.settings?.quoteValidDays ?? 21) || 21
   const [values, setValues] = useState<Record<string, string>>(() => {
     const v: Record<string, string> = {}
     for (const c of inputs) v[c.key] = toInput(c, row ? row[c.key] : defaults[c.key])
+    // a new quote: dated today and valid for 3 weeks (can be changed)
+    if (!row && sheet.name === 'Quotations') {
+      if ('quote_date' in v && !v.quote_date) v.quote_date = todayIso()
+      if ('valid_until' in v && !v.valid_until) v.valid_until = plusDays(v.quote_date || todayIso(), validDays)
+    }
     // a payment starts as Pending; payments recorded before the status existed are confirmed
     if (sheet.name === 'Payments' && 'payment_status' in v && !v.payment_status) v.payment_status = row ? 'Confirmed' : 'Pending'
     return v
@@ -95,7 +107,9 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
           ? [r.description, [r.make, r.model_spec].filter(Boolean).join(' ')].filter(Boolean).join(' · ')
           : rowSub(r, targetCol.key))
       }
-      out[c.key] = Array.from(seen, ([value, sub]) => ({ value, sub }))
+      const opts = Array.from(seen, ([value, sub]) => ({ value, sub }))
+      // IDs (lead, quote, sale ...): the newest first, so a recent one is at the top of the list
+      out[c.key] = targetCol.id && target?.prefix ? opts.reverse() : opts
     })
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -213,13 +227,65 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
     : undefined
   const linesDirty = !!drafts?.some((d) => d.dirty || d.deleted)
 
+  // Installation (SVC-INST) goes on every quote made of lines: a package already includes it. Added once to a new
+  // or draft quote with no package; removed again if a package is then chosen and the line was not touched.
+  const draftQuote = isQuote && (isNew || ['', 'Draft'].includes(String(row?.status ?? '')))
+  const [autoInstall, setAutoInstall] = useState<string | null>(null)
+  useEffect(() => {
+    if (!isQuote || !linesEditable || !lineCfg || !lineSheet || drafts === null || !draftQuote) return
+    const isInst = (d: LineDraft) => String(d.values.item_code_optional || '').trim().toUpperCase() === INSTALL_CODE
+    if (pkg) {
+      if (autoInstall) {
+        setDrafts((ds) => (ds || []).filter((d) => !(d.id === autoInstall && !d.key && d.values.qty === '1' && !d.values.unit_price_excl_vat)))
+        setAutoInstall(null)
+      }
+      return
+    }
+    if (autoInstall || drafts.some((d) => isInst(d) && !d.deleted)) return
+    if (!itemsQ.data?.some((i) => String(i.item_code ?? '').toUpperCase() === INSTALL_CODE)) return
+    const b = blankLine(lineCfg, lineSheet)
+    b.values.item_code_optional = itemsQ.data.find((i) => String(i.item_code ?? '').toUpperCase() === INSTALL_CODE)!.item_code
+    b.values.qty = '1'
+    b.dirty = true
+    setAutoInstall(b.id)
+    setDrafts((ds) => [...(ds || []), b])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isQuote, linesEditable, drafts === null, pkg?.name, itemsQ.data, draftQuote])
+
+  // admins: what the quote costs Empire and the profit on it, worked out as it is typed
+  const quoteProfit = useMemo(() => {
+    if (!isQuote || !meta.user.admin || !itemsQ.data) return null
+    const cost = (code: string) => Number(itemsQ.data!.find((i) => String(i.item_code ?? '').toLowerCase() === code.trim().toLowerCase())?.standard_unit_cost || 0)
+    let price = 0, spend = 0, unknown = 0, lines = 0
+    for (const d of drafts || []) {
+      if (d.deleted) continue
+      if (d.values.item_code_optional?.trim() || d.values.description_overrides_item_name?.trim()) lines++
+      const excl = quoteLineExcl(d, itemsQ.data, markup)
+      if (!excl) continue
+      price += excl
+      const code = String(d.values.item_code_optional || '').trim()
+      if (code) spend += cost(code) * Number(d.values.qty || 0)
+      else unknown += excl
+    }
+    if (pkg) {
+      price += pkg.cashPrice
+      const bom = bomQ.data || []
+      spend += bom.reduce((s, r) => s + cost(String(r.item_code || '')) * Number(r[pkg.bomKey] || 0), 0) + Number(pkg.installCost || 0)
+    }
+    if (maintAmt) price += maintAmt
+    if (wPrice) price += wPrice
+    if (!lines && !pkg) return null
+    return { price, cost: spend, unknown, margin: price > 0 ? (price - spend) / price : 0 }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isQuote, meta.user.admin, itemsQ.data, drafts, pkg?.name, bomQ.data, markup, maintAmt, wPrice])
+
   async function save(e: React.FormEvent) {
     e.preventDefault()
     if (!editable) return
     const body: Record<string, any> = {}
     for (const c of inputs) body[c.key] = fromInput(c, values[c.key] ?? '')
     if (isPo && attach?.length) body._attachLines = attach
-    const linesWrong = lineCfg && drafts && linesEditable ? checkLines(lineCfg, drafts) : null
+    const linesWrong = lineCfg && drafts && linesEditable ? checkLines(lineCfg, drafts, itemsQ.data) : null
     if (linesWrong) { toast.error(linesWrong); return }
     setSaving(true)
     try {
@@ -263,7 +329,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
         router.push(`${base}/print/?doc=${PRINTABLE[sheet.name].doc}&id=${encodeURIComponent(res.key)}`)
         return
       }
-      onSaved()
+      onSaved({ key: res.key, values: { ...values }, isNew })
     } catch (err) {
       toast.error(errorMessage(err, 'Could not save'))
     } finally {
@@ -293,7 +359,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
   async function remove() {
     if (!row) return
     const withLines = sheet.name === 'Payments' ? ' The payment leaves the books, receipts and reports. For a real payment entered wrongly, setting it to Reversed keeps the record instead.' : !lineCfg ? '' : isPo ? ' Its lines go back to waiting for a PO, and anything received on it is taken out of stock.' : ' Its lines are deleted too.'
-    if (!window.confirm(`Delete ${row[idk || ''] || 'this row'} from ${sheet.title}?${withLines} This cannot be undone.`)) return
+    if (!(await confirmDelete(`Delete ${row[idk || ''] || 'this row'} from ${sheet.title}?${withLines} This cannot be undone.`, {}))) return
     try {
       await deleteRow(sheet.name, row._key)
       if (isPo) qc.invalidateQueries({ queryKey: ['ops-rows'] })
@@ -309,7 +375,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
 
   return (
     <div className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true">
-      <form onSubmit={save} className={`bg-empire-cream w-full ${lineCfg ? 'sm:max-w-2xl' : 'sm:max-w-lg'} max-h-[92vh] sm:rounded-xl rounded-t-xl flex flex-col`}>
+      <form onSubmit={save} className={`bg-empire-cream w-full ${lineCfg ? 'sm:max-w-2xl' : 'sm:max-w-lg'} max-h-[92vh] max-h-[92dvh] sm:rounded-xl rounded-t-xl flex flex-col`}>
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 bg-white rounded-t-xl">
           <div className="min-w-0">
             <div className="text-[11px] text-gray-500">{sheet.title}</div>
@@ -320,7 +386,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
           <button type="button" onClick={onClose} aria-label="Close" className="p-2 text-gray-500"><X size={20} /></button>
         </div>
 
-        <div className="overflow-y-auto px-4 py-3 space-y-3 flex-1">
+        <div className="overflow-y-auto overscroll-contain px-4 py-3 space-y-3 flex-1 min-h-0">
           {!editable && (
             <p className="text-xs bg-white border border-gray-200 rounded p-2 text-gray-600">
               View only. This tab is kept by another department.
@@ -340,8 +406,15 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
                 ? <p key={c.key} className="text-xs text-gray-700"><span className="font-medium">Warranty term:</span> 1 year (Annual plan, renewed each year)</p>
                 : null
             }
+            // a lead: the referring employee is asked only for an employee referral
+            if (sheet.name === 'Leads' && c.key === 'referring_employee' && values.source !== 'Employee referral' && !values.referring_employee) return null
             const v = values[c.key] ?? ''
-            const set = (nv: string) => setValues((p) => ({ ...p, [c.key]: nv }))
+            const set = (nv: string) => setValues((p) => {
+              const n = { ...p, [c.key]: nv }
+              // a new quote: valid for 3 weeks (Settings: quoteValidDays) from its date, until changed by hand
+              if (isQuote && isNew && c.key === 'quote_date' && nv && (!p.valid_until || p.valid_until === plusDays(p.quote_date || todayIso(), validDays))) n.valid_until = plusDays(nv, validDays)
+              return n
+            })
             // a solar quote can be started from a lead: the customer is then added from the lead
             const required = isNew && c.key === sheet.trigger && !(sheet.name === 'Quotations' && c.key === 'customer' && values.lead_id)
             return (
@@ -459,6 +532,24 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
           {lineCfg && lineSheet && (
             <LinesEditor seed={woSeed || poSeed} docDate={values.quote_date || values.invoice_date} extra={extraAmt ? { label: `${extraLabel.charAt(0).toUpperCase()}${extraLabel.slice(1)} incl. VAT`, amount: extraAmt } : undefined} meta={meta} cfg={lineCfg} sheet={lineSheet} drafts={drafts || []} loading={drafts === null}
               setDrafts={(f) => setDrafts((d) => f(d || []))} editable={linesEditable} />
+          )}
+
+          {quoteProfit && (
+            <div className="rounded-md border border-emerald-200 bg-emerald-50/60 px-3 py-2.5">
+              <p className="text-xs font-medium text-emerald-900 mb-1.5">Potential profit (admins only, excl. VAT)</p>
+              <dl className="grid grid-cols-3 gap-2 text-xs">
+                <div><dt className="text-[10px] text-gray-500">Quote price</dt><dd className="font-semibold text-empire-navy">₦{Math.round(quoteProfit.price).toLocaleString('en-NG')}</dd></div>
+                <div><dt className="text-[10px] text-gray-500">Cost to Empire</dt><dd className="text-gray-800">₦{Math.round(quoteProfit.cost).toLocaleString('en-NG')}</dd></div>
+                <div><dt className="text-[10px] text-gray-500">Profit · margin</dt>
+                  <dd className={`font-semibold ${quoteProfit.price - quoteProfit.cost < 0 ? 'text-red-700' : 'text-emerald-800'}`}>
+                    ₦{Math.round(quoteProfit.price - quoteProfit.cost).toLocaleString('en-NG')} · {(quoteProfit.margin * 100).toFixed(1)}%
+                  </dd></div>
+              </dl>
+              {quoteProfit.unknown > 0 && (
+                <p className="mt-1.5 text-[11px] text-amber-800">₦{Math.round(quoteProfit.unknown).toLocaleString('en-NG')} is on lines with no item, so its cost is not known: the profit shown counts those lines as all profit.</p>
+              )}
+              {(maintAmt > 0 || !!wPrice) && <p className="mt-1 text-[11px] text-gray-500">Maintenance and extended warranty are counted at their price (their costs come later).</p>}
+            </div>
           )}
 
           {isWo && !isNew && row?.wo_no && <WoStock woNo={String(row.wo_no)} dirty={linesDirty} />}

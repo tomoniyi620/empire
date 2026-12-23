@@ -5,6 +5,7 @@ import { FileText, Paperclip, Trash2, Upload, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { deleteRecordDoc, listRecordDocs, openRecordDoc, uploadRecordDoc } from '@/lib/recordDocs'
 import { errorMessage } from '@/lib/ops'
+import { confirmDelete } from '@/lib/confirm'
 
 /* Documents on a Legal or HR record: contracts, licences, permits, certificates, letters. Several per record.
    Saved record: each file is uploaded at once. New record: the files are kept and uploaded right after saving. */
@@ -61,7 +62,7 @@ export default function RecordDocuments({ sheet, rowKey, editable, pending, onPe
   }
 
   async function remove(id: number, name: string) {
-    if (!window.confirm(`Remove ${name} from this record?`)) return
+    if (!(await confirmDelete(`Remove ${name} from this record?`, { yes: 'Remove' }))) return
     try {
       await deleteRecordDoc(id)
       toast.success('Document removed')

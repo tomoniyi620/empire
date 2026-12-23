@@ -10,6 +10,7 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.IOException;
@@ -56,7 +57,7 @@ public class R2StorageService {
                 .contentType(contentType)
                 .build();
 
-        s3Client.putObject(request, RequestBody.fromBytes(Files.readAllBytes(file)));
+        s3Client.putObject(request, RequestBody.fromFile(file));
         log.info("Uploaded to R2: {}", key);
         return publicUrl.endsWith("/") ? publicUrl + key : publicUrl + "/" + key;
     }
@@ -81,6 +82,11 @@ public class R2StorageService {
 
         s3Client.deleteObject(request);
         log.info("Deleted from R2: {}", key);
+    }
+
+    /** Reads a stored file; the caller closes the stream. */
+    public java.io.InputStream open(String key) {
+        return s3Client.getObject(GetObjectRequest.builder().bucket(bucket).key(key).build());
     }
 
     public String getPublicUrl(String key) {

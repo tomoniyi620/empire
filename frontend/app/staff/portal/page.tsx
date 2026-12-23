@@ -6,6 +6,7 @@ import { ChevronRight, KeyRound, MessageCircle } from 'lucide-react'
 import { fmtDate } from '@/lib/ops'
 import { getInbox, FORM_TITLES, ROLE_LABEL, STATUS_TONE, type FormStatus } from '@/lib/portal'
 import { useAppBase, usePortalRoleFilter } from '@/lib/appBase'
+import BackButton from '@/components/BackButton'
 
 const FILTERS: { key: string; label: string }[] = [
   { key: 'SUBMITTED', label: 'To review' },
@@ -26,6 +27,7 @@ export default function PortalInbox() {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <div>
+          <BackButton />
           <h1 className="font-heading text-lg font-semibold text-empire-navy">Portal forms</h1>
           <p className="text-[11px] text-gray-500">{base === '/auto'
             ? 'Feedback from car buyers, fleet clients and fleet operators.'

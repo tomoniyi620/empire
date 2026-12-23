@@ -12,6 +12,12 @@ import java.time.LocalDateTime;
 public class UserDto {
     private Long id;
 
+    /** Staff and admins: full name and phone number. */
+    @Size(max = 150)
+    private String fullName;
+    @Size(max = 30)
+    private String phone;
+
     @NotBlank
     @Size(min = 3, max = 50)
     private String username;

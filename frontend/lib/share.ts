@@ -52,10 +52,10 @@ export function getAppLink(): string {
 }
 
 /** The welcome message for a staff member: a one-time link that signs them in and installs the app, plus their username. */
-export function staffWelcomeText(a: { username: string; partyName?: string | null; tempPassword?: string; signInCode: string }): string {
+export function staffWelcomeText(a: { username: string; fullName?: string | null; partyName?: string | null; tempPassword?: string; signInCode: string }): string {
   const origin = shareOrigin()
   return [
-    `Good day ${a.partyName || a.username},`,
+    `Good day ${(a.fullName || '').trim().split(/\s+/)[0] || a.partyName || a.username},`,
     'Your Empire International Limited staff app is ready.',
     '',
     '1. Open this link on your phone. It signs you in and puts the app on your phone:',

@@ -870,11 +870,41 @@ public class OpsService {
                     repo.save(l);
                 } else repo.delete(l);
             }
-            String also = (lines.isEmpty() ? "" : po ? " " + lines.size() + " PO line(s) set back to waiting for a PO." : " Also deleted its " + lines.size() + " line(s).") + stockGone;
+            String also = (lines.isEmpty() ? "" : po ? " " + lines.size() + " PO line(s) set back to waiting for a PO." : " Also deleted its " + lines.size() + " line(s).") + stockGone
+                    + releaseLinked(sheet, key);
             com.empire.investments.audit.Audit.note("Deleted a row from " + title(sheet), sheet + " " + key,
                     (closedMonth ? "In a closed month (" + monthName(booksClosedThrough()) + " or earlier). " : "") + "Deleted row: " + com.empire.investments.audit.Audit.summary(read(r.getDataJson())) + also);
             repo.delete(r);
         });
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    com.empire.investments.paydocs.PaymentDocRepository paymentDocs;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    com.empire.investments.docview.DocLinkRepository docLinks;
+
+    /**
+     * A deleted record lets go of what pointed at it, so a later record given the same number does not inherit it:
+     * its proof of payment documents are unlinked (kept, back in the unfiled list) and its "view online" links removed.
+     */
+    private String releaseLinked(String sheet, String key) {
+        int docs = 0, links = 0;
+        if (paymentDocs != null) for (var d : paymentDocs.findByLinkedSheetAndLinkedKey(sheet, key)) {
+            d.setLinkedSheet(null);
+            d.setLinkedKey(null);
+            d.setLinkedBy(null);
+            d.setLinkedAt(null);
+            d.setFilled(null);
+            paymentDocs.save(d);
+            docs++;
+        }
+        if (docLinks != null) {
+            var l = docLinks.findBySheetAndRecordKey(sheet, key);
+            links = l.size();
+            docLinks.deleteAll(l);
+        }
+        return (docs == 0 ? "" : " " + docs + " payment document(s) unlinked (kept, now unfiled).")
+                + (links == 0 ? "" : " " + links + " customer view link(s) removed.");
     }
 
     /**

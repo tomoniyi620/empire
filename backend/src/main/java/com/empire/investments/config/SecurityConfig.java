@@ -45,6 +45,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/invoices/public/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/visit").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/reviews").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/doc/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/marketing/file/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/generator-vs-solar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/automobile-contact").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/public/chat-lead").permitAll()

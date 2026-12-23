@@ -86,6 +86,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
             {(admin || worksInAuto(user)) && <Link href="/staff/" aria-current="page" className="text-xs font-semibold text-empire-gold px-1.5 py-1">Solar</Link>}
             {(admin || worksInAuto(user)) && <Link href="/auto/" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Automobile</Link>}
             {hasPortal(user) && <Link href="/portal/" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
+            <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
             <SiteShare withDocs />
             <MessagesIcon />
             <NotificationBell home="/staff/" />

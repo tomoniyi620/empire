@@ -38,6 +38,8 @@ public class UserService {
         User user = new User();
         user.setUsername(dto.getUsername());
         user.setEmail(dto.getEmail());
+        user.setFullName(blankToNull(dto.getFullName()));
+        user.setPhone(blankToNull(dto.getPhone()));
         // no password typed: a temporary one. Either way they choose their own the first time they sign in.
         String password = dto.getPassword() == null || dto.getPassword().isBlank() ? tempPassword() : dto.getPassword();
         user.setPasswordHash(passwordEncoder.encode(password));
@@ -103,9 +105,15 @@ public class UserService {
         m.put("username", u.getUsername());
         m.put("role", u.getRole().name());
         m.put("partyName", u.getPartyName());
+        m.put("fullName", u.getFullName());
+        m.put("phone", u.getPhone());
         if (password != null) m.put("tempPassword", password);
         m.put("signInCode", code);
         return m;
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     private static final java.security.SecureRandom RANDOM = new java.security.SecureRandom();
@@ -133,6 +141,8 @@ public class UserService {
         String before = "email: " + user.getEmail() + "; role: " + user.getRole() + "; department: " + depts(user) + "; active: " + user.isActive();
         boolean newPassword = dto.getPassword() != null && !dto.getPassword().isBlank();
         if (dto.getEmail() != null) user.setEmail(dto.getEmail());
+        if (dto.getFullName() != null) user.setFullName(blankToNull(dto.getFullName()));
+        if (dto.getPhone() != null) user.setPhone(blankToNull(dto.getPhone()));
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
             user.setPasswordHash(passwordEncoder.encode(dto.getPassword()));
         }

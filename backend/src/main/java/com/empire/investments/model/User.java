@@ -68,6 +68,13 @@ public class User {
     @Column(name = "party_name", length = 150)
     private String partyName;
 
+    /** Staff and admins: their full name (greetings, payslips, who did what). */
+    @Column(name = "full_name", length = 150)
+    private String fullName;
+
+    @Column(length = 30)
+    private String phone;
+
     /** Set for portal accounts created by staff with a temporary password. */
     @Column(name = "must_change_password")
     private Boolean mustChangePassword;

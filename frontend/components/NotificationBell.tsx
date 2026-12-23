@@ -28,6 +28,8 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
   const router = useRouter()
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
+  // the notification being read: shown in full, with Open (its page) and Close
+  const [reading, setReading] = useState<number | null>(null)
   const [pushOn, setPushOn] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLDivElement>(null)
@@ -69,8 +71,15 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
 
   async function openNotice(n: Notice) {
     setOpen(false)
+    setReading(null)
     if (!n.read) refresh(await readNotice(n.id).catch(() => undefined))
     if (n.url) { if (/^https?:/.test(n.url)) window.location.href = n.url; else router.push(n.url) }
+  }
+
+  /** Tapping a notification shows it in full and marks it read; it is opened or closed from there. */
+  async function readIt(n: Notice) {
+    setReading(reading === n.id ? null : n.id)
+    if (!n.read) refresh(await readNotice(n.id).catch(() => undefined))
   }
 
   async function enable() {
@@ -105,7 +114,10 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
       <div className="flex items-start gap-3">
         <span className="w-9 h-9 rounded-full bg-empire-cream flex items-center justify-center shrink-0"><BellRing size={18} className="text-empire-navy" /></span>
         <div className="flex-1 min-w-0">
-          <p className="font-heading font-semibold text-sm text-empire-navy">Turn on notifications</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="font-heading font-semibold text-sm text-empire-navy">Turn on notifications</p>
+            <button onClick={notNow} aria-label="Close" className="-mt-1 -mr-1 p-1 text-gray-400 hover:text-gray-600"><X size={16} /></button>
+          </div>
           <p className="text-[12px] text-gray-600 mt-0.5">
             {needsHomeScreen() && !pushSupported()
               ? 'On iPhone: tap Share, then Add to Home Screen, open the app from there, and turn notifications on.'
@@ -150,7 +162,8 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
                   <CheckCheck size={14} /> Mark all read
                 </button>
               )}
-              <button onClick={() => setOpen(false)} aria-label="Close" className="p-1 text-gray-400"><X size={16} /></button>
+              <button onClick={() => { setOpen(false); setReading(null) }} aria-label="Close notifications"
+                className="flex items-center gap-1 rounded-full border border-gray-200 px-2.5 py-1 text-xs text-gray-600 hover:bg-gray-50"><X size={14} /> Close</button>
             </div>
           </div>
 
@@ -174,14 +187,21 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
             {!isLoading && items.length === 0 && <li className="px-4 py-8 text-center text-sm text-gray-400">Nothing needs you right now.</li>}
             {items.map((n) => (
               <li key={n.id}>
-                <button onClick={() => openNotice(n)} className={`w-full text-left px-4 py-3 hover:bg-gray-50 flex gap-3 ${n.read ? '' : 'bg-blue-50/40'}`}>
+                <button onClick={() => readIt(n)} aria-expanded={reading === n.id}
+                  className={`w-full text-left px-4 py-3 hover:bg-gray-50 flex gap-3 ${reading === n.id ? 'bg-empire-cream' : n.read ? '' : 'bg-blue-50/40'}`}>
                   <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${n.read ? 'bg-transparent' : 'bg-empire-gold'}`} />
                   <span className="min-w-0">
                     <span className={`block text-sm ${n.read ? 'text-gray-700' : 'font-semibold text-empire-navy'}`}>{n.title}</span>
-                    {n.body && <span className="block text-[12px] text-gray-500 line-clamp-2">{n.body}</span>}
+                    {n.body && <span className={`block text-[12px] text-gray-600 ${reading === n.id ? 'whitespace-pre-wrap' : 'line-clamp-2'}`}>{n.body}</span>}
                     <span className="block text-[11px] text-gray-400 mt-0.5">{ago(n.at)}</span>
                   </span>
                 </button>
+                {reading === n.id && (
+                  <div className="flex gap-2 px-4 pb-3 bg-empire-cream">
+                    {n.url && <button onClick={() => openNotice(n)} className="btn-navy py-1.5 px-3 text-xs">Open</button>}
+                    <button onClick={() => setReading(null)} className="flex items-center gap-1 rounded border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-700"><X size={13} /> Close</button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

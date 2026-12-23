@@ -2,13 +2,14 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, Check, Percent, Plus, Search } from 'lucide-react'
+import { ArrowLeft, Check, Pencil, Percent, Plus, Search } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { errorMessage, fmtMoney, getMeta, getRows, updateRow, type OpsRow } from '@/lib/ops'
 
 /**
  * Items: every item the business buys, installs and sells, searchable, with its cost and the price a quote
- * uses (cost plus the markup in Settings). Whoever can change the Items tab changes costs right in the list.
+ * uses (cost plus the markup in Settings). Whoever can change the Items tab changes costs right in the list,
+ * and Edit item opens the item's full form (description, make, model, capacity, supplier, warranty, active ...).
  */
 export default function ItemsPage() {
   const qc = useQueryClient()
@@ -155,6 +156,12 @@ export default function ItemsPage() {
                   <div className="text-right shrink-0">
                     <p className="text-[10px] text-gray-400">Quote price</p>
                     <p className="text-sm font-semibold text-empire-navy">{typed > 0 ? fmtMoney(sell(typed)) : '—'}</p>
+                    {canEdit && (
+                      <Link href={`/staff/sheet/?s=Items&k=${encodeURIComponent(it._key)}`}
+                        className="mt-1 inline-flex items-center gap-1 rounded border border-gray-200 px-2 py-0.5 text-[11px] text-empire-navy hover:border-empire-gold">
+                        <Pencil size={12} /> Edit item
+                      </Link>
+                    )}
                   </div>
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">

@@ -11,6 +11,8 @@ import {
 } from '@/lib/paydocs'
 import { fmtDate, fmtMoney } from '@/lib/ops'
 import { getAuthUser } from '@/lib/auth'
+import BackButton from '@/components/BackButton'
+import { confirmDelete } from '@/lib/confirm'
 
 const err = (e: any, d: string) => e?.response?.data?.message || e?.response?.data?.error || d
 const thisMonth = () => new Date().toISOString().slice(0, 7)
@@ -86,6 +88,7 @@ export default function PaymentDocs({ business: fixed }: { business?: 'SOLAR' | 
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
+          <div className="mb-2"><BackButton fallback={fixed === 'AUTOMOBILE' ? '/auto/tabs/' : fixed === 'SOLAR' ? '/staff/tabs/' : '/admin/'} /></div>
           <h1 className="text-xl font-semibold text-empire-navy flex items-center gap-2"><FolderOpen size={20} /> Payment documents</h1>
           <p className="text-sm text-gray-500 max-w-2xl">
             Upload receipts and transfer slips. PDFs are read for the date, amount, transaction ID and payer; check them, then link
@@ -277,7 +280,7 @@ function DocPanel({ doc, admin, businesses, onClose, onChanged, onDeleted }: {
   }
 
   async function remove() {
-    if (!confirm('Delete this document? It will no longer appear in the list.')) return
+    if (!(await confirmDelete('Delete this document? It will no longer appear in the list.', {}))) return
     try { await deletePayDoc(doc.id); toast.success('Deleted'); onDeleted() } catch (e) { toast.error(err(e, 'Could not delete')) }
   }
 

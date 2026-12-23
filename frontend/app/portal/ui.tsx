@@ -5,6 +5,7 @@ import { FileText, Paperclip, Trash2 } from 'lucide-react'
 import { errorMessage } from '@/lib/ops'
 import { markPasswordChanged } from '@/lib/auth'
 import { changePassword, deleteDoc, openDoc, uploadDoc, STATUS_LABEL, STATUS_TONE, type PortalDoc, type Submission } from '@/lib/portal'
+import { confirmDelete } from '@/lib/confirm'
 
 /* Small building blocks shared by every portal form */
 
@@ -111,7 +112,7 @@ export function DocUpload({
   }
 
   async function remove(id: number) {
-    if (!window.confirm('Remove this file?')) return
+    if (!(await confirmDelete('Remove this file?', { yes: 'Remove' }))) return
     try { await deleteDoc(id); onChange() } catch (err) { toast.error(errorMessage(err, 'Could not remove')) }
   }
 

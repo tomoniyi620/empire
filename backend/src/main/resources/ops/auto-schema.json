@@ -1224,6 +1224,14 @@
      "col": "S",
      "input": true,
      "type": "text"
+    },
+    {
+     "key": "customer_viewed",
+     "label": "Opened by the customer (from the link sent)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
     }
    ],
    "trigger": "quote_date"
@@ -1417,6 +1425,14 @@
      "label": "Notes",
      "col": "V",
      "input": true,
+     "type": "text"
+    },
+    {
+     "key": "customer_viewed",
+     "label": "Opened by the customer (from the link sent)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
      "type": "text"
     }
    ],

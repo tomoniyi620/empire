@@ -9,6 +9,7 @@ import { getAuthUser } from '@/lib/auth'
 import {
   BUSINESS_LABEL, CLAIM_STATUS, decideClaim, getClaims, openClaim, submitClaim, withdrawClaim, type Claim,
 } from '@/lib/paydocs'
+import { confirmDelete } from '@/lib/confirm'
 
 const today = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) }
 const TONE: Record<string, string> = {
@@ -73,7 +74,7 @@ export default function Claims({ base }: { base: '/staff' | '/auto' }) {
 
   const superAdmin = getAuthUser()?.role === 'SUPER_ADMIN'
   async function withdraw(c: Claim, asSuperAdmin = false) {
-    if (!window.confirm(asSuperAdmin ? 'Delete this claim for good? It is recorded in the audit log.' : 'Withdraw this claim?')) return
+    if (!(await confirmDelete(asSuperAdmin ? 'Delete this claim for good? It is recorded in the audit log.' : 'Withdraw this claim?', asSuperAdmin ? {} : { title: 'Withdraw claim', yes: 'Withdraw' }))) return
     try {
       await withdrawClaim(c.id)
       refresh()
@@ -90,7 +91,7 @@ export default function Claims({ base }: { base: '/staff' | '/auto' }) {
       <div className="flex items-center gap-2">
         <Link href={`${base}/tabs/`} aria-label="Back" className="p-1 -ml-1 text-gray-500"><ArrowLeft size={20} /></Link>
         <div>
-          <h1 className="font-heading text-lg font-semibold text-empire-navy">Expense claims</h1>
+                    <h1 className="font-heading text-lg font-semibold text-empire-navy">Expense claims</h1>
           <p className="text-[11px] text-gray-500">Paid for something for the company yourself? Upload the receipt to be paid back.</p>
         </div>
       </div>

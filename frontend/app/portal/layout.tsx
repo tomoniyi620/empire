@@ -1,4 +1,5 @@
-'use client'
+'use client'
+
 import SiteShare from '@/components/SiteShare'
 import InstallAppCard from '@/components/InstallApp'
 import NotificationBell from '@/components/NotificationBell'
@@ -116,6 +117,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </Link>
           <div className="flex items-center">
             {o?.staffApp && <Link href={homeFor(user)} className="text-xs text-gray-300 px-2 py-1 hover:text-empire-gold">Staff app</Link>}
+            <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
             <SiteShare />
             <NotificationBell home="/portal/" />
             <Link href="/portal/password/" aria-label="Change password" className="p-2 text-gray-300 hover:text-empire-gold"><KeyRound size={18} /></Link>

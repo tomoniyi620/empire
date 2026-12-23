@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { deleteTestAccount, errorMessage, getTestAccounts, previewTestAccount } from '@/lib/ops'
+import { confirmDelete } from '@/lib/confirm'
 
 /*
  * Pick a test account and delete it, with one press, together with everything linked to it:
@@ -24,7 +25,7 @@ export default function DeleteTestDataPage() {
 
   async function remove() {
     if (!chosen || !preview.data) return
-    if (!window.confirm(`Delete test account "${chosen.name}" and all ${preview.data.total} linked row(s), from its lead to its work and purchase orders? This cannot be undone.`)) return
+    if (!(await confirmDelete(`Delete test account "${chosen.name}" and all ${preview.data.total} linked row(s), from its lead to its work and purchase orders? This cannot be undone.`, {}))) return
     setBusy(true)
     try {
       const r = await deleteTestAccount(chosen.sheet, chosen.key)

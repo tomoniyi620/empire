@@ -50,6 +50,11 @@ public class SubmittedDocController {
         return send(service.proofFile(p.getUsername(), id));
     }
 
+    @GetMapping("/api/portal/paid-to-me/{paymentNo}/proof")
+    public ResponseEntity<byte[]> paidToMeProof(@PathVariable String paymentNo, @AuthenticationPrincipal UserDetails p) throws IOException {
+        return send(service.paidToMeProof(p.getUsername(), paymentNo));
+    }
+
     // ---------------------------------------------------------------- staff: expense claims
 
     @GetMapping("/api/claims")

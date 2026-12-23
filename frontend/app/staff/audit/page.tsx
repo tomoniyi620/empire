@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, History, Search } from 'lucide-react'
 import { getAuditTrail, getMeta, isAccounts } from '@/lib/ops'
+import BackButton from '@/components/BackButton'
 
 const when = (s: string) => {
   const d = new Date(s)
@@ -40,6 +41,7 @@ export default function AuditTrailPage() {
   return (
     <div className="space-y-3">
       <div>
+        <BackButton />
         <h1 className="text-base font-semibold text-empire-navy flex items-center gap-2"><History size={18} /> Audit trail</h1>
         <p className="text-xs text-gray-500">Every row added, changed (before and after) or deleted on the tabs you can see, settings changes and month closing. Newest first. Read only.</p>
       </div>

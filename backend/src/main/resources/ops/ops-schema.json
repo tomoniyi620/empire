@@ -186,7 +186,8 @@
   "cyberLevyPct": 0.005,
   "boxAutoSend": "No",
   "boxDailyCheck": "Yes",
-  "marketerOverridePct": 0.0025
+  "marketerOverridePct": 0.0025,
+  "quoteValidDays": 21
  },
  "packages": [
   {
@@ -270,7 +271,8 @@
     "Quotation_Lines",
     "Sales",
     "Marketers",
-    "Extended_Warranty"
+    "Extended_Warranty",
+    "Lessons_Learnt"
    ],
    "view": [
     "Leads",
@@ -292,7 +294,8 @@
     "Employees",
     "Warranty_Register",
     "Power_Sector_Watch",
-    "Shutdown_Boxes"
+    "Shutdown_Boxes",
+    "Lessons_Learnt"
    ]
   },
   "FINANCE": {
@@ -305,7 +308,8 @@
     "Referral_Payments",
     "Expenses",
     "Misc_Costs",
-    "Shutdown_Boxes"
+    "Shutdown_Boxes",
+    "Lessons_Learnt"
    ],
    "view": [
     "Customers",
@@ -327,7 +331,8 @@
     "Inventory",
     "Employees",
     "Warranty_Register",
-    "Shutdown_Boxes"
+    "Shutdown_Boxes",
+    "Lessons_Learnt"
    ]
   },
   "OPERATIONS": {
@@ -346,7 +351,8 @@
     "Suppliers",
     "Technicians",
     "Feedback",
-    "Shutdown_Boxes"
+    "Shutdown_Boxes",
+    "Lessons_Learnt"
    ],
    "view": [
     "Customers",
@@ -369,7 +375,8 @@
     "Feedback",
     "Items",
     "Package_BOM",
-    "Shutdown_Boxes"
+    "Shutdown_Boxes",
+    "Lessons_Learnt"
    ]
   }
  },
@@ -432,6 +439,7 @@
      "options": [
       "Marketer referral",
       "Customer referral",
+      "Employee referral",
       "Walk-in",
       "Social media",
       "Website",
@@ -448,6 +456,18 @@
      "input": true,
      "ref": {
       "sheet": "Marketers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "referring_employee",
+     "label": "Referring employee (when Source is Employee referral)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "ref": {
+      "sheet": "Employees",
       "col": "B"
      },
      "type": "ref"
@@ -1502,6 +1522,14 @@
      "col": "V",
      "input": false,
      "type": "money"
+    },
+    {
+     "key": "customer_viewed",
+     "label": "Opened by the customer (from the link sent)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
     }
    ]
   },
@@ -2107,6 +2135,17 @@
      "type": "select"
     },
     {
+     "key": "marketer_type",
+     "label": "Type (freelance: commission and bonuses only; paid: on a salary)",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Freelance",
+      "Paid (on salary)"
+     ]
+    },
+    {
      "key": "recruited_by",
      "label": "Brought in by (marketer)",
      "col": "",
@@ -2160,6 +2199,13 @@
      "key": "override_when_all_paid",
      "label": "Override when recruits' customers finish paying (₦)",
      "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "bonuses_awarded",
+     "label": "Bonuses awarded (₦)",
      "input": false,
      "appOnly": true,
      "type": "money"
@@ -2546,6 +2592,14 @@
      "col": "R",
      "input": false,
      "type": "money"
+    },
+    {
+     "key": "customer_viewed",
+     "label": "Opened by the customer (from the link sent)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
     }
    ]
   },
@@ -3041,13 +3095,14 @@
     },
     {
      "key": "payment_for",
-     "label": "For (commission on own referrals, or override on a recruit's sale)",
+     "label": "For (commission on own referrals, override on a recruit's sale, or a bonus)",
      "col": "",
      "input": true,
      "appOnly": true,
      "options": [
       "Commission",
-      "Override"
+      "Override",
+      "Bonus"
      ],
      "type": "select"
     },
@@ -6836,6 +6891,121 @@
      "key": "notes",
      "label": "Notes",
      "col": "M",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Lessons_Learnt",
+   "title": "Lessons Learnt",
+   "prefix": "LL-",
+   "digits": 4,
+   "trigger": "what_happened",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "lesson_id",
+     "label": "Lesson ID",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "area",
+     "label": "Area",
+     "col": "C",
+     "input": true,
+     "options": [
+      "Missed lead",
+      "Lost quote",
+      "Cancelled sale",
+      "Slow payment",
+      "Installation",
+      "Customer service",
+      "Supplier or stock",
+      "Marketing",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "related_id",
+     "label": "Related ID (lead, quote, sale ...)",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "what_happened",
+     "label": "What happened",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "why",
+     "label": "Why it happened",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "lesson",
+     "label": "Lesson learnt",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "action",
+     "label": "What we will do differently",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "owner",
+     "label": "Owner",
+     "col": "I",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "due_date",
+     "label": "Action due by",
+     "col": "J",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "K",
+     "input": true,
+     "options": [
+      "Open",
+      "In progress",
+      "Done"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
      "input": true,
      "type": "text"
     }

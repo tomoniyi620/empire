@@ -9,6 +9,7 @@ import toast from 'react-hot-toast'
 import { simulate } from '@/lib/loan'
 import SolarNeeds, { type FinancePick, type Simulation } from '@/components/ops/SolarNeeds'
 import AttachToLead from '@/components/ops/AttachToLead'
+import BackButton from '@/components/BackButton'
 
 const TERMS = [3, 6, 9, 12, 18, 24]
 const CUSTOM = '__custom__'
@@ -49,6 +50,7 @@ export default function SimulationPage() {
   return (
     <div className="space-y-8">
       <div>
+        <BackButton />
         <h1 className="font-heading text-xl font-semibold text-empire-navy">Tools</h1>
         <p className="text-[11px] text-gray-500">Size a solar system from what the customer runs, then see how they can pay for it.</p>
       </div>

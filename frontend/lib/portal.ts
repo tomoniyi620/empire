@@ -187,6 +187,8 @@ export const sendProof = (file: File, f: { amount: string; date: string; referen
 }
 export const withdrawProof = (id: number) => api.delete(`/portal/payment-proofs/${id}`)
 export const openProof = (id: number) => openDoc(id, `/portal/payment-proofs/${id}/file`)
+/** Marketers: the proof (transfer receipt) of a commission payment Empire made to them. */
+export const openPaidProof = (paymentNo: string) => openDoc(0, `/portal/paid-to-me/${encodeURIComponent(paymentNo)}/proof`)
 
 /** Opens a private document in a new tab (the request carries the sign-in token). */
 export async function openDoc(id: number, path = `/portal/documents/${id}/file`) {

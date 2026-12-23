@@ -125,6 +125,7 @@ public class OpsWorkflow {
             });
             return;
         }
+        if (sheet.equals("Quotations")) quoteDates(row, LocalDate.now(LAGOS), service.settings().path("quoteValidDays").asInt(21));
         if (sheet.equals("Quotations") && has(row, "assessment_id") && !has(row, "lead_id")) {
             find(service.computedAll(), "Site_Assessments", "assessment_id", str(row, "assessment_id"))
                     .filter(a -> has(a, "lead_id")).ifPresent(a -> row.put("lead_id", a.get("lead_id")));
@@ -142,6 +143,15 @@ public class OpsWorkflow {
                 if (!has(row, "phone") && has(l, "phone")) row.put("phone", l.get("phone"));
             });
         }
+    }
+
+    /** A new quote: dated today when no date is given, and valid for quoteValidDays (3 weeks) from its date unless a date is typed. */
+    static void quoteDates(Map<String, Object> row, LocalDate today, int validDays) {
+        if (!has(row, "quote_date")) row.put("quote_date", today.toString());
+        if (has(row, "valid_until")) return;
+        LocalDate from;
+        try { from = LocalDate.parse(str(row, "quote_date").substring(0, 10)); } catch (RuntimeException e) { from = today; }
+        row.put("valid_until", from.plusDays(validDays > 0 ? validDays : 21).toString());
     }
 
     private static String today() {

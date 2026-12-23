@@ -129,6 +129,29 @@ public class SubmittedDocService {
         return d;
     }
 
+    /** The sheet of payments Empire makes to this kind of portal user (marketers' commission), or null. */
+    static String paidToSheet(User.Role r) {
+        return r == User.Role.MARKETER ? "Referral_Payments" : r == User.Role.AUTO_MARKETER ? "Auto_Marketer_Payments" : null;
+    }
+
+    /** Proof of a payment Empire made to this marketer (the transfer receipt Finance attached to it). Their own payments only. */
+    public PaymentDoc paidToMeProof(String username, String paymentNo) {
+        User u = portal.portalUser(username);
+        String sheet = paidToSheet(u.getRole());
+        if (sheet == null) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This portal has no payments from Empire");
+        String no = paymentNo == null ? "" : paymentNo.trim();
+        boolean mine = ops.computedAll().getOrDefault(sheet, List.of()).stream().anyMatch(r ->
+                no.equalsIgnoreCase(text(r.get("payment_no")))
+                        && u.getPartyName() != null && u.getPartyName().trim().equalsIgnoreCase(text(r.get("marketer"))));
+        if (!mine) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No such payment to you");
+        return repo.findByLinkedSheetAndLinkedKey(sheet, no).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No proof of payment attached yet"));
+    }
+
+    private static String text(Object v) {
+        return v == null ? "" : String.valueOf(v).trim();
+    }
+
     private static String portalName(User.Role r) {
         return switch (r) {
             case CUSTOMER -> "customer";

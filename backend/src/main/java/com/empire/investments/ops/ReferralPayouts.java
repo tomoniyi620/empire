@@ -76,7 +76,8 @@ public class ReferralPayouts {
         }
         Map<String, List<Map<String, Object>>> paysBy = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (Map<String, Object> p : d.getOrDefault("Referral_Payments", List.of()))
-            if (has(p, "marketer")) paysBy.computeIfAbsent(str(p, "marketer"), k -> new ArrayList<>()).add(p);
+            // bonuses are owed on top of commission: they never cover it
+            if (has(p, "marketer") && !OpsCalculator.isBonus(p)) paysBy.computeIfAbsent(str(p, "marketer"), k -> new ArrayList<>()).add(p);
 
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map.Entry<String, List<Map<String, Object>>> e : salesBy.entrySet()) {

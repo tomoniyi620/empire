@@ -1,4 +1,6 @@
 'use client'
+import { useMemo, useState } from 'react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { fmtReport, type ReportBlock, type ReportColType } from '@/lib/ops'
 
@@ -16,6 +18,8 @@ const STATUS_STYLE: Record<string, string> = {
   'Setup not finished': 'bg-amber-50 text-amber-800', Inactive: 'bg-gray-100 text-gray-700',
   Watched: 'bg-green-50 text-green-700', 'All watched': 'bg-green-50 text-green-700', Started: 'bg-amber-50 text-amber-800',
   'In progress': 'bg-amber-50 text-amber-800', 'Not started': 'bg-red-50 text-red-700',
+  'Not yet': 'bg-amber-50 text-amber-800', Yes: 'bg-green-50 text-green-700', Expired: 'bg-amber-50 text-amber-800', Rejected: 'bg-red-50 text-red-700',
+  Open: 'bg-amber-50 text-amber-800', Done: 'bg-green-50 text-green-700', New: 'bg-blue-50 text-blue-700',
   Act: 'bg-red-50 text-red-700', Focus: 'bg-green-50 text-green-700', Watch: 'bg-amber-50 text-amber-800', Info: 'bg-gray-100 text-gray-700',
 }
 
@@ -29,7 +33,11 @@ function Cell({ type, v, bold }: { type: ReportColType; v: any; bold?: boolean }
 }
 
 export function Block({ block }: { block: ReportBlock }) {
-  if (block.type === 'kv') {
+  if (block.type === 'kv') return <KvBlock block={block} />
+  return <TableBlock block={block} />
+}
+
+function KvBlock({ block }: { block: Extract<ReportBlock, { type: 'kv' }> }) {
     return (
       <section className="bg-white rounded-lg border border-gray-100 p-3 break-inside-avoid">
         {block.title && <h2 className="text-xs font-semibold uppercase tracking-wide text-empire-navy mb-2">{block.title}</h2>}
@@ -45,18 +53,56 @@ export function Block({ block }: { block: ReportBlock }) {
         </dl>
       </section>
     )
-  }
+}
 
-  const { columns, rows, total } = block
-  const right = (t: ReportColType) => t === 'money' || t === 'number' || t === 'percent'
+const NUMERIC = (t: ReportColType) => t === 'money' || t === 'number' || t === 'percent'
+
+function TableBlock({ block }: { block: Extract<ReportBlock, { type: 'table' }> }) {
+  const { columns, rows: allRows, total } = block
+  const right = NUMERIC
+  // tables with section headings keep their order; the rest sort on a tap of a column heading
+  const sortable = allRows.length > 1 && !allRows.some((r) => r._heading)
+  const [sort, setSort] = useState<{ key: string; dir: 1 | -1 } | null>(null)
+  const [q, setQ] = useState('')
+  const rows = useMemo(() => {
+    let out = allRows
+    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    if (words.length) out = out.filter((r) => {
+      const hay = columns.map((c) => String(r[c.key] ?? '')).join(' ').toLowerCase()
+      return words.every((w) => hay.includes(w))
+    })
+    if (sort) {
+      const col = columns.find((c) => c.key === sort.key)
+      const num = col && NUMERIC(col.type)
+      out = [...out].sort((a, b) => {
+        const x = a[sort.key], y = b[sort.key]
+        const ex = x === null || x === undefined || x === '', ey = y === null || y === undefined || y === ''
+        if (ex !== ey) return ex ? 1 : -1 // blanks always last
+        if (num) return (Number(x) - Number(y)) * sort.dir
+        return String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: 'base' }) * sort.dir
+      })
+    }
+    return out
+  }, [allRows, columns, q, sort])
+  function tap(key: string, type: ReportColType) {
+    if (!sortable) return
+    setSort((s) => s && s.key === key ? (s.dir === (NUMERIC(type) ? -1 : 1) ? { key, dir: (s.dir * -1) as 1 | -1 } : null)
+      : { key, dir: NUMERIC(type) || type === 'date' ? -1 : 1 })
+  }
   return (
     <section className="bg-white rounded-lg border border-gray-100">
       <h2 className="text-xs font-semibold uppercase tracking-wide text-empire-navy px-3 pt-3 pb-2">
-        {block.title} <span className="text-gray-400 normal-case font-normal">· {rows.length} {rows.length === 1 ? 'row' : 'rows'}</span>
+        {block.title} <span className="text-gray-400 normal-case font-normal">· {q ? `${rows.length} of ${allRows.length}` : rows.length} {allRows.length === 1 ? 'row' : 'rows'}</span>
       </h2>
+      {allRows.length > 12 && (
+        <label className="mx-3 mb-2 flex items-center gap-2 border border-gray-200 rounded-md px-2 py-1.5 print:hidden" data-html2canvas-ignore>
+          <Search size={14} className="text-gray-400 shrink-0" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search this table" className="flex-1 min-w-0 text-sm outline-none bg-transparent" />
+        </label>
+      )}
       {block.note && <p className="px-3 pb-2 text-[11px] text-gray-500">{block.note}</p>}
       {rows.length === 0 ? (
-        <p className="px-3 pb-3 text-sm text-gray-500">Nothing to show yet.</p>
+        <p className="px-3 pb-3 text-sm text-gray-500">{q ? 'Nothing matches your search.' : 'Nothing to show yet.'}</p>
       ) : (
         <div className="overflow-x-auto print:overflow-visible">
           <table className="min-w-full text-xs">
@@ -64,7 +110,15 @@ export function Block({ block }: { block: ReportBlock }) {
               <tr>
                 {columns.map((c, ci) => (
                   <th key={c.key} className={cn('px-2.5 py-2 font-medium whitespace-nowrap', right(c.type) ? 'text-right' : 'text-left',
-                    ci === 0 && 'sticky left-0 bg-empire-cream')}>{c.label}</th>
+                    ci === 0 && 'sticky left-0 bg-empire-cream')} aria-sort={sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+                    {sortable ? (
+                      <button type="button" onClick={() => tap(c.key, c.type)} className={cn('inline-flex items-center gap-1 hover:text-empire-navy', sort?.key === c.key && 'text-empire-navy font-semibold')}
+                        title="Tap to sort">
+                        {c.label}
+                        {sort?.key === c.key ? (sort.dir === 1 ? <ArrowUp size={12} /> : <ArrowDown size={12} />) : <ArrowUpDown size={11} className="opacity-40 print:hidden" />}
+                      </button>
+                    ) : c.label}
+                  </th>
                 ))}
               </tr>
             </thead>

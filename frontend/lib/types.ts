@@ -57,6 +57,8 @@ export interface MediaFile {
 export interface User {
   id: number
   username: string
+  fullName?: string | null
+  phone?: string | null
   email: string
   role: UserRole
   department?: Department | null

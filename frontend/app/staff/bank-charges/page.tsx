@@ -7,6 +7,7 @@ import { AlertTriangle, CheckCircle2, ChevronDown, FileText, Landmark, RefreshCw
 import toast from 'react-hot-toast'
 import { errorMessage, fmtDate, fmtMoney } from '@/lib/ops'
 import { getBankMonths, getBankTransfers, openStatement, refreshBankCharges, submitStatement, type BankMonth } from '@/lib/bankCharges'
+import BackButton from '@/components/BackButton'
 
 const SHEET_TITLE: Record<string, string> = {
   Expenses: 'Expenses', Misc_Costs: 'Misc costs', Referral_Payments: 'Referral Payments', Payroll: 'Payroll',
@@ -61,6 +62,7 @@ function BankCharges() {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
+          <BackButton />
           <h1 className="font-heading text-xl font-semibold text-empire-navy flex items-center gap-2"><Landmark size={20} /> Bank charges</h1>
           <p className="text-[11px] text-gray-500">
             The app charges every bank transfer out from {fmtDate(from)} and books it under Expenses (category Bank charges), or on a

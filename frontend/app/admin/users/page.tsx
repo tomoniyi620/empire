@@ -20,8 +20,8 @@ const PORTAL_LABELS: Record<string, string> = {
   AUTO_CUSTOMER: 'Car buyer', AUTO_CLIENT: 'Car owner (fleet)', AUTO_VENDOR: 'Fleet operator', AUTO_MARKETER: 'Auto marketer',
 }
 const csv = (s?: string | null) => (s || '').split(/[,\s]+/).filter(Boolean)
-type Form = { username: string; email: string; password: string; role: UserRole; department: string; extraDepartments: string[]; manager: boolean; partyName: string; extraRoles: string[]; active: boolean }
-const EMPTY: Form = { username: '', email: '', password: '', role: 'ADMIN', department: '', extraDepartments: [], manager: false, partyName: '', extraRoles: [], active: true }
+type Form = { fullName: string; phone: string; username: string; email: string; password: string; role: UserRole; department: string; extraDepartments: string[]; manager: boolean; partyName: string; extraRoles: string[]; active: boolean }
+const EMPTY: Form = { fullName: '', phone: '', username: '', email: '', password: '', role: 'ADMIN', department: '', extraDepartments: [], manager: false, partyName: '', extraRoles: [], active: true }
 
 export default function UsersPage() {
   const router = useRouter()
@@ -88,7 +88,7 @@ function UsersContent({ me }: { me: any }) {
   }
 
   function openEdit(user: User) {
-    setForm({ username: user.username, email: user.email, password: '', role: user.role, department: user.department || '',
+    setForm({ fullName: user.fullName || '', phone: user.phone || '', username: user.username, email: user.email, password: '', role: user.role, department: user.department || '',
       extraDepartments: csv(user.extraDepartments), manager: !!user.manager, partyName: user.partyName || '', extraRoles: csv(user.extraRoles), active: user.active })
     setModal({ mode: 'edit', user })
   }
@@ -166,7 +166,10 @@ function UsersContent({ me }: { me: any }) {
                       <div className="w-8 h-8 bg-empire-navy rounded-full flex items-center justify-center text-empire-gold text-xs font-bold">
                         {user.username.charAt(0).toUpperCase()}
                       </div>
-                      {user.username}
+                      <span className="min-w-0">
+                        <span className="block">{user.username}</span>
+                        {(user.fullName || user.phone) && <span className="block text-xs font-normal text-gray-500">{[user.fullName, user.phone].filter(Boolean).join(' · ')}</span>}
+                      </span>
                     </td>
                     <td className="px-4 py-3 text-gray-600">{user.email}</td>
                     <td className="px-4 py-3">
@@ -311,16 +314,28 @@ function UsersContent({ me }: { me: any }) {
               </h3>
               <button onClick={closeModal} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
             </div>
-            <form onSubmit={handleSubmit} className="p-5 space-y-4">
+            <form onSubmit={handleSubmit} autoComplete="off" className="p-5 space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Full name *</label>
+                <input required={modal.mode === 'create'} value={form.fullName} name="new-user-fullname" autoComplete="off" maxLength={150}
+                  onChange={(e) => setForm({ ...form, fullName: e.target.value })} placeholder="e.g. Ngozi Adaeze Okafor"
+                  className="w-full border border-gray-200 rounded px-3 py-2 text-sm" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Phone number *</label>
+                <input required={modal.mode === 'create'} type="tel" inputMode="tel" value={form.phone} name="new-user-phone" autoComplete="off" maxLength={30}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="e.g. 0803 123 4567"
+                  className="w-full border border-gray-200 rounded px-3 py-2 text-sm" />
+              </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Username *</label>
-                <input required value={form.username} disabled={modal.mode === 'edit'}
+                <input required value={form.username} disabled={modal.mode === 'edit'} name="new-user-username" autoComplete="off" data-lpignore="true"
                   onChange={(e) => setForm({ ...form, username: e.target.value })}
                   className="w-full border border-gray-200 rounded px-3 py-2 text-sm disabled:bg-gray-50" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email *</label>
-                <input required type="email" value={form.email}
+                <input required type="email" value={form.email} name="new-user-email" autoComplete="off"
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   className="w-full border border-gray-200 rounded px-3 py-2 text-sm" />
               </div>
@@ -328,7 +343,7 @@ function UsersContent({ me }: { me: any }) {
                 <label className="block text-sm font-medium text-gray-700 mb-1">
                   Password {modal.mode === 'edit' ? '(leave blank to keep)' : '(leave blank for a temporary one)'}
                 </label>
-                <input type="password" value={form.password}
+                <input type="password" value={form.password} name="new-user-password" autoComplete="new-password"
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
                   className="w-full border border-gray-200 rounded px-3 py-2 text-sm" />
               </div>

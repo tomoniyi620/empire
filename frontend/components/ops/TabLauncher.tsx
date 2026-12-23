@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import {
-  AlertTriangle, ArrowLeftRight, Banknote, MessageCircle, Star, Boxes, Briefcase, Calculator, CalendarClock, Car, ChevronRight, ClipboardCheck, ClipboardList, GripVertical, Percent, PieChart, Lightbulb, Clock, BarChart3, LineChart, Coins, CreditCard, Eye, Factory,
+  AlertTriangle, ArrowLeftRight, Banknote, MessageCircle, Star, Boxes, Briefcase, Calculator, CalendarClock, Car, ChevronRight, Clapperboard, ClipboardCheck, ClipboardList, GripVertical, Percent, PieChart, Lightbulb, Clock, BarChart3, LineChart, Coins, CreditCard, Eye, Factory,
   FileBarChart, FileOutput, FileSpreadsheet, FileText, FolderOpen, Gauge, HandCoins, HardHat, History, Landmark, Layers, LayoutGrid, List, Megaphone,
   MessageSquare, Package, PiggyBank, Receipt, Rocket, Search, ShieldAlert, ShieldCheck, ShoppingCart, TrendingUp, Truck, Undo2, UserPlus, Users, Wallet, Wrench, Zap,
   type LucideIcon,
@@ -25,6 +25,7 @@ export const LOOK: Record<string, [LucideIcon, string]> = {
   Technicians: [HardHat, '#d97706'], Feedback: [MessageSquare, '#06b6d4'], Items: [Package, '#9333ea'], Package_BOM: [Layers, '#6d28d9'],
   Employees: [Users, '#0f766e'], Auto_Employees: [Users, '#0f766e'], Payroll: [Banknote, '#15803d'], Auto_Payroll: [Banknote, '#15803d'],
   'payroll-report': [FileBarChart, '#65a30d'], Loans: [Landmark, '#b45309'], Loan_Payments: [PiggyBank, '#c2410c'],
+  Lessons_Learnt: [Lightbulb, '#f59e0b'], 'report-lessons_learnt': [Lightbulb, '#f59e0b'],
   Market_Indicators: [TrendingUp, '#0ea5e9'], Power_Sector_Watch: [Zap, '#eab308'], audit: [History, '#94a3b8'], claims: [Wallet, '#f5a623'],
 }
 const SPARE = ['#6366f1', '#14b8a6', '#f97316', '#0ea5e9', '#a855f7', '#22c55e', '#ef4444', '#eab308']
@@ -46,6 +47,7 @@ Object.assign(LOOK, {
   'portal-install': [Zap, '#eab308'], 'portal-pay': [CreditCard, '#2563eb'], 'portal-docs': [FolderOpen, '#a16207'],
   'portal-agreement': [FileText, '#64748b'], 'portal-account': [Users, '#14b8a6'], 'portal-invite': [Megaphone, '#ec4899'],
   'portal-cars': [Car, '#0284c7'], 'portal-simulator': [Calculator, '#f59e0b'], 'portal-statements': [FileBarChart, '#0891b2'], 'portal-commission': [Coins, '#ca8a04'],
+  'portal-marketing': [Clapperboard, '#9333ea'], 'marketing-materials': [Clapperboard, '#9333ea'], 'marketer-payouts': [HandCoins, '#16a34a'],
 })
 /** Reports (Reports tab): keyed report-<id>. */
 Object.assign(LOOK, {

@@ -10,6 +10,8 @@ import { emailUrl } from '@/lib/share'
 import RunningCostsBox from '@/components/ops/RunningCostsBox'
 import { ALWAYS_VAT, fmtDate, fmtMoney, fmtReport, getMeta, getReport, getRows, getRunningCosts, paymentConfirmed, type OpsMeta, type OpsRow, type ReportBlock } from '@/lib/ops'
 import { useSiteImages } from '@/lib/siteImages'
+import api from '@/lib/api'
+import { shareOrigin } from '@/lib/site'
 import Tagline, { TAGLINE } from '@/components/Tagline'
 
 /**
@@ -43,6 +45,8 @@ const NEEDS: Record<string, string[]> = {
 }
 const DOC_NAME: Record<string, string> = { assessment: 'Site assessment', quote: 'Quotation', invoice: 'Invoice', receipt: 'Receipt', po: 'Purchase order', wo: 'Work order',
   auto_quote: 'Quotation', auto_invoice: 'Invoice', auto_receipt: 'Receipt', auto_voucher: 'Payment voucher', auto_statement: 'Statement' }
+/** Documents sent with a "view online" link (opening it is reported back to staff). */
+const LINKED_DOCS = ['quote', 'invoice', 'receipt', 'auto_quote', 'auto_invoice', 'auto_receipt']
 const BACK: Record<string, string> = { assessment: 'Site_Assessments', quote: 'Quotations', invoice: 'Invoices', receipt: 'Payments', po: 'Purchase_Orders', wo: 'Work_Orders',
   auto_quote: 'Auto_Quotations', auto_invoice: 'Auto_Invoices', auto_receipt: 'Auto_Buyer_Payments' }
 
@@ -81,6 +85,7 @@ function PrintView() {
   const [busy, setBusy] = useState<'' | 'save' | 'send'>('')
   const [pdf, setPdf] = useState<File | null>(null)
   const [sendOpen, setSendOpen] = useState(false)
+  const [viewLink, setViewLink] = useState('')
 
   if (!NEEDS[doc]) return <p className="text-sm text-red-600">Unknown document.</p>
   if (isLoading) return <p className="text-sm text-gray-500">Loading…</p>
@@ -135,12 +140,27 @@ function PrintView() {
   async function openSend() {
     setBusy('send')
     const f = await getPdf()
+    // quotes, invoices and receipts go with a "view online" link: staff are told when the customer opens it
+    if (f && LINKED_DOCS.includes(doc) && !viewLink) {
+      try {
+        const fd = new FormData()
+        fd.append('file', f)
+        fd.append('doc', doc)
+        fd.append('id', id)
+        fd.append('name', DOC_NAME[doc])
+        const r = await api.post<{ path: string }>('/doc-links', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+        setViewLink(`${shareOrigin()}${r.data.path}`)
+      } catch {
+        toast('Sent without the view link (it could not be made just now).', { icon: 'ℹ️' })
+      }
+    }
     setBusy('')
     if (f) setSendOpen(true)
   }
   const message = [
     `Good day${to.name ? ` ${to.name}` : ''},`,
     `Please find attached ${docName.toLowerCase()} ${to.number || id} from ${props.s.companyName || 'Empire International Limited'}.`,
+    viewLink ? `View it online: ${viewLink}` : '',
     to.amount ? `Amount: ${to.amount}.` : '',
     `Questions? Call ${props.s.phone || ''}.`,
     '',

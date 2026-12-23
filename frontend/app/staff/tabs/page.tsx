@@ -1,4 +1,5 @@
 'use client'
+import Greetings from '@/components/Greetings'
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import TabLauncher, { type App, type Group } from '@/components/ops/TabLauncher'
@@ -26,8 +27,9 @@ export default function TabsPage() {
     if (!meta) return []
     const byName = new Map<string, OpsSheet>(meta.sheets.map((s): [string, OpsSheet] => [s.name, s]))
     const raw: { label: string; names: string[] }[] = meta.user.admin
-      ? DEPT_ORDER.map((d) => ({ label: meta.departments[d].label, names: meta.departments[d].edit }))
+      ? DEPT_ORDER.map((d) => ({ label: meta.departments[d].label, names: meta.departments[d].edit.filter((n) => n !== 'Lessons_Learnt') }))
           .concat([
+            { label: 'Learning from what went wrong', names: ['Lessons_Learnt'] },
             { label: 'Payroll and company (admins only)', names: ['Payroll', 'Employees', 'Loans', 'Loan_Payments'] },
             { label: 'Reference', names: ['Items', 'Package_BOM', 'Employees'] },
           ])
@@ -68,6 +70,7 @@ export default function TabsPage() {
         if (n === 'Work_Orders' && (meta.user.admin || myDepts(meta).includes('OPERATIONS'))) return [tab(n), { key: 'qaqc', href: '/staff/qaqc/', title: 'QA/QC checklist' }]
         if (n === (byName.has('Auto_Payroll') && isAccounts(meta) && !meta.user.admin ? 'Auto_Payroll' : 'Payroll'))
           return [tab(n), { key: 'payroll-report', href: '/staff/report/?r=payroll', title: 'Payroll report' }]
+        if (n === 'Lessons_Learnt') return [tab(n), { key: 'report-lessons_learnt', href: '/staff/report/?r=lessons_learnt', title: 'Lessons learnt report' }]
         if (n === 'Payments') return [tab(n), { key: 'receipts', href: '/staff/receipts/', title: 'Receipts' }, { key: 'payment-documents', href: '/staff/payment-documents/', title: 'Payment documents' }]
         return [tab(n)]
       })
@@ -75,6 +78,9 @@ export default function TabsPage() {
     }).filter((g) => g.apps.length > 0)
     // everyone: expense claims; Accounts: the audit trail; no Payments tab: uploading payment documents
     const more: App[] = [{ key: 'claims', href: '/staff/claims/', title: 'Expense claims' }]
+    if (byName.has('Referral_Payments')) more.push({ key: 'marketer-payouts', href: '/staff/marketer-payouts/', title: 'Marketers owed money (pay with proof)' })
+    if (meta.user.admin || myDepts(meta).some((d) => ['SALES', 'AUTO_SALES', 'AUTOMOBILE'].includes(d)))
+      more.push({ key: 'marketing-materials', href: '/staff/marketing/', title: 'Marketing materials (for marketers)' })
     if (isAccounts(meta)) more.push({ key: 'audit', href: '/staff/audit/', title: 'Audit trail' })
     if (isAccounts(meta) || myDepts(meta).includes('FINANCE')) more.push({ key: 'bank-charges', href: '/staff/bank-charges/', title: 'Bank charges and statements' })
     if (!byName.has('Payments')) more.push({ key: 'payment-documents', href: '/staff/payment-documents/', title: 'Payment documents' })
@@ -92,5 +98,5 @@ export default function TabsPage() {
   }
 
   const name = ((meta.user.username || '').split(/[._\s@]/)[0] || '').replace(/^./, (c) => c.toUpperCase())
-  return <TabLauncher groups={groups} name={name} />
+  return <div className="space-y-4"><Greetings /><TabLauncher groups={groups} name={name} /></div>
 }

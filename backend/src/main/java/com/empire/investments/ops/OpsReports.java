@@ -34,6 +34,7 @@ public class OpsReports {
             new Def("receivables", "Receivables (financed sales)", "Money", Set.of("FINANCE")),
             new Def("past_due_loans", "Past due loans", "Money", Set.of("FINANCE")),
             new Def("repayment_schedule", "Repayment schedule", "Money", Set.of("FINANCE")),
+            new Def("payments_out", "Who we paid (marketers, technicians, staff, suppliers)", "Money", Set.of("FINANCE", "AUTO_FINANCE")),
             new Def("vat_summary", "VAT summary by month", "VAT", Set.of("FINANCE")),
             new Def("vat_register", "VAT register", "VAT", Set.of("FINANCE")),
             new Def("profitability", "Profitability", "Company (admins only)", Set.of()),
@@ -45,6 +46,7 @@ public class OpsReports {
             new Def("payroll", "Payroll (both businesses)", "Payroll", Set.of()),
             new Def("warranty", "Warranty report", "Warranty", Set.of("OPERATIONS", "SALES", "FINANCE")),
             new Def("shutdown_boxes", "Shutdown boxes", "Shutdown boxes", Set.of("OPERATIONS", "FINANCE")),
+            new Def("lessons_learnt", "Lessons learnt: missed leads, lost quotes and sales", "Sales", Set.of("SALES", "FINANCE", "OPERATIONS")),
             new Def("people", "Customers, technicians, marketers and suppliers", "People", Set.of("SALES", "FINANCE", "OPERATIONS")),
             new Def("auto_dashboard", "Automobile dashboard", "Automobile", Set.of("AUTOMOBILE", "AUTO_SALES", "AUTO_FINANCE", "AUTO_OPERATIONS")),
             new Def("auto_profitability", "Automobile profitability", "Automobile (admins only)", Set.of()),
@@ -102,6 +104,10 @@ public class OpsReports {
         Map<String, Object> r = "training_videos".equals(id) && training != null ? training.report()
                 : "people".equals(id) || "auto_people".equals(id)
                 ? PeopleReports.build(new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS)), peopleLogins(), "auto_people".equals(id))
+                : "payments_out".equals(id)
+                ? PaymentsOutReport.build(new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS)), params.getOrDefault("period", ""),
+                        access.isAdmin(user) || (access.isAccounts(user) && access.accountsPayroll()),
+                        access.isAdmin(user) || access.isAccounts(user))
                 : "shutdown_boxes".equals(id)
                 ? shutdownBoxes(new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS)),
                         new Ctx(service.computedAll(), service.settings(), LocalDate.now(LAGOS)), portalLogins())
@@ -118,6 +124,7 @@ public class OpsReports {
             case "receivables" -> receivables(c);
             case "past_due_loans" -> pastDue(c);
             case "repayment_schedule" -> repaymentSchedule(c, params.getOrDefault("sale", ""));
+            case "payments_out" -> PaymentsOutReport.build(c, params.getOrDefault("period", ""), true, true);
             case "vat_summary" -> vatSummary(c);
             case "vat_register" -> vatRegister(c);
             case "profitability" -> profitability(c);
@@ -129,6 +136,7 @@ public class OpsReports {
             case "warranty" -> warranty(c);
             case "shutdown_boxes" -> shutdownBoxes(c, null, Map.of());
             case "people" -> PeopleReports.build(c, Map.of(), false);
+            case "lessons_learnt" -> LessonsReport.build(c);
             case "auto_people" -> PeopleReports.build(c, Map.of(), true);
             case "auto_dashboard" -> AutoReports.dashboard(c);
             case "auto_profitability" -> AutoReports.profitability(c);

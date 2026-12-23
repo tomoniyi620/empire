@@ -10,6 +10,7 @@ import { errorMessage, fmtDate } from '@/lib/ops'
 import { getAuthUser } from '@/lib/auth'
 import { approveForm, deleteForm, getReview, openDoc, rejectForm, FORM_TITLES, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, type NewLogin } from '@/lib/portal'
 import checklist from '@/lib/qaqc-checklist.json'
+import { confirmDelete } from '@/lib/confirm'
 
 export default function ReviewPage() {
   return (
@@ -193,7 +194,7 @@ function Review() {
 
   const superAdmin = getAuthUser()?.role === 'SUPER_ADMIN'
   async function remove() {
-    if (!window.confirm(`Delete this ${FORM_TITLES[s!.type].toLowerCase()} from ${s!.partyName} for good, with its documents?\n\nThis cannot be undone. It is recorded in the audit log.`)) return
+    if (!(await confirmDelete(`Delete this ${FORM_TITLES[s!.type].toLowerCase()} from ${s!.partyName} for good, with its documents?\n\nThis cannot be undone. It is recorded in the audit log.`, {}))) return
     setBusy(true)
     try {
       await deleteForm(s!.id)

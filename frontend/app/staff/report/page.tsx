@@ -11,8 +11,8 @@ import SendDoc from '@/components/ops/SendDoc'
 import Tagline, { TAGLINE } from '@/components/Tagline'
 
 /** Report choices that pick one record (a financed sale, a loan). */
-const PARAM_KEYS = ['sale', 'loan', 'client']
-const EMPTY: Record<string, string> = { sale: 'There are no financed sales yet.', loan: 'There are no loans yet.', client: 'There are no fleet clients yet.' }
+const PARAM_KEYS = ['sale', 'loan', 'client', 'period']
+const EMPTY: Record<string, string> = { sale: 'There are no financed sales yet.', loan: 'There are no loans yet.', client: 'There are no fleet clients yet.', period: 'No payments yet.' }
 
 export default function ReportPage() {
   return (
@@ -74,7 +74,7 @@ function ReportView() {
             onChange={(e) => router.replace(e.target.value ? `${here}${pKey}=${encodeURIComponent(e.target.value)}` : here.slice(0, -1))}
             className="w-full border border-gray-200 rounded-md px-3 py-2.5 text-sm bg-white"
           >
-            <option value="">Choose…</option>
+            <option value="">{pKey === 'period' ? 'All time' : 'Choose…'}</option>
             {param.options.map((o) => {
               const v = o.split(' · ')[0]
               return <option key={v} value={v}>{o}</option>

@@ -2,6 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronDown, Search, X } from 'lucide-react'
 
+const LIMIT = 300
+
 export interface PickOption {
   value: string
   /** Extra detail shown under the value: a name, description, phone ... */
@@ -29,6 +31,7 @@ export default function SearchSelect({
   const [q, setQ] = useState('')
   const box = useRef<HTMLDivElement>(null)
   const input = useRef<HTMLInputElement>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!open) return
@@ -37,7 +40,11 @@ export default function SearchSelect({
     }
     document.addEventListener('mousedown', close)
     document.addEventListener('touchstart', close)
-    setTimeout(() => input.current?.focus(), 0)
+    setTimeout(() => {
+      // the list opens fully in view, even at the bottom of a long form, so it can be scrolled
+      list.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      input.current?.focus({ preventScroll: true })
+    }, 0)
     return () => {
       document.removeEventListener('mousedown', close)
       document.removeEventListener('touchstart', close)
@@ -47,8 +54,9 @@ export default function SearchSelect({
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase()
     const list = t ? options.filter((o) => o.value.toLowerCase().includes(t) || (o.sub || '').toLowerCase().includes(t)) : options
-    return list.slice(0, 200)
+    return list.slice(0, LIMIT)
   }, [options, q])
+  const more = (q.trim() ? options.filter((o) => o.value.toLowerCase().includes(q.trim().toLowerCase()) || (o.sub || '').toLowerCase().includes(q.trim().toLowerCase())).length : options.length) - shown.length
 
   const current = options.find((o) => o.value === value)
   const pick = (v: string) => {
@@ -83,7 +91,7 @@ export default function SearchSelect({
         )}
       </button>
       {open && (
-        <div className="absolute z-50 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg">
+        <div ref={list} className="absolute z-50 left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-lg scroll-mb-4">
           <div className="flex items-center gap-2 px-2.5 py-2 border-b border-gray-100">
             <Search size={14} className="text-gray-400" />
             <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search…"
@@ -97,7 +105,7 @@ export default function SearchSelect({
                 if (e.key === 'Escape') setOpen(false)
               }} />
           </div>
-          <ul className="max-h-64 overflow-y-auto py-1">
+          <ul className="max-h-[min(20rem,55vh)] overflow-y-auto overscroll-contain touch-pan-y py-1">
             {loading && <li className="px-3 py-2 text-xs text-gray-500">Loading…</li>}
             {!loading && shown.length === 0 && !typedNew && <li className="px-3 py-2 text-xs text-gray-500">Nothing matches.</li>}
             {shown.map((o) => (
@@ -109,6 +117,7 @@ export default function SearchSelect({
                 </button>
               </li>
             ))}
+            {more > 0 && <li className="px-3 py-2 text-[11px] text-gray-500">{more} more: type to search them</li>}
             {typedNew && (
               <li>
                 <button type="button" onClick={() => pick(q.trim())} className="w-full text-left px-3 py-2 text-sm text-empire-gold-dark hover:bg-empire-cream">

@@ -82,6 +82,7 @@ export default function AutoLayout({ children }: { children: React.ReactNode }) 
             {(admin || worksInSolar(user)) && <Link href="/staff/" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Solar</Link>}
             {(admin || worksInSolar(user)) && <Link href="/auto/" aria-current="page" className="text-xs font-semibold text-empire-gold px-1.5 py-1">Automobile</Link>}
             {hasPortal(user) && <Link href="/portal/" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
+            <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
             <SiteShare withDocs />
             <NotificationBell home="/auto/" />
             <button onClick={handleLogout} aria-label="Sign out" className="p-2 text-gray-300 hover:text-empire-gold"><LogOut size={18} /></button>

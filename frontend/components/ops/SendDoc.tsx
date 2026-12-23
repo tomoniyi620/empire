@@ -62,7 +62,7 @@ export default function SendDoc({ target, fileName, subject, message, phone = ''
       </div>
       {open && file && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-end sm:items-center justify-center p-3 print:hidden" data-html2canvas-ignore onClick={() => setOpen(false)}>
-          <div className="w-full max-w-lg rounded-lg bg-white p-4 space-y-3" onClick={(e) => e.stopPropagation()}>
+          <div className="w-full max-w-lg rounded-lg bg-white p-4 space-y-3 max-h-[90dvh] overflow-y-auto overscroll-contain" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-semibold text-empire-navy">Send {subject}</p>

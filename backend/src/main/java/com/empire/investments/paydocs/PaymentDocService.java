@@ -83,6 +83,9 @@ public class PaymentDocService {
     private final OpsAccess access;
     private final OpsSchema schema;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    com.empire.investments.notify.Notifier notifier;
+
     public PaymentDocService(PaymentDocRepository repo, PrivateStorage storage, OpsService ops, OpsAccess access, OpsSchema schema) {
         this.repo = repo;
         this.storage = storage;
@@ -560,10 +563,24 @@ public class PaymentDocService {
         Audit.note("Linked a payment document to a payment", "Payment document #" + d.getId() + " → " + sheet + " " + key,
                 (filled.isEmpty() ? "Nothing filled in" : "Filled in on the record: " + String.join(", ", filled))
                         + (notes.isEmpty() ? "" : "\n" + String.join("\n", notes)));
+        tellMarketer(sheet, key, row, amt, u.getUsername());
         Map<String, Object> out = new LinkedHashMap<>(view(d, ops.computedAll()));
         out.put("filledNow", filled);
         out.put("linkNotes", notes);
         return out;
+    }
+
+    /** A marketer's commission paid with its proof attached: the marketer is told it is in their portal. */
+    private void tellMarketer(String sheet, String key, Map<String, Object> row, double amt, String by) {
+        User.Role role = "Referral_Payments".equals(sheet) ? User.Role.MARKETER : "Auto_Marketer_Payments".equals(sheet) ? User.Role.AUTO_MARKETER : null;
+        String marketer = str(row, "marketer");
+        if (role == null || notifier == null || marketer.isEmpty()) return;
+        try {
+            notifier.send(notifier.portalOf(role, marketer), by, "Empire paid you" + (amt > 0 ? " " + com.empire.investments.ops.OpsReports.naira(amt) : ""),
+                    "Your commission payment " + key + " is on its way. The proof of payment is in your portal.", "/portal/");
+        } catch (RuntimeException e) {
+            // the proof is linked either way; a notification that cannot be sent is not an error
+        }
     }
 
     /** The proof of payment on one record's form: its business (where an upload is filed), whether it takes several
