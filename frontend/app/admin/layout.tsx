@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import {
+  Award,
+  Radio,
   Lightbulb,
   LayoutDashboard, FileText, ImageIcon, BarChart2, Users,
-  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard, Megaphone } from 'lucide-react'
+  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard, Megaphone, Camera } from 'lucide-react'
 import { getAuthUser, clearAuth, isSuperAdmin, needsWelcome } from '@/lib/auth'
 import { logout } from '@/lib/api'
 import type { AuthUser } from '@/lib/types'
@@ -25,7 +27,11 @@ const NAV = [
   { href: '/admin/social-video', label: 'Social Video Maker', icon: Clapperboard },
   { href: '/staff/marketing', label: 'Marketing materials', icon: Megaphone },
   { href: '/admin/broadcast', label: 'Broadcasts & greetings', icon: Bell },
+  { href: '/staff/talk', label: 'Walkie-talkie', icon: Radio },
+  { href: '/admin/talk-log', label: 'Walkie-talkie log & report', icon: Radio },
+  { href: '/admin/label-log', label: 'Label reader log (GPS photos)', icon: Camera },
   { href: '/staff/marketer-payouts', label: 'Marketers owed money', icon: Wallet },
+  { href: '/staff/technician-bonus', label: 'Technician performance & bonuses', icon: Award },
   { href: '/admin/analytics', label: 'Analytics',      icon: BarChart2 },
   { href: '/admin/performance', label: 'Company Performance', icon: TrendingUp },
   { href: '/admin/insights', label: 'Business Insights & Projections', icon: Lightbulb },
@@ -221,6 +227,16 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
   )
 }
 
+/** Where each alert's link goes: to the people or records it is about. */
+function alertLink(a: string): [string, string] {
+  if (a.includes('training video')) return ['/staff/report/?r=training_videos', 'See who still has to watch']
+  if (a.includes('compliance deadline')) return ['/staff/sheet/?s=Compliance_Register', 'Open the Compliance register']
+  if (a.includes('client statement')) return ['/auto/statements/', 'Open Client statements']
+  if (a.includes('safety inspection')) return ['/staff/sheet/?s=Safety_Inspections', 'Open the failed inspections']
+  if (a.includes('safety equipment')) return ['/staff/sheet/?s=Safety_Equipment', 'Open Fire and safety equipment']
+  return ['/admin/performance/', 'Open Company Performance']
+}
+
 /** Notifications: company alerts (income tax thresholds reached, tax overdue), checked every 10 minutes. */
 function AlertsBell() {
   const [open, setOpen] = useState(false)
@@ -237,22 +253,15 @@ function AlertsBell() {
         <div className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white rounded-lg border border-gray-200 shadow-lg z-40 p-3 space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-empire-navy">Notifications</p>
           {alerts.length === 0 && <p className="text-sm text-gray-500">Nothing needs your attention.</p>}
-          {alerts.map((a) => <p key={a} className="text-sm text-gray-700 border-l-2 border-amber-400 pl-2">{a}</p>)}
-          {alerts.some((a) => a.includes('client statement')) && (
-            <Link href="/auto/statements/" onClick={() => setOpen(false)} className="block text-xs text-empire-gold-dark underline">
-              Open Client statements
-            </Link>
-          )}
-          {alerts.some((a) => !a.includes('compliance deadline') && !a.includes('client statement')) && (
-            <Link href="/admin/performance/" onClick={() => setOpen(false)} className="block text-xs text-empire-gold-dark underline">
-              Open Company Performance
-            </Link>
-          )}
-          {alerts.some((a) => a.includes('compliance deadline')) && (
-            <Link href="/staff/sheet/?s=Compliance_Register" onClick={() => setOpen(false)} className="block text-xs text-empire-gold-dark underline">
-              Open the Compliance register
-            </Link>
-          )}
+          {alerts.map((a) => {
+            const [href, label] = alertLink(a)
+            return (
+              <div key={a} className="border-l-2 border-amber-400 pl-2">
+                <p className="text-sm text-gray-700">{a}</p>
+                <Link href={href} onClick={() => setOpen(false)} className="text-xs text-empire-gold-dark underline">{label}</Link>
+              </div>
+            )
+          })}
         </div>
       )}
     </div>

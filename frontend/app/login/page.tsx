@@ -20,6 +20,7 @@ export default function LoginPage() {
   useEffect(() => {
     const q = new URLSearchParams(window.location.search)
     const u = q.get('u') || '', c = q.get('c') || ''
+    if (q.get('off')) toast.error('Your account is no longer active, so you have been signed out. Contact Empire if you think this is a mistake.', { duration: 12000, id: 'account-off' })
     if (u) setForm((f) => ({ ...f, username: u }))
     if (u && c) { setLink({ u, c }); return }
     const me = getAuthUser()

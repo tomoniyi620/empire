@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { ChevronRight, Download, MapPin, Phone, Play, Plus, Share2 } from 'lucide-react'
+import { Camera, ChevronRight, Download, MapPin, Phone, Play, Plus, Share2 } from 'lucide-react'
 import { errorMessage, fmtDate, fmtMoney } from '@/lib/ops'
 import { smsUrl, whatsappUrl, appInviteText } from '@/lib/share'
 import ShareButtons from '@/components/share/ShareButtons'
@@ -488,6 +488,13 @@ function Technician({ o }: { o: Overview }) {
               </div>
               {w.site_address && <div className="text-xs text-gray-600">{w.site_address}</div>}
               {(w.lines || []).length > 0 && <WoParts w={w} />}
+              {w.status !== 'Cancelled' && (
+                <Link href={`/portal/site-photos/?wo=${encodeURIComponent(w.wo_no)}`}
+                  className="flex items-center justify-between rounded-lg bg-empire-navy px-3 py-2.5 text-sm text-white">
+                  <span className="flex items-center gap-2"><Camera size={16} className="text-empire-gold" /> Before and after photos</span>
+                  <ChevronRight size={16} className="text-gray-300" />
+                </Link>
+              )}
               <div className="border border-gray-100 rounded divide-y divide-gray-100">
                 <Task type="SCHEDULE_C_INSTALLER" refKey={w.wo_no} title="Installed equipment record" sub={subFor(o, 'SCHEDULE_C_INSTALLER', w.wo_no)} />
                 <Task type="QAQC" refKey={w.wo_no} title="QA/QC checklist" sub={subFor(o, 'QAQC', w.wo_no)} />
@@ -503,8 +510,29 @@ function Technician({ o }: { o: Overview }) {
           <Row label="Customer rating" value={Number(p.ratings_received) > 0 ? `${p.average_rating} ★ from ${p.ratings_received} customer${Number(p.ratings_received) > 1 ? 's' : ''}` : 'No ratings yet'} />
           <Row label="Fees earned" value={fmtMoney(p.fees_earned)} />
           <Row label="Still owed to you" value={<b>{fmtMoney(p.fees_still_owed)}</b>} />
+          {Number(p.bonuses_awarded) > 0 && <Row label="Performance bonuses" value={fmtMoney(p.bonuses_awarded)} />}
+          {Number(p.bonuses_still_owed) > 0 && <Row label="Bonuses still to be paid to you" value={<b>{fmtMoney(p.bonuses_still_owed)}</b>} />}
         </div>
       </Card>
+
+      {(o.bonuses || []).length > 0 && (
+        <Card title="Performance bonuses">
+          <ul className="divide-y divide-gray-100">
+            {(o.bonuses as any[]).map((b) => (
+              <li key={b.bonus_no} className="py-2 text-sm">
+                <div className="flex justify-between gap-2">
+                  <span className="font-medium text-empire-navy">{b.reason}{b.wo_no_optional ? ` (${b.wo_no_optional})` : ''}</span>
+                  <span className="font-semibold">{fmtMoney(b.amount_awarded)}</span>
+                </div>
+                {b.details && <p className="text-xs text-gray-600">{b.details}</p>}
+                <p className="text-xs text-gray-500">
+                  Awarded {fmtDate(b.date_awarded)} · {b.status === 'Paid' ? `Paid ${fmtDate(b.date_paid)}` : Number(b.amount_paid) > 0 ? `${fmtMoney(b.amount_paid)} paid, ${fmtMoney(b.still_owed)} to come` : `To be paid by ${fmtDate(b.date_due)}`}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </>
   )
 }

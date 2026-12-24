@@ -4,8 +4,8 @@ import Link from 'next/link'
 import {
   AlertTriangle, ArrowLeftRight, Banknote, MessageCircle, Star, Boxes, Briefcase, Calculator, CalendarClock, Car, ChevronRight, Clapperboard, ClipboardCheck, ClipboardList, GripVertical, Percent, PieChart, Lightbulb, Clock, BarChart3, LineChart, Coins, CreditCard, Eye, Factory,
   FileBarChart, FileOutput, FileSpreadsheet, FileText, FolderOpen, Gauge, HandCoins, HardHat, History, Landmark, Layers, LayoutGrid, List, Megaphone,
-  MessageSquare, Package, PiggyBank, Receipt, Rocket, Search, ShieldAlert, ShieldCheck, ShoppingCart, TrendingUp, Truck, Undo2, UserPlus, Users, Wallet, Wrench, Zap,
-  type LucideIcon,
+  MessageSquare, Package, Radio, PiggyBank, Receipt, Rocket, Search, ShieldAlert, ShieldCheck, ShoppingCart, TrendingUp, Truck, Undo2, UserPlus, Users, Wallet, Wrench, Zap,
+  Camera, type LucideIcon,
 } from 'lucide-react'
 
 /**
@@ -47,7 +47,7 @@ Object.assign(LOOK, {
   'portal-install': [Zap, '#eab308'], 'portal-pay': [CreditCard, '#2563eb'], 'portal-docs': [FolderOpen, '#a16207'],
   'portal-agreement': [FileText, '#64748b'], 'portal-account': [Users, '#14b8a6'], 'portal-invite': [Megaphone, '#ec4899'],
   'portal-cars': [Car, '#0284c7'], 'portal-simulator': [Calculator, '#f59e0b'], 'portal-statements': [FileBarChart, '#0891b2'], 'portal-commission': [Coins, '#ca8a04'],
-  'portal-marketing': [Clapperboard, '#9333ea'], 'marketing-materials': [Clapperboard, '#9333ea'], 'marketer-payouts': [HandCoins, '#16a34a'],
+  'portal-marketing': [Clapperboard, '#9333ea'], 'marketing-materials': [Clapperboard, '#9333ea'], 'marketer-payouts': [HandCoins, '#16a34a'], 'technician-bonus': [Star, '#f59e0b'], talk: [Radio, '#dc2626'], 'site-photos': [Camera, '#0891b2'], 'portal-site-photos': [Camera, '#0891b2'], 'talk-log': [Radio, '#7c3aed'], Technician_Bonuses: [Star, '#d97706'],
 })
 /** Reports (Reports tab): keyed report-<id>. */
 Object.assign(LOOK, {

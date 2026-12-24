@@ -7,6 +7,8 @@ import { ArrowLeft, Calculator, ChevronRight, ClipboardList, Pencil, Plus, Print
 import { fmtDate, getMeta, getRows, type OpsRow } from '@/lib/ops'
 import FormView from '@/app/portal/form/FormView'
 import { getAuthUser } from '@/lib/auth'
+import { auditLines } from '@/lib/solarAudit'
+import { LabelReads } from '@/components/LabelPhoto'
 import { reopenAssessment } from '@/lib/portal'
 
 /**
@@ -207,6 +209,24 @@ function Detail({ id }: { id: string }) {
           </dl>
         </section>
       )}
+
+      {(a.visit_type || a.audit_json || a.audit_verdict) && (
+        <section className="bg-white rounded-lg border border-gray-100 px-3 py-2">
+          <h2 className="text-sm font-semibold text-empire-navy py-1">Existing system audit</h2>
+          <dl className="divide-y divide-gray-100">
+            {row('Visit type', a.visit_type)}
+            {auditLines(a.audit_json).map(([k, v]) => <div key={k}>{row(k, v)}</div>)}
+            {row('What to do', a.audit_verdict)}
+          </dl>
+          {a.audit_findings && (
+            <ul className="mt-1 mb-1 rounded-md bg-empire-cream px-3 py-2 text-xs space-y-0.5">
+              {String(a.audit_findings).split('\n').map((f, i) => <li key={i} className={f.startsWith('Unsafe') || /too small|too few|replace|low|end of their life/i.test(f) ? 'text-red-700' : ''}>{f}</li>)}
+            </ul>
+          )}
+        </section>
+      )}
+
+      <LabelReads assessment={a.assessment_id} />
 
       {loads.length > 0 && (
         <section className="bg-white rounded-lg border border-gray-100 px-3 py-2">

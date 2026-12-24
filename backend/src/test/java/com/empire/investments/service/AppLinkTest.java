@@ -18,7 +18,7 @@ class AppLinkTest {
 
     private final UserRepository repo = mock(UserRepository.class);
     private final BCryptPasswordEncoder enc = new BCryptPasswordEncoder(4);
-    private final UserService service = new UserService(repo, enc, mock(ActivityLogService.class));
+    private final UserService service = new UserService(repo, enc, mock(ActivityLogService.class), mock(com.empire.investments.notify.PushSubscriptionRepository.class));
 
     @Test
     void newStaffLoginGetsTemporaryPasswordAndLink() {

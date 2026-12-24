@@ -3,6 +3,7 @@
 import SiteShare from '@/components/SiteShare'
 import InstallAppCard from '@/components/InstallApp'
 import NotificationBell from '@/components/NotificationBell'
+import TalkIcon from '@/components/talk/TalkIcon'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -119,6 +120,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
             {o?.staffApp && <Link href={homeFor(user)} className="text-xs text-gray-300 px-2 py-1 hover:text-empire-gold">Staff app</Link>}
             <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
             <SiteShare />
+            <TalkIcon base="/portal" />
             <NotificationBell home="/portal/" />
             <Link href="/portal/password/" aria-label="Change password" className="p-2 text-gray-300 hover:text-empire-gold"><KeyRound size={18} /></Link>
             <button onClick={signOut} aria-label="Sign out" className="p-2 text-gray-300 hover:text-empire-gold"><LogOut size={18} /></button>

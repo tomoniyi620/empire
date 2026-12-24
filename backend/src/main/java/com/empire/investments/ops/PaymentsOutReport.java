@@ -40,6 +40,14 @@ final class PaymentsOutReport {
                             + (num(w, "balance_owed_to_technician") >= 1 ? ", " + naira(num(w, "balance_owed_to_technician")) + " still owed" : ""),
                     amt, "", "", "Work order " + str(w, "wo_no")));
         }
+        for (Map<String, Object> b : c.rows("Technician_Bonuses")) {
+            double amt = num(b, "amount_paid");
+            if (amt <= 0) continue;
+            String why = str(b, "reason").isEmpty() ? "Performance bonus" : "Performance bonus: " + str(b, "reason");
+            if (!str(b, "wo_no_optional").isEmpty()) why += " (" + str(b, "wo_no_optional") + ")";
+            all.add(pay(str(b, "date_paid"), str(b, "technician"), "Technician", GREEN, why, amt,
+                    str(b, "payment_method"), str(b, "reference"), "Technician bonus " + str(b, "bonus_no")));
+        }
         if (payroll) for (String[] b : new String[][]{{"Payroll", GREEN}, {"Auto_Payroll", AUTO}})
             for (Map<String, Object> s : c.rows(b[0])) {
                 boolean paid = has(s, "date_paid") || "Paid".equalsIgnoreCase(str(s, "status"));

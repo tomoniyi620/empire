@@ -139,6 +139,20 @@ public class ClaudeMeter {
         return summary();
     }
 
+    /** One person's own "Super intelligence use": what their calls cost today and this month, in naira. */
+    public Map<String, Object> mine(User user) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        if (user == null) return out;
+        double rate = rate();
+        LocalDate today = LocalDate.now(LAGOS);
+        LocalDateTime day = today.atStartOfDay(), month = today.withDayOfMonth(1).atStartOfDay();
+        out.put("todayNgn", Math.round(repo.costSinceFor(user.getUsername(), day) * rate));
+        out.put("todayCalls", repo.callsSinceFor(user.getUsername(), day));
+        out.put("monthNgn", Math.round(repo.costSinceFor(user.getUsername(), month) * rate));
+        out.put("monthCalls", repo.callsSinceFor(user.getUsername(), month));
+        return out;
+    }
+
     /** The cost of one call, in both currencies, with the summary after it. */
     public Map<String, Object> costOf(double usd) {
         Map<String, Object> c = new LinkedHashMap<>();

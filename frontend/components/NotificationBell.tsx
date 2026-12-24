@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellRing, CheckCheck, Smartphone, X } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -107,10 +107,12 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
   const items = list?.items || []
 
   const blocked = typeof window !== 'undefined' && pushSupported() && Notification.permission === 'denied'
+  // on the walkie-talkie the card goes to the top, clear of the Hold to talk button
+  const onTalk = (usePathname() || '').includes('/talk')
   const card = ask && !pushOn && (
     <div role="dialog" aria-label="Turn on notifications"
       className="fixed inset-x-3 z-50 sm:inset-x-auto sm:right-4 sm:w-96 bg-white text-gray-800 rounded-2xl shadow-2xl border border-empire-gold/40 p-4 print:hidden"
-      style={{ bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}>
+      style={onTalk ? { top: '4.25rem' } : { bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}>
       <div className="flex items-start gap-3">
         <span className="w-9 h-9 rounded-full bg-empire-cream flex items-center justify-center shrink-0"><BellRing size={18} className="text-empire-navy" /></span>
         <div className="flex-1 min-w-0">

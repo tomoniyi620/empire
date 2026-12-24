@@ -12,6 +12,7 @@ import { ALWAYS_VAT, fmtDate, fmtMoney, fmtReport, getMeta, getReport, getRows, 
 import { useSiteImages } from '@/lib/siteImages'
 import api from '@/lib/api'
 import { shareOrigin } from '@/lib/site'
+import { auditLines } from '@/lib/solarAudit'
 import Tagline, { TAGLINE } from '@/components/Tagline'
 
 /**
@@ -793,7 +794,14 @@ function Assessment({ s, d, id }: P) {
         ['Cable run', a.cable_run_m ? `${a.cable_run_m} m` : ''], ['Earthing', a.earthing],
         ['Grid power', a.grid_hours_day !== '' && a.grid_hours_day != null ? `${a.grid_hours_day} hours a day` : ''],
         ['Generator', Number(a.generator_kva) > 0 ? `${a.generator_kva} kVA` : 'None'], ['Equipment you already have', own ? `${own}${a.existing_condition ? ` (${String(a.existing_condition).toLowerCase()})` : ''}` : 'None']]} />
-      <p className="font-semibold text-empire-navy mb-1">YOUR POWER NEEDS</p>
+      {(a.audit_json || a.audit_verdict) && (
+        <>
+          <p className="font-semibold text-empire-navy mb-1">YOUR EXISTING SYSTEM{String(a.visit_type || '').startsWith('Audit') ? ' (AUDIT)' : ''}</p>
+          <Fields items={[...auditLines(a.audit_json), ...(a.audit_findings ? [['Findings', String(a.audit_findings).split('\n').join('; ')] as [string, any]] : []),
+            ...(a.audit_verdict ? [['What we advise', a.audit_verdict] as [string, any]] : [])]} />
+        </>
+      )}
+      {loads.length > 0 && <p className="font-semibold text-empire-navy mb-1">YOUR POWER NEEDS</p>}
       <Lines head={['No.', 'Appliance', 'Watts each', 'How many', 'Hours a day', 'kWh a day']}
         rows={loads.map((l, i) => [i + 1, l.item || 'Appliance', l.watts, l.qty || 1, l.hours || 0,
           ((Number(l.watts) * (Number(l.qty) || 1) * (Number(l.hours) || 0)) / 1000).toFixed(2)])} right={[2, 3, 4, 5]} />

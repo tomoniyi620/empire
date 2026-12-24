@@ -18,6 +18,7 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ActivityLogService activityLogService;
+    private final com.empire.investments.notify.PushSubscriptionRepository pushSubscriptions;
 
     public List<User> getAll() {
         return userRepository.findAll();
@@ -162,6 +163,7 @@ public class UserService {
         applyExtras(user, dto);
         user.setActive(dto.isActive());
         User saved = userRepository.save(user);
+        if (!saved.isActive()) stopNotifications(saved.getUsername());
         String after = "email: " + saved.getEmail() + "; role: " + saved.getRole() + "; department: " + depts(saved) + "; active: " + saved.isActive();
         com.empire.investments.audit.Audit.note("Changed a user", saved.getUsername(), (before.equals(after) ? "" : "Before: " + before + "\nAfter: " + after)
                 + (newPassword ? (before.equals(after) ? "" : "\n") + "Password changed" : ""));
@@ -177,9 +179,15 @@ public class UserService {
         User user = getById(id);
         com.empire.investments.audit.Audit.note("Deleted a user", user.getUsername(), "role: " + user.getRole() + (user.getDepartment() == null ? "" : "; department: " + user.getDepartment()));
         userRepository.delete(user);
+        stopNotifications(user.getUsername());
         userRepository.findByUsername(deletedByUsername).ifPresent(deleter ->
                 activityLogService.log(deleter, ActivityLog.ActionType.USER_DELETE,
                         "Deleted user: " + user.getUsername(), "User", id, null));
+    }
+
+    /** A switched-off or deleted login's phones and computers stop getting its notifications at once. */
+    private void stopNotifications(String username) {
+        pushSubscriptions.deleteAll(pushSubscriptions.findByUsername(username));
     }
 
     /** Extra departments (staff only) and, for staff who are also customers etc., the name they appear under. */

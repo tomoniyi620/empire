@@ -18,8 +18,10 @@ public class AssistantController {
     private final OpsService ops;
     private final VideoDirector director;
     private final ClaudeMeter meter;
+    private final LabelReader labels;
 
-    public AssistantController(StaffAssistant assistant, OpsService ops, VideoDirector director, ClaudeMeter meter) {
+    public AssistantController(StaffAssistant assistant, OpsService ops, VideoDirector director, ClaudeMeter meter, LabelReader labels) {
+        this.labels = labels;
         this.assistant = assistant;
         this.ops = ops;
         this.director = director;
@@ -61,7 +63,73 @@ public class AssistantController {
         return director.musicIdeas(ops.user(principal.getUsername()), req.command(), req.items());
     }
 
+    public record LabelRequest(String assessment, String kind, String image, Double lat, Double lng, Double accuracyM, String noGps) {}
+
+    /** Site visit: a photo of a label (appliance, inverter, battery, panel, meter, generator) read into the assessment's form fields. Always on, for open site assessments only. Nothing is saved. */
+    @PostMapping("/read-label")
+    public Map<String, Object> readLabel(@RequestBody LabelRequest req, @AuthenticationPrincipal UserDetails principal) {
+        if (req == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Take a photo of the label first");
+        return labels.read(ops.user(principal.getUsername()), req.assessment(), req.kind(), req.image(),
+                new LabelReader.Gps(req.lat(), req.lng(), req.accuracyM(), req.noGps()));
+    }
+
+    /** Is the label reader on (for the photo buttons), and may this person switch it (super admin). */
+    @GetMapping("/label-reader")
+    public Map<String, Object> labelReaderStatus(@AuthenticationPrincipal UserDetails principal) {
+        return labels.status(ops.user(principal.getUsername()));
+    }
+
+    /** Super admin only: turn the label reader (Claude in the solar audit) on or off. */
+    @PutMapping("/label-reader")
+    public Map<String, Object> setLabelReader(@RequestBody Switch body, @AuthenticationPrincipal UserDetails principal) {
+        return labels.setEnabled(ops.user(principal.getUsername()), body != null && body.enabled());
+    }
+
+    /** The label reader log: who used it, when, where (GPS) and for which assessment. */
+    @GetMapping("/label-reads")
+    public List<Map<String, Object>> labelReads(@RequestParam(required = false) String assessment,
+                                                @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+                                                @AuthenticationPrincipal UserDetails principal) {
+        return labels.list(ops.user(principal.getUsername()), assessment, day(from), day(to));
+    }
+
+    private static java.time.LocalDate day(String s) {
+        try { return s == null || s.isBlank() ? null : java.time.LocalDate.parse(s.trim()); } catch (Exception e) { return null; }
+    }
+
+    public record KeepRequest(boolean keep, String reason) {}
+
+    /** Admins: save a label photo with a reason, so it is not deleted automatically. */
+    @PostMapping("/label-reads/{id}/keep")
+    public Map<String, Object> keepLabel(@PathVariable long id, @RequestBody KeepRequest body, @AuthenticationPrincipal UserDetails principal) {
+        return labels.keep(ops.user(principal.getUsername()), id, body != null && body.keep(), body == null ? null : body.reason());
+    }
+
+    /** Super admin only: delete a label photo and its log entry. */
+    @DeleteMapping("/label-reads/{id}")
+    public Map<String, Object> deleteLabel(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
+        labels.delete(ops.user(principal.getUsername()), id);
+        return Map.of("deleted", true);
+    }
+
+    /** The geotagged photo of one label read. */
+    @GetMapping("/label-reads/{id}/photo")
+    public org.springframework.http.ResponseEntity<byte[]> labelPhoto(@PathVariable long id, @AuthenticationPrincipal UserDetails principal) {
+        Map.Entry<byte[], String> p = labels.photo(ops.user(principal.getUsername()), id);
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType(p.getValue()))
+                .header("Cache-Control", "private, max-age=3600")
+                .header("Content-Disposition", "inline; filename=\"label-" + id + (p.getValue().endsWith("png") ? ".png" : ".jpg") + "\"")
+                .body(p.getKey());
+    }
+
     public record VideoPlanRequest(String command, Map<String, Object> settings, List<VideoDirector.Item> items, List<VideoDirector.Turn> history) {}
+
+    /** Anyone signed in: their own "Super intelligence use" (label reader, Ask Empire) today and this month, in naira. */
+    @GetMapping("/my-use")
+    public Map<String, Object> myUse(@AuthenticationPrincipal UserDetails principal) {
+        return meter.mine(ops.user(principal.getUsername()));
+    }
 
     @GetMapping("/status")
     public Map<String, Object> status(@AuthenticationPrincipal UserDetails principal) {

@@ -2,10 +2,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { FilePlus2, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { FilePlus2, Send, Sparkles, Trash2, X, Camera } from 'lucide-react'
 import api from '@/lib/api'
 import { errorMessage } from '@/lib/ops'
 import { ClaudeMeterCard } from '@/components/ClaudeMeter'
+import { MyAiUse } from '@/components/LabelPhoto'
 
 /*
  * "Ask Empire": the staff assistant (Claude). Staff ask how to do something in the app, or ask for a record to be
@@ -183,7 +184,8 @@ export default function StaffAssistant() {
                   {STARTERS.map((s) => (
                     <button key={s} onClick={() => send(s)} className="block w-full text-left rounded-lg border border-gray-200 px-3 py-2 hover:bg-gray-50">{s}</button>
                   ))}
-                  <p className="text-[11px] text-gray-400 pt-2">Answers come from Claude (AI) and can be wrong: check before you rely on them. To keep customers' and staff's details private, do not type phone numbers, emails, addresses, bank, BVN or NIN numbers or passwords: type those into the form yourself.</p>
+                  <p className="text-[11px] text-gray-400 pt-2">Answers come from super intelligence (AI) and can be wrong: check before you rely on them. To keep customers' and staff's details private, do not type phone numbers, emails, addresses, bank, BVN or NIN numbers or passwords: type those into the form yourself.</p>
+                  <MyAiUse />
                 </div>
               )}
               {msgs.map((m, i) => (
@@ -224,5 +226,50 @@ export default function StaffAssistant() {
         </div>
       )}
     </>
+  )
+}
+
+type LabelStatus = { enabled: boolean; configured: boolean; canSwitch: boolean }
+
+/** Site Settings, below Ask Empire: the label reader (Claude reading label photos in the solar audit). Only the super admin switches it. */
+export function LabelReaderSwitch() {
+  const { data: status, refetch } = useQuery({
+    queryKey: ['label-reader'],
+    queryFn: () => api.get<LabelStatus>('/assistant/label-reader').then((r) => r.data),
+  })
+  const [busy, setBusy] = useState(false)
+  if (!status) return null
+  async function flip() {
+    setBusy(true)
+    try {
+      await api.put('/assistant/label-reader', { enabled: !status!.enabled })
+      await refetch()
+    } catch (e) {
+      alert(errorMessage(e, 'Could not change it'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
+     <div className="flex items-center gap-4">
+      <Camera className="text-empire-gold shrink-0" />
+      <div className="flex-1">
+        <div className="font-semibold text-empire-navy">Label reader in the solar audit (Claude)</div>
+        <p className="text-xs text-gray-500">
+          {status.enabled
+            ? 'On: staff and technicians see "Photo of label" on site assessments, and Claude fills in the form from the photo. Works even when Ask Empire is off.'
+            : 'Off: the photo buttons are hidden and the details are typed in.'}
+          {!status.canSwitch && ' Only the super admin can turn it on or off.'}
+          {!status.configured && ' The Claude API key is not on the server yet.'}
+        </p>
+      </div>
+      <button onClick={flip} disabled={busy || !status.canSwitch} role="switch" aria-checked={status.enabled} aria-label="Turn the label reader on or off"
+        className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${status.enabled ? 'bg-green-600' : 'bg-gray-300'}`}>
+        <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform ${status.enabled ? 'translate-x-6' : 'translate-x-1'}`} />
+      </button>
+      <span className={`text-sm font-semibold w-8 ${status.enabled ? 'text-green-700' : 'text-gray-500'}`}>{status.enabled ? 'On' : 'Off'}</span>
+     </div>
+    </section>
   )
 }

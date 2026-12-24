@@ -58,6 +58,7 @@ public class PaymentDocService {
             new Source("Loan_Payments", "SOLAR", "OUT", "date_paid", "amount_paid", "lender", "reference", "Loan repayment"),
             new Source("Purchase_Orders", "SOLAR", "OUT", "po_date", "deposit_paid+balance_paid", "supplier", null, "Payment to supplier (PO)", true),
             new Source("Work_Orders", "SOLAR", "OUT", "actual_completion|date_issued", "paid_to_technician", "technician", null, "Technician pay (WO)", true),
+            new Source("Technician_Bonuses", "SOLAR", "OUT", "date_paid", "amount_paid", "technician", "reference", "Technician bonus"),
             new Source("PDC_Register", "SOLAR", "IN", "cheque_date", "amount", "customer", "cheque_no", "Post-dated cheque"),
             new Source("Loans", "SOLAR", "IN", "date_received", "amount_borrowed", "lender", null, "Loan received"),
             new Source("Auto_Buyer_Payments", "AUTOMOBILE", "IN", "payment_date", "amount_received", "buyer_name", "reference_receipt", "Car buyer payment"),
@@ -572,12 +573,14 @@ public class PaymentDocService {
 
     /** A marketer's commission paid with its proof attached: the marketer is told it is in their portal. */
     private void tellMarketer(String sheet, String key, Map<String, Object> row, double amt, String by) {
-        User.Role role = "Referral_Payments".equals(sheet) ? User.Role.MARKETER : "Auto_Marketer_Payments".equals(sheet) ? User.Role.AUTO_MARKETER : null;
-        String marketer = str(row, "marketer");
+        boolean tech = "Technician_Bonuses".equals(sheet);
+        User.Role role = tech ? User.Role.TECHNICIAN : "Referral_Payments".equals(sheet) ? User.Role.MARKETER : "Auto_Marketer_Payments".equals(sheet) ? User.Role.AUTO_MARKETER : null;
+        String marketer = str(row, tech ? "technician" : "marketer");
         if (role == null || notifier == null || marketer.isEmpty()) return;
         try {
             notifier.send(notifier.portalOf(role, marketer), by, "Empire paid you" + (amt > 0 ? " " + com.empire.investments.ops.OpsReports.naira(amt) : ""),
-                    "Your commission payment " + key + " is on its way. The proof of payment is in your portal.", "/portal/");
+                    (tech ? "Your performance bonus " : "Your commission payment ") + key + " is on its way. The proof of payment is in your portal.",
+                    tech ? "/portal/?as=TECHNICIAN" : "/portal/");
         } catch (RuntimeException e) {
             // the proof is linked either way; a notification that cannot be sent is not an error
         }

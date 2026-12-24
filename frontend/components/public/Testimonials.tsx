@@ -19,7 +19,7 @@ export default function Testimonials({ content }: TestimonialsProps) {
   const { data: reviews = [] } = useQuery({ queryKey: ['public-reviews'], queryFn: getPublicReviews, retry: false, staleTime: 300_000 })
   const fromApp = reviews.map((r) => {
     const [y, m] = r.month.split('-')
-    return { name: r.name, role: `Verified ${r.business === 'Automobile' ? 'Empire Automobile customer' : 'customer'}${y && m ? ` · ${MONTHS[Number(m) - 1]} ${y}` : ''}`, text: r.text, rating: r.rating }
+    return { name: r.name, role: `Verified ${r.from || (r.business === 'Automobile' ? 'Empire Automobile customer' : 'customer')}${y && m ? ` · ${MONTHS[Number(m) - 1]} ${y}` : ''}`, text: r.text, rating: r.rating }
   })
   const typed = [1, 2, 3].map((i) => ({
     name: content[`item${i}_name`] || '',

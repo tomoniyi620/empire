@@ -67,9 +67,10 @@ export default function TabsPage() {
         const s = byName.get(n)!
         if (n === 'Site_Assessments') return saWithQuotes ? [] : assessments()
         if (n === 'Quotations' && s.canEdit) return [tab(n), { key: 'quote-builder', href: '/staff/quote-builder/', title: 'Custom quote builder' }, ...(saWithQuotes ? assessments() : [])]
-        if (n === 'Work_Orders' && (meta.user.admin || myDepts(meta).includes('OPERATIONS'))) return [tab(n), { key: 'qaqc', href: '/staff/qaqc/', title: 'QA/QC checklist' }]
+        if (n === 'Work_Orders' && (meta.user.admin || myDepts(meta).includes('OPERATIONS'))) return [tab(n), { key: 'qaqc', href: '/staff/qaqc/', title: 'QA/QC checklist' }, { key: 'site-photos', href: '/staff/site-photos/', title: 'Before and after photos' }]
         if (n === (byName.has('Auto_Payroll') && isAccounts(meta) && !meta.user.admin ? 'Auto_Payroll' : 'Payroll'))
           return [tab(n), { key: 'payroll-report', href: '/staff/report/?r=payroll', title: 'Payroll report' }]
+        if (n === 'Technicians' && (meta.user.admin || byName.has('Technician_Bonuses'))) return [tab(n), { key: 'technician-bonus', href: '/staff/technician-bonus/', title: 'Technician performance and bonuses' }]
         if (n === 'Lessons_Learnt') return [tab(n), { key: 'report-lessons_learnt', href: '/staff/report/?r=lessons_learnt', title: 'Lessons learnt report' }]
         if (n === 'Payments') return [tab(n), { key: 'receipts', href: '/staff/receipts/', title: 'Receipts' }, { key: 'payment-documents', href: '/staff/payment-documents/', title: 'Payment documents' }]
         return [tab(n)]
@@ -77,8 +78,11 @@ export default function TabsPage() {
       return { label: g.label, apps }
     }).filter((g) => g.apps.length > 0)
     // everyone: expense claims; Accounts: the audit trail; no Payments tab: uploading payment documents
-    const more: App[] = [{ key: 'claims', href: '/staff/claims/', title: 'Expense claims' }]
+    const more: App[] = [{ key: 'talk', href: '/staff/talk/', title: 'Walkie-talkie' }, { key: 'claims', href: '/staff/claims/', title: 'Expense claims' }]
     if (byName.has('Referral_Payments')) more.push({ key: 'marketer-payouts', href: '/staff/marketer-payouts/', title: 'Marketers owed money (pay with proof)' })
+    if (!meta.user.admin && myDepts(meta).includes('SALES') && !myDepts(meta).includes('OPERATIONS'))
+      more.push({ key: 'site-photos', href: '/staff/site-photos/', title: 'Before and after photos' })
+    if (meta.user.admin || byName.has('Technician_Bonuses')) more.push({ key: 'technician-bonus', href: '/staff/technician-bonus/', title: 'Technician performance and bonuses' })
     if (meta.user.admin || myDepts(meta).some((d) => ['SALES', 'AUTO_SALES', 'AUTOMOBILE'].includes(d)))
       more.push({ key: 'marketing-materials', href: '/staff/marketing/', title: 'Marketing materials (for marketers)' })
     if (isAccounts(meta)) more.push({ key: 'audit', href: '/staff/audit/', title: 'Audit trail' })

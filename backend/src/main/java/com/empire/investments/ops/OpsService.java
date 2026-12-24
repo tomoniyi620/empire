@@ -490,6 +490,8 @@ public class OpsService {
         checkAssessment(sheet, Map.of(), clean, user);
         checkPayment(sheet, Map.of(), clean, user, true);
         checkPowerOverride(sheet, Map.of(), clean, user);
+        checkBonusAward(sheet, Map.of(), clean, user);
+        checkSitePhotos(sheet, null, Map.of(), clean, user);
         checkVatMonth(sheet, Map.of(), clean);
         rollComplianceDue(sheet, Map.of(), clean);
         String[] lostProfit = checkMinimumMarkup(sheet, Map.of(), clean, user);
@@ -567,6 +569,8 @@ public class OpsService {
         checkAssessment(sheet, before, current, user);
         checkPayment(sheet, before, current, user, false);
         checkPowerOverride(sheet, before, current, user);
+        checkBonusAward(sheet, before, current, user);
+        checkSitePhotos(sheet, key, before, current, user);
         checkVatMonth(sheet, before, current);
         rollComplianceDue(sheet, before, current);
         String[] lostProfit = checkMinimumMarkup(sheet, before, current, user);
@@ -680,6 +684,30 @@ public class OpsService {
         LocalDate next = due;
         for (int i = 0; i < 100 && !next.isAfter(done); i++) next = due.plus(step.multipliedBy(i + 1));
         after.put("next_due", next.toString());
+    }
+
+    /** A technician's performance bonus is awarded by an admin; Finance only records paying it. */
+    /** Before and after installation photos (absent in tests). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    com.empire.investments.sitephotos.SitePhotoService sitePhotos;
+
+    /** A work order is not finished (Completed, QC passed, Closed) until its required before and after photos are in; the super admin may override. */
+    private void checkSitePhotos(String sheet, String key, Map<String, Object> before, Map<String, Object> after, User user) {
+        if (!"Work_Orders".equals(sheet) || sitePhotos == null || user.getRole() == User.Role.SUPER_ADMIN) return;
+        java.util.Set<String> done = com.empire.investments.sitephotos.SitePhotoService.DONE;
+        String now = OpsCalculator.str(after, "status").toLowerCase(java.util.Locale.ROOT), was = OpsCalculator.str(before, "status").toLowerCase(java.util.Locale.ROOT);
+        if (!done.contains(now) || done.contains(was)) return;
+        String why = sitePhotos.blockFinish(after, key);
+        if (why != null) throw new ResponseStatusException(HttpStatus.CONFLICT, why);
+    }
+
+    private void checkBonusAward(String sheet, Map<String, Object> before, Map<String, Object> after, User user) {
+        if (!"Technician_Bonuses".equals(sheet) || access.isAdmin(user)) return;
+        if (before.isEmpty()) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can award a technician bonus. Finance records paying it.");
+        for (String k : List.of("technician", "wo_no_optional", "reason", "details", "amount_awarded", "date_awarded"))
+            if (!OpsCalculator.str(before, k).equals(OpsCalculator.str(after, k)))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only an admin can change who gets a bonus, what it is for or how much it is");
     }
 
     /** Keeping a customer's power on beyond what they have paid needs an approver and a reason. */

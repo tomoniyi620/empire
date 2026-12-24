@@ -8,7 +8,7 @@ import { CAMPAIGN_DEFAULTS, CASH_FLIER } from '@/components/public/Campaign'
 import type { SiteContent } from '@/lib/types'
 import MediaPicker from '@/components/admin/MediaPicker'
 import { IMAGE_SLOTS } from '@/lib/siteImages'
-import { AssistantSwitch } from '@/components/StaffAssistant'
+import { AssistantSwitch, LabelReaderSwitch } from '@/components/StaffAssistant'
 
 /** Client Stories on the homepage (site_content section 'testimonials'). A story with no name is not shown. */
 const STORY_KEYS = ['title', ...[1, 2, 3].flatMap((i) => [`item${i}_name`, `item${i}_role`, `item${i}_text`])]
@@ -197,6 +197,7 @@ export default function SiteSettingsPage() {
       </div>
 
       <AssistantSwitch />
+      <LabelReaderSwitch />
 
       {/* Website Images */}
       <section className="admin-card space-y-4">

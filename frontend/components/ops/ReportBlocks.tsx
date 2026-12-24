@@ -20,6 +20,7 @@ const STATUS_STYLE: Record<string, string> = {
   'In progress': 'bg-amber-50 text-amber-800', 'Not started': 'bg-red-50 text-red-700',
   'Not yet': 'bg-amber-50 text-amber-800', Yes: 'bg-green-50 text-green-700', Expired: 'bg-amber-50 text-amber-800', Rejected: 'bg-red-50 text-red-700',
   Open: 'bg-amber-50 text-amber-800', Done: 'bg-green-50 text-green-700', New: 'bg-blue-50 text-blue-700',
+  Owed: 'bg-amber-50 text-amber-800', 'Part paid': 'bg-amber-50 text-amber-800', Overpaid: 'bg-red-50 text-red-700',
   Act: 'bg-red-50 text-red-700', Focus: 'bg-green-50 text-green-700', Watch: 'bg-amber-50 text-amber-800', Info: 'bg-gray-100 text-gray-700',
 }
 

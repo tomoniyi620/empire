@@ -236,18 +236,35 @@ public class LegalCalculator {
     }
 
     /** Who can be quoted on the home page: solar customers, and the Automobile business's car buyers and fleet clients. */
-    static final java.util.Set<String> REVIEW_FROM = java.util.Set.of("customer", "car buyer", "fleet client");
+    /** Everyone outside the company may be quoted on the website (with consent): the same rules as customers. Employees never. */
+    static final java.util.Set<String> REVIEW_FROM = java.util.Set.of("customer", "car buyer", "fleet client",
+            "technician", "supplier", "marketer", "fleet operator", "automobile marketer");
+    static final java.util.Set<String> AUTO_FROM = java.util.Set.of("car buyer", "fleet client", "fleet operator", "automobile marketer");
 
     static boolean isCustomerReview(Map<String, Object> f) {
         return REVIEW_FROM.contains(str(f, "from_type").toLowerCase(Locale.ROOT));
     }
 
-    /** "Automobile" for car buyers and fleet clients, "Solar" for solar customers. */
-    static String business(Map<String, Object> f) {
-        return "customer".equalsIgnoreCase(str(f, "from_type")) ? "Solar" : "Automobile";
+    /** How the website names the reviewer, so a partner's review is never shown as a customer's. */
+    static String reviewerLabel(Map<String, Object> f) {
+        return switch (str(f, "from_type").toLowerCase(Locale.ROOT)) {
+            case "car buyer" -> "Empire Automobile customer";
+            case "fleet client" -> "Empire Automobile fleet client";
+            case "fleet operator" -> "Empire Automobile fleet operator";
+            case "automobile marketer" -> "Empire Automobile marketer";
+            case "technician" -> "Empire installer partner";
+            case "supplier" -> "Empire supplier";
+            case "marketer" -> "Empire marketer";
+            default -> "customer";
+        };
     }
 
-    /** Shown on the home page: a customer review of 3 stars or more, with consent, not hidden by staff. */
+    /** "Automobile" for car buyers, fleet clients and operators and Automobile marketers; "Solar" for everyone else. */
+    static String business(Map<String, Object> f) {
+        return AUTO_FROM.contains(str(f, "from_type").toLowerCase(Locale.ROOT)) ? "Automobile" : "Solar";
+    }
+
+    /** Shown on the home page: a review from anyone outside the company (not an employee) of 3 stars or more, with consent, not hidden by staff. */
     static boolean showOnWebsite(Map<String, Object> f) {
         return isCustomerReview(f) && num(f, "overall_rating") >= 3
                 && yes(f, "website_consent") && !"Hide".equalsIgnoreCase(str(f, "website"))

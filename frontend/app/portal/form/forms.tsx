@@ -6,6 +6,7 @@ import type { Overview, PortalDoc, Submission } from '@/lib/portal'
 import checklist from '@/lib/qaqc-checklist.json'
 import { Check, DocUpload, Field, Section, inputCls } from '../ui'
 import { APPLIANCES } from '@/lib/appliances'
+import { LabelPhoto, MyAiUse, type LabelFields } from '@/components/LabelPhoto'
 
 export interface FormProps {
   values: Record<string, any>
@@ -710,8 +711,8 @@ export function Stars({ name, values, set, disabled, label, required }: { name: 
 
 export function FeedbackForm({ values, set, locked, o, refKey }: FormProps) {
   const wo = refKey ? (o.workOrders || []).find((w: any) => w.wo_no === refKey) : null
-  // solar customers, car buyers and fleet clients may be quoted on the website (with consent)
-  const isCustomer = o.role === 'CUSTOMER' || o.role === 'AUTO_CUSTOMER' || o.role === 'AUTO_CLIENT'
+  // everyone outside the company (not employees) may be quoted on the website, with consent: the same rules as customers
+  const isCustomer = !['STAFF', 'ADMIN', 'SUPER_ADMIN'].includes(String(o.role))
   const overall = wo ? 'Overall, how happy are you with your system?'
     : o.role === 'AUTO_CUSTOMER' ? 'Overall, how happy are you with your car and our service?'
     : o.role === 'AUTO_CLIENT' ? 'Overall, how happy are you with how we manage your car?'
@@ -744,6 +745,158 @@ const SA = {
   shading: ['None', 'Some', 'Heavy'],
   earthing: ['Good', 'Needs work', 'None', 'Not checked'],
   condition: ['Good', 'Fair', 'Faulty', 'No equipment'],
+  visit: ['New installation', 'Audit only (existing system)'],
+  verdict: ['Keep as is', 'Repair', 'Upgrade (add to it)', 'Replace'],
+  invType: ['Hybrid', 'Off-grid', 'Grid-tie', 'UPS / inverter only'],
+  invStatus: ['Working', 'Faulty', 'Not working', 'Alarm / error showing'],
+  batType: ['Lithium / LiFePO4', 'Tubular', 'Gel / AGM', 'Lead-acid'],
+  health: ['Good', 'Weak', 'Dead', 'Not checked'],
+  panelCond: ['Good', 'Dirty', 'Cracked / damaged', 'Shaded'],
+  safety: ['OK', 'Fault', 'None'],
+}
+
+type Audit = Record<string, any>
+const n = (v: any) => Number(String(v ?? '').replace(/[^0-9.]/g, '')) || 0
+const isLithium = (t: string) => /lithium|lifepo|li-ion/i.test(t || '')
+/** Battery bank kWh: count × volts × Ah. */
+export const auditBatteryKwh = (a: Audit) => {
+  const b = a?.batteries || {}
+  return n(b.volts) > 0 && n(b.ah) > 0 ? Math.round(Math.max(1, n(b.count)) * n(b.volts) * n(b.ah) / 10) / 100 : 0
+}
+
+function AuditSection({ values, set, locked, peak, daily, refKey }: { refKey?: string | null; values: Record<string, any>; set: (k: string, v: any) => void; locked?: boolean; peak: number; daily: number }) {
+  const a: Audit = values.audit || {}
+  const put = (group: string | null, k: string, v: any) => {
+    const next: Audit = { ...a }
+    if (group) next[group] = { ...(a[group] || {}), [k]: v }
+    else next[k] = v
+    set('audit', next)
+    // the sizes it gives are what the customer already has
+    const kva = n(next.inverter?.kva), kwh = auditBatteryKwh(next), pn = n(next.panels?.count)
+    if (kva > 0) set('existing_inverter_kva', String(kva))
+    if (kwh > 0) set('existing_battery_kwh', String(kwh))
+    if (pn > 0) set('existing_panels', String(pn))
+  }
+  const fill = (group: string, map: Record<string, string>) => (f: LabelFields) => {
+    let next: Audit = { ...a, [group]: { ...(a[group] || {}) } }
+    for (const [from, to] of Object.entries(map)) if (f[from] !== undefined && f[from] !== '') next[group][to] = String(f[from])
+    set('audit', next)
+    const kva = n(next.inverter?.kva), kwh = auditBatteryKwh(next)
+    if (kva > 0) set('existing_inverter_kva', String(kva))
+    if (kwh > 0) set('existing_battery_kwh', String(kwh))
+  }
+  const txt = (group: string | null, k: string, label: string, numeric = false) => {
+    const v = group ? a[group]?.[k] ?? '' : a[k] ?? ''
+    return (
+      <label className="block text-[11px] text-gray-500">{label}
+        <input value={v} disabled={locked} inputMode={numeric ? 'decimal' : undefined}
+          onChange={(e) => put(group, k, numeric ? e.target.value.replace(/[^0-9.]/g, '') : e.target.value)} className={inputCls} />
+      </label>
+    )
+  }
+  const sel = (group: string | null, k: string, label: string, opts: string[]) => (
+    <label className="block text-[11px] text-gray-500">{label}
+      <select value={group ? a[group]?.[k] ?? '' : a[k] ?? ''} disabled={locked} onChange={(e) => put(group, k, e.target.value)} className={inputCls}>
+        <option value="">—</option>
+        {opts.map((o) => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </label>
+  )
+  const head = (t: string, photo?: React.ReactNode) => (
+    <div className="flex items-center justify-between pt-2"><span className="text-xs font-semibold text-empire-navy">{t}</span>{photo}</div>
+  )
+
+  // the same sums the office sees (SolarAudit on the server)
+  const kva = n(a.inverter?.kva), carries = kva * 800, kwh = auditBatteryKwh(a)
+  let usable = kwh * (isLithium(a.batteries?.type) ? 0.9 : 0.5)
+  if (a.batteries?.health === 'Weak') usable *= 0.6
+  if (a.batteries?.health === 'Dead') usable = 0
+  const pv = n(a.panels?.count) * n(a.panels?.watts) / 1000
+  const unsafe = Object.entries({ dc_isolator: 'DC isolator', ac_breaker: 'AC breaker', surge: 'Surge protection', earth: 'Earthing', cables: 'Cables' })
+    .filter(([k]) => a.safety?.[k] === 'Fault' || a.safety?.[k] === 'None').map(([, l]) => l)
+
+  return (
+    <Section title="3b. Audit of their existing system" hint="What they have, how it is working and what is unsafe. Use Photo of label to fill the details from the nameplate.">
+      <div className="space-y-2">
+        <div className="grid grid-cols-2 gap-2">
+          {txt(null, 'installed_by', 'Installed by (company)')}
+          {txt(null, 'installed_year', 'Year installed', true)}
+        </div>
+
+        {head('Inverter', <LabelPhoto assessment={refKey} kind="inverter" disabled={locked} onRead={(f) => {
+          const kva = n(f.kva) || n(f.kva_from_kw) || (n(f.watts) > 0 ? Math.round(n(f.watts) / 100) / 10 : 0)
+          fill('inverter', { make: 'make', model: 'model', serial: 'serial', inverter_type: 'type', kva: 'kva' })(kva > 0 ? { ...f, kva } : f)
+        }} />)}
+        <div className="grid grid-cols-2 gap-2">
+          {txt('inverter', 'make', 'Make')}
+          {txt('inverter', 'model', 'Model')}
+          {txt('inverter', 'kva', 'Size (kVA)', true)}
+          {sel('inverter', 'type', 'Type', SA.invType)}
+          {txt('inverter', 'serial', 'Serial number')}
+          {sel('inverter', 'status', 'Working?', SA.invStatus)}
+        </div>
+
+        {head('Batteries', <LabelPhoto assessment={refKey} kind="battery" disabled={locked} onRead={fill('batteries', { make: 'make', model: 'model', volts: 'volts', ah: 'ah', battery_type: 'type' })} />)}
+        <div className="grid grid-cols-2 gap-2">
+          {sel('batteries', 'type', 'Type', SA.batType)}
+          {txt('batteries', 'make', 'Make')}
+          {txt('batteries', 'count', 'How many', true)}
+          {txt('batteries', 'volts', 'Volts each', true)}
+          {txt('batteries', 'ah', 'Amp-hours (Ah) each', true)}
+          {txt('batteries', 'bank_volts', 'Bank voltage (e.g. 24, 48)', true)}
+          {txt('batteries', 'age_years', 'Age (years)', true)}
+          {sel('batteries', 'health', 'Health', SA.health)}
+        </div>
+
+        {head('Panels', <LabelPhoto assessment={refKey} kind="panel" disabled={locked} onRead={fill('panels', { make: 'make', model: 'model', watts: 'watts' })} />)}
+        <div className="grid grid-cols-2 gap-2">
+          {txt('panels', 'make', 'Make')}
+          {txt('panels', 'watts', 'Watts each', true)}
+          {txt('panels', 'count', 'How many', true)}
+          {sel('panels', 'condition', 'Condition', SA.panelCond)}
+        </div>
+
+        {head('Readings now (from the inverter screen)')}
+        <div className="grid grid-cols-2 gap-2">
+          {txt('readings', 'battery_pct', 'Battery %', true)}
+          {txt('readings', 'battery_v', 'Battery volts', true)}
+          {txt('readings', 'load_w', 'Load (W)', true)}
+          {txt('readings', 'pv_w', 'Solar coming in (W)', true)}
+          {txt('readings', 'daily_kwh', 'Solar made today (kWh)', true)}
+        </div>
+
+        {head('Safety')}
+        <div className="grid grid-cols-2 gap-2">
+          {sel('safety', 'dc_isolator', 'DC isolator', SA.safety)}
+          {sel('safety', 'ac_breaker', 'AC breaker', SA.safety)}
+          {sel('safety', 'surge', 'Surge protection', SA.safety)}
+          {sel('safety', 'earth', 'Earthing', SA.safety)}
+          {sel('safety', 'cables', 'Cables and lugs', SA.safety)}
+        </div>
+
+        <label className="block text-[11px] text-gray-500">What the customer says is wrong
+          <textarea rows={2} value={a.problems || ''} disabled={locked} onChange={(e) => put(null, 'problems', e.target.value)} className={inputCls} />
+        </label>
+
+        {(kva > 0 || kwh > 0 || pv > 0 || unsafe.length > 0) && (
+          <div className="rounded-md bg-empire-cream px-3 py-2 text-xs space-y-0.5">
+            {kva > 0 && <div>Inverter carries about <b>{Math.round(carries).toLocaleString('en-NG')} W</b>
+              {peak > 0 && (peak > carries ? <span className="text-red-600"> · too small for the {Math.round(peak).toLocaleString('en-NG')} W load</span> : <span className="text-green-700"> · OK for the load</span>)}</div>}
+            {kwh > 0 && <div>Battery bank <b>{kwh} kWh</b>, about {usable.toFixed(1)} kWh usable{daily > 0 && usable > 0 ? `, ${(usable / daily * 24).toFixed(1)} hours of the day's use` : ''}</div>}
+            {pv > 0 && <div>Panels <b>{+pv.toFixed(2)} kWp</b>, about {(pv * 4.5).toFixed(1)} kWh on a sunny day{daily > 0 && pv * 4.5 < daily * 0.8 ? <span className="text-red-600"> · not enough for the day</span> : ''}</div>}
+            {unsafe.length > 0 && <div className="text-red-600">Unsafe: {unsafe.join(', ')}</div>}
+          </div>
+        )}
+
+        <Field label="What to do with their system" name="audit_verdict" options={SA.verdict} values={values} set={set} disabled={locked}
+          required={String(values.visit_type || '').startsWith('Audit')} />
+        <label className="block text-[11px] text-gray-500">Recommendation for the customer
+          <textarea rows={2} value={a.recommendation || ''} disabled={locked} onChange={(e) => put(null, 'recommendation', e.target.value)} className={inputCls}
+            placeholder="e.g. replace the 4 tubular batteries with a 5 kWh lithium, add a surge protector" />
+        </label>
+      </div>
+    </Section>
+  )
 }
 
 type Load = { item: string; watts: string; qty: string; hours: string }
@@ -754,6 +907,8 @@ export function SiteAssessmentForm({ values, set, locked, o, refKey, docs, reloa
   const setLoad = (i: number, patch: Partial<Load>) => set('loads', loads.map((l, j) => (j === i ? { ...l, ...patch } : l)))
   const peak = loads.reduce((n, l) => n + (Number(l.watts) || 0) * (Number(l.qty) || 1), 0)
   const daily = loads.reduce((n, l) => n + (Number(l.watts) || 0) * (Number(l.qty) || 1) * (Number(l.hours) || 0), 0) / 1000
+  const auditOnly = String(values.visit_type || '').startsWith('Audit')
+  const showAudit = auditOnly || !!values.audit || n(values.existing_inverter_kva) > 0 || n(values.existing_battery_kwh) > 0 || n(values.existing_panels) > 0
   const num = (k: string, label: string, hint?: string) => (
     <Field label={label} name={k} values={values} set={(kk, v) => set(kk, String(v).replace(/[^0-9.]/g, ''))} disabled={locked} hint={hint} />
   )
@@ -763,8 +918,10 @@ export function SiteAssessmentForm({ values, set, locked, o, refKey, docs, reloa
     if (locked) return
     const pre: Record<string, any> = {}
     for (const k of ['property_type', 'roof_type', 'roof_direction', 'shading', 'usable_roof_m2', 'cable_run_m', 'earthing', 'grid_hours_day',
-      'generator_kva', 'existing_inverter_kva', 'existing_battery_kwh', 'existing_panels', 'existing_condition'])
+      'generator_kva', 'existing_inverter_kva', 'existing_battery_kwh', 'existing_panels', 'existing_condition', 'visit_type', 'audit_verdict'])
       if ((values[k] ?? '') === '' && a[k] !== undefined && a[k] !== null && a[k] !== '') pre[k] = String(a[k])
+    if (!values.audit && a.audit_json) { try { pre.audit = JSON.parse(a.audit_json) } catch { /* ignore */ } }
+    if (!values.visit_type && !a.visit_type) pre.visit_type = SA.visit[0]
     if (!values.loads && a.load_list) { try { pre.loads = JSON.parse(a.load_list) } catch { /* ignore */ } }
     if (!values.loads && !pre.loads) pre.loads = [{ item: '', watts: '', qty: '1', hours: '' }]
     if (!values.date_done) pre.date_done = new Date().toISOString().slice(0, 10)
@@ -783,6 +940,9 @@ export function SiteAssessmentForm({ values, set, locked, o, refKey, docs, reloa
           {a.booked_for && <div className="text-[11px] text-gray-500">Booked for {fmtDate(a.booked_for)}{a.booked_time ? ` at ${a.booked_time}` : ''}</div>}
         </div>
         <Field label="Date of the assessment" name="date_done" type="date" values={values} set={set} disabled={locked} required />
+        <Field label="Visit type" name="visit_type" options={SA.visit} values={values} set={set} disabled={locked} required
+          hint={auditOnly ? 'A check of the system they already have (maintenance). The appliance list is optional.' : undefined} />
+        {!locked && refKey && <MyAiUse />}
       </Section>
 
       <Section title="2. The site">
@@ -797,6 +957,16 @@ export function SiteAssessmentForm({ values, set, locked, o, refKey, docs, reloa
           {num('grid_hours_day', 'Grid power (hours a day)')}
           {num('generator_kva', 'Generator (kVA, 0 if none)')}
         </div>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <LabelPhoto assessment={refKey} kind="generator" label="Photo of generator label" disabled={locked} onRead={(f) => {
+            const kva = n(f.kva) || n(f.kva_from_kw)
+            if (kva > 0) set('generator_kva', String(kva))
+          }} />
+          <LabelPhoto assessment={refKey} kind="meter" label="Photo of meter" disabled={locked} onRead={(f) => {
+            const line = ['Meter', f.make, f.serial ? `no. ${f.serial}` : '', f.prepaid === 'Yes' ? '(prepaid)' : f.prepaid === 'No' ? '(postpaid)' : '', f.phase].filter(Boolean).join(' ')
+            if (line !== 'Meter') set('notes', [values.notes, line].filter(Boolean).join('\n'))
+          }} />
+        </div>
       </Section>
 
       <Section title="3. What the customer already has" hint="Leave blank if nothing. Their equipment is used to size the system and is not sold to them again.">
@@ -808,9 +978,16 @@ export function SiteAssessmentForm({ values, set, locked, o, refKey, docs, reloa
           {num('existing_panels', 'Panels (how many)')}
           <Field label="Condition" name="existing_condition" options={SA.condition} values={values} set={set} disabled={locked} />
         </div>
+        {!showAudit && !locked && (
+          <button type="button" onClick={() => set('audit', { ...(values.audit || {}) , open: true })} className="text-xs text-empire-gold-dark underline">
+            They have solar or an inverter: audit it
+          </button>
+        )}
       </Section>
 
-      <Section title="4. Power needs" hint="The appliances the customer wants to run on solar. Pick one to fill in typical watts, then adjust.">
+      {showAudit && <AuditSection values={values} set={set} locked={locked} peak={peak} daily={daily} refKey={refKey} />}
+
+      <Section title="4. Power needs" hint={`The appliances the customer wants to run on solar${auditOnly ? ' (optional on an audit: it shows whether their system carries the load)' : ''}. Pick one to fill in typical watts, or take a photo of its label, then adjust.`}>
         <div className="space-y-2">
           {loads.map((l, i) => (
             <div key={i} className="rounded-md border border-gray-100 p-2 space-y-1.5">
@@ -820,6 +997,11 @@ export function SiteAssessmentForm({ values, set, locked, o, refKey, docs, reloa
                     const hit = APPLIANCES.find(([n]) => n === e.target.value)
                     setLoad(i, hit && !l.watts ? { item: e.target.value, watts: String(hit[1]), hours: String(hit[2]) } : { item: e.target.value })
                   }} className={`${inputCls} flex-1`} />
+                <LabelPhoto assessment={refKey} kind="appliance" label="Label" disabled={locked} onRead={(f) => setLoad(i, {
+                  ...(l.item ? {} : { item: String(f.item || [f.make, f.model].filter(Boolean).join(' ')) }),
+                  ...(n(f.watts) > 0 ? { watts: String(Math.round(n(f.watts))) } : {}),
+                  ...(!l.hours && f.item ? (() => { const hit = APPLIANCES.find(([nm]) => String(f.item).toLowerCase().includes(String(nm).toLowerCase())); return hit ? { hours: String(hit[2]) } : {} })() : {}),
+                })} />
                 {!locked && (
                   <button type="button" onClick={() => set('loads', loads.filter((_, j) => j !== i))} className="p-2 text-gray-400" aria-label="Remove">
                     <Trash2 size={16} />

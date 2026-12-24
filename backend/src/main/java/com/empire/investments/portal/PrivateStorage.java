@@ -10,6 +10,7 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
@@ -77,6 +78,15 @@ public class PrivateStorage {
             return s3.getObjectAsBytes(GetObjectRequest.builder().bucket(bucket).key(key).build()).asByteArray();
         }
         return Files.readAllBytes(resolve(key));
+    }
+
+    /** Removes a stored file; a file that is already gone is not an error. */
+    public void delete(String key) throws IOException {
+        if (s3 != null) {
+            s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
+        } else {
+            Files.deleteIfExists(resolve(key));
+        }
     }
 
     private Path resolve(String key) {

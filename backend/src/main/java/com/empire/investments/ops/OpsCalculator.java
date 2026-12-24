@@ -968,6 +968,19 @@ public class OpsCalculator {
             put(r, "fees_still_owed", sum(w, "balance_owed_to_technician"));
         }
 
+        // Technician performance bonuses (app-only tab): what is still owed on each, and each technician's totals
+        for (Map<String, Object> r : rows("Technician_Bonuses")) {
+            double award = num(r, "amount_awarded"), paid = num(r, "amount_paid");
+            put(r, "still_owed", Math.max(0, round0(award - paid)));
+            put(r, "status", award <= 0 ? "" : paid > award + 0.5 ? "Overpaid" : paid >= award - 0.5 ? "Paid" : paid > 0 ? "Part paid" : "Owed");
+        }
+        Map<String, List<Map<String, Object>>> bonusByTech = group("Technician_Bonuses", "technician");
+        for (Map<String, Object> r : rows("Technicians")) {
+            List<Map<String, Object>> b = bonusByTech.getOrDefault(str(r, "name"), List.of());
+            put(r, "bonuses_awarded", sum(b, "amount_awarded"));
+            put(r, "bonuses_still_owed", sum(b, "still_owed"));
+        }
+
         // Technician ratings from customer feedback (app-only Feedback tab)
         Map<String, List<Map<String, Object>>> fbByTech = group("Feedback", "technician");
         for (Map<String, Object> r : rows("Technicians")) {
@@ -1098,6 +1111,9 @@ public class OpsCalculator {
             put(r, "s_bat_code", batCode); put(r, "s_bat_n", batN > 0 ? batN : "");
             put(r, "s_panel_code", panCode); put(r, "s_panel_n", panN > 0 ? panN : "");
             put(r, "own_inv_code", ownInv); put(r, "own_bat_code", ownBat); put(r, "own_panels", ownPan);
+            com.fasterxml.jackson.databind.JsonNode audit = SolarAudit.parse(str(r, "audit_json"));
+            put(r, "audit_findings", SolarAudit.findings(audit, hasLoads ? peak : 0, hasLoads ? daily : 0));
+            boolean auditOnly = str(r, "visit_type").startsWith("Audit");
             String quote = quoteFor.getOrDefault(str(r, "assessment_id").toUpperCase(Locale.ROOT), "");
             put(r, "quote_no", quote);
             String st = str(r, "status");
@@ -1107,8 +1123,11 @@ public class OpsCalculator {
                 if (booked == null) checks.add("Add the date");
                 else if (booked.isBefore(today)) checks.add("The booked day has passed: mark it Done, Cancelled or No-show");
             } else if ("Done".equalsIgnoreCase(st)) {
-                if (!hasLoads) checks.add("Add the appliance list (power needs)");
-                if (quote.isEmpty() && done != null && ChronoUnit.DAYS.between(done, today) >= quoteDays) checks.add("No quote yet, " + ChronoUnit.DAYS.between(done, today) + " days after the assessment");
+                if (!hasLoads && !auditOnly) checks.add("Add the appliance list (power needs)");
+                if (auditOnly && audit == null) checks.add("Fill in the existing system audit");
+                if (auditOnly && !has(r, "audit_verdict")) checks.add("Choose what to do with their system (audit verdict)");
+                boolean wantsSale = !auditOnly || str(r, "audit_verdict").startsWith("Upgrade") || str(r, "audit_verdict").startsWith("Replace");
+                if (wantsSale && quote.isEmpty() && done != null && ChronoUnit.DAYS.between(done, today) >= quoteDays) checks.add("No quote yet, " + ChronoUnit.DAYS.between(done, today) + " days after the assessment");
             }
             put(r, "check", checks.isEmpty() ? "OK" : String.join("; ", checks));
         }

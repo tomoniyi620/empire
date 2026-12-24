@@ -46,6 +46,7 @@ public class PublicReviewsController {
             String date = str(f, "date");
             r.put("month", date.length() >= 7 ? date.substring(0, 7) : "");
             r.put("business", LegalCalculator.business(f));
+            r.put("from", LegalCalculator.reviewerLabel(f));
             out.add(r);
         }
         cached = out;

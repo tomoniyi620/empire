@@ -19,7 +19,9 @@ api.interceptors.response.use(
       Cookies.remove('empire_token')
       Cookies.remove('empire_user')
       if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
-        window.location.href = '/login'
+        // an admin switched the account off or deleted it: say so on the sign-in page
+        const off = String(error.response?.data?.message || '').includes('no longer active')
+        window.location.href = off ? '/login/?off=1' : '/login'
       }
     }
     return Promise.reject(error)
@@ -59,7 +61,7 @@ export const bulkUpsertContent = (data: object[]) =>
 export const deleteContent = (id: number) => api.delete(`/admin/content/${id}`)
 
 // Portfolio (public)
-export type PublicReview = { name: string; rating: number; text: string; month: string; business?: string }
+export type PublicReview = { name: string; rating: number; text: string; month: string; business?: string; from?: string }
 /** The Automobile business's contact email (Automobile settings); also used on the Construction page. */
 export const getAutomobileContact = () => api.get<{ email: string | null }>('/public/automobile-contact').then((r) => r.data)
 export const getPublicReviews = () => api.get<PublicReview[]>('/public/reviews').then((r) => r.data)

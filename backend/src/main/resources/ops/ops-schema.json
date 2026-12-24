@@ -309,7 +309,8 @@
     "Expenses",
     "Misc_Costs",
     "Shutdown_Boxes",
-    "Lessons_Learnt"
+    "Lessons_Learnt",
+    "Technician_Bonuses"
    ],
    "view": [
     "Customers",
@@ -332,7 +333,8 @@
     "Employees",
     "Warranty_Register",
     "Shutdown_Boxes",
-    "Lessons_Learnt"
+    "Lessons_Learnt",
+    "Technician_Bonuses"
    ]
   },
   "OPERATIONS": {
@@ -376,7 +378,8 @@
     "Items",
     "Package_BOM",
     "Shutdown_Boxes",
-    "Lessons_Learnt"
+    "Lessons_Learnt",
+    "Technician_Bonuses"
    ]
   }
  },
@@ -1236,6 +1239,45 @@
      "label": "Notes",
      "col": "AS",
      "input": true,
+     "type": "text"
+    },
+    {
+     "key": "visit_type",
+     "label": "Visit type",
+     "col": "AT",
+     "input": true,
+     "options": [
+      "New installation",
+      "Audit only (existing system)"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "audit_verdict",
+     "label": "Audit: what to do with their system",
+     "col": "AU",
+     "input": true,
+     "options": [
+      "Keep as is",
+      "Repair",
+      "Upgrade (add to it)",
+      "Replace"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "audit_json",
+     "label": "Existing system audit",
+     "col": "AV",
+     "input": true,
+     "hidden": true,
+     "type": "text"
+    },
+    {
+     "key": "audit_findings",
+     "label": "Audit findings",
+     "col": "AW",
+     "input": false,
      "type": "text"
     }
    ]
@@ -5843,6 +5885,174 @@
      "input": false,
      "type": "number",
      "appOnly": true
+    },
+    {
+     "key": "bonuses_awarded",
+     "label": "Performance bonuses awarded (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "bonuses_still_owed",
+     "label": "Performance bonuses still owed (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    }
+   ]
+  },
+  {
+   "name": "Technician_Bonuses",
+   "title": "Technician Bonuses",
+   "prefix": "TB-",
+   "digits": 4,
+   "trigger": "technician",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "bonus_no",
+     "label": "Bonus No.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_awarded",
+     "label": "Date awarded",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "technician",
+     "label": "Technician",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Technicians",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "wo_no_optional",
+     "label": "Work order (optional)",
+     "col": "D",
+     "input": true,
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "reason",
+     "label": "What it is for",
+     "col": "E",
+     "input": true,
+     "options": [
+      "Excellent QC result",
+      "Top customer rating",
+      "Finished on time",
+      "No callbacks",
+      "Safety",
+      "Training others",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "details",
+     "label": "Details",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "amount_awarded",
+     "label": "Bonus amount (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "date_due",
+     "label": "Pay by",
+     "col": "H",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "amount_paid",
+     "label": "Amount paid (₦)",
+     "col": "I",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "date_paid",
+     "label": "Date paid",
+     "col": "J",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "payment_method",
+     "label": "Payment method",
+     "col": "K",
+     "input": true,
+     "options": [
+      "Bank transfer",
+      "POS",
+      "Cash",
+      "Direct debit",
+      "Post-dated cheque",
+      "Cheque"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "reference",
+     "label": "Reference",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "paid_by",
+     "label": "Paid by",
+     "col": "M",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "still_owed",
+     "label": "Still owed (₦)",
+     "col": "N",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "O",
+     "input": false,
+     "type": "status"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "P",
+     "input": true,
+     "type": "text"
     }
    ]
   },

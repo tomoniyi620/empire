@@ -3,7 +3,7 @@ import { Suspense, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, ChevronRight, ClipboardCheck, Search } from 'lucide-react'
+import { ArrowLeft, Camera, ChevronRight, ClipboardCheck, Search } from 'lucide-react'
 import { fmtDate, getRows } from '@/lib/ops'
 import FormView from '@/app/portal/form/FormView'
 
@@ -21,7 +21,15 @@ export default function StaffQaqcPage() {
 
 function QaqcScreen() {
   const wo = useSearchParams().get('wo')
-  if (wo) return <FormView field />
+  if (wo) return (
+    <div className="space-y-3">
+      <Link href={`/staff/site-photos/?wo=${encodeURIComponent(wo)}`} className="flex items-center justify-between rounded-lg bg-empire-navy px-4 py-3 text-sm text-white">
+        <span className="flex items-center gap-2"><Camera size={18} className="text-empire-gold" /> Before and after photos for {wo}</span>
+        <ChevronRight size={16} className="text-gray-300" />
+      </Link>
+      <FormView field />
+    </div>
+  )
   return <WorkOrderList />
 }
 

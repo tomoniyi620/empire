@@ -508,7 +508,14 @@ public class PortalService {
             case TECHNICIAN -> {
                 Map<String, Object> t = first(d.get("Technicians"), "name", name);
                 out.put("profile", t == null ? null : pick(t, "technician_id", "name", "company", "role", "phone", "email",
-                        "jobs_assigned", "jobs_completed", "fees_earned", "fees_still_owed", "average_rating", "ratings_received"));
+                        "jobs_assigned", "jobs_completed", "fees_earned", "fees_still_owed", "average_rating", "ratings_received",
+                        "bonuses_awarded", "bonuses_still_owed"));
+                List<Map<String, Object>> bonuses = new ArrayList<>();
+                for (Map<String, Object> r : where(d.getOrDefault("Technician_Bonuses", List.of()), "technician", name))
+                    bonuses.add(pick(r, "bonus_no", "date_awarded", "wo_no_optional", "reason", "details", "amount_awarded", "date_due",
+                            "amount_paid", "date_paid", "still_owed", "status"));
+                bonuses.sort((a, b) -> s(b, "bonus_no").compareTo(s(a, "bonus_no")));
+                out.put("bonuses", bonuses);
                 List<Map<String, Object>> wos = new ArrayList<>();
                 for (Map<String, Object> r : where(d.get("Work_Orders"), "technician", name)) {
                     if (same(r.get("status"), "Cancelled")) continue;
@@ -759,10 +766,15 @@ public class PortalService {
         return out;
     }
 
+    /** Before and after installation photos (absent in tests). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    @org.springframework.context.annotation.Lazy
+    com.empire.investments.sitephotos.SitePhotoService sitePhotos;
+
     static final List<String> SA_REQUIRED = List.of("property_type", "roof_type", "shading");
     static final List<String> SA_FIELDS = List.of("date_done", "property_type", "roof_type", "roof_direction", "shading", "usable_roof_m2",
             "cable_run_m", "earthing", "grid_hours_day", "generator_kva", "existing_inverter_kva", "existing_battery_kwh", "existing_panels",
-            "existing_condition");
+            "existing_condition", "visit_type", "audit_verdict");
 
     /**
      * The technician's own work order: they change the quantities on the parts list and add notes before the job.
@@ -1088,7 +1100,8 @@ public class PortalService {
     }
 
     /** Portal users whose reviews may go on the home page (with their consent): solar customers, car buyers and fleet clients. */
-    static final Set<User.Role> WEBSITE_REVIEWERS = EnumSet.of(User.Role.CUSTOMER, User.Role.AUTO_CUSTOMER, User.Role.AUTO_CLIENT);
+    /** Who may agree to be quoted on the website: every portal login (customers, technicians, suppliers, marketers, Automobile), never employees. */
+    static final Set<User.Role> WEBSITE_REVIEWERS = PORTAL_ROLES;
 
     /** Feedback needs no review: it is recorded in the Feedback tab at once. */
     private void recordFeedback(User u, PortalSubmission p, Map<String, Object> d) {
@@ -1152,6 +1165,13 @@ public class PortalService {
             }
             case SITE_ASSESSMENT -> {
                 for (String k : SA_REQUIRED) if (s(d, k).isEmpty()) return "Fill in the site details marked *";
+                boolean auditOnly = s(d, "visit_type").startsWith("Audit");
+                if (auditOnly) {
+                    if (!(d.get("audit") instanceof Map<?, ?> au) || au.size() <= (au.containsKey("open") ? 1 : 0))
+                        return "Fill in the audit of their existing system";
+                    if (s(d, "audit_verdict").isEmpty()) return "Choose what to do with their system";
+                    break;
+                }
                 Object loads = d.get("loads");
                 if (!(loads instanceof List<?> l) || l.stream().noneMatch(o -> o instanceof Map<?, ?> m && m.get("watts") != null && !String.valueOf(m.get("watts")).isBlank()))
                     return "Add the appliances the customer wants to run (power needs)";
@@ -1164,6 +1184,12 @@ public class PortalService {
                     if (!(v instanceof Map<?, ?> c) || c.get("r") == null || String.valueOf(c.get("r")).isBlank())
                         return "Mark every check as Pass, Fail or N/A";
                 if (s(d, "signature_name").isEmpty() || s(d, "installation_date").isEmpty()) return "Add the installation date and type your full name to sign";
+                // passing QA/QC finishes the job: the before and after photos must be in
+                if (!"Rejected".equals(s(d, "result")) && sitePhotos != null && ref != null) {
+                    Map<String, Object> wo = first(ops.computedAll().get("Work_Orders"), "wo_no", ref);
+                    String why = wo == null ? null : sitePhotos.blockFinish(wo, s(wo, "_key"));
+                    if (why != null) return why;
+                }
             }
             case SCHEDULE_C_INSTALLER -> {
                 Object eq = d.get("equipment");
@@ -1568,6 +1594,17 @@ public class PortalService {
                     if (!s(d, "notes").isEmpty() && (before == null || !s(before, "notes").contains("On site: " + s(d, "notes"))))
                         v.put("notes", (before == null || s(before, "notes").isEmpty() ? "" : s(before, "notes") + " | ") + "On site: " + s(d, "notes"));
                     try { v.put("load_list", mapper.writeValueAsString(d.getOrDefault("loads", List.of()))); } catch (Exception ignored) { }
+                    // the existing-system audit: kept whole, and its sizes fill "Customer already has" when those are blank
+                    if (d.get("audit") instanceof Map<?, ?> audit && !audit.isEmpty()) {
+                        try {
+                            String json = mapper.writeValueAsString(audit);
+                            v.put("audit_json", json);
+                            com.empire.investments.ops.SolarAudit.Sizes z = com.empire.investments.ops.SolarAudit.sizes(com.empire.investments.ops.SolarAudit.parse(json));
+                            if (s(d, "existing_inverter_kva").isEmpty() && z.inverterKva() > 0) v.put("existing_inverter_kva", z.inverterKva());
+                            if (s(d, "existing_battery_kwh").isEmpty() && z.batteryKwh() > 0) v.put("existing_battery_kwh", z.batteryKwh());
+                            if (s(d, "existing_panels").isEmpty() && z.panels() > 0) v.put("existing_panels", z.panels());
+                        } catch (Exception ignored) { }
+                    }
                     v.put("status", "Done");
                     v.put("date_done", !s(d, "date_done").isEmpty() ? s(d, "date_done")
                             : before != null && !s(before, "date_done").isEmpty() ? s(before, "date_done") : LocalDate.now(LAGOS).toString());
