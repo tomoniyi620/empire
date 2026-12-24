@@ -22,8 +22,8 @@ export default function PortfolioPage() {
   // /portfolio/?category=Construction opens with that category selected
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get('category')
-    const match = wanted && items.find((i) => (i.category ?? '').toLowerCase() === wanted.toLowerCase())?.category
-    if (match) setFilter(match)
+    const match = wanted && items.find((i) => (i.category ?? '').trim().toLowerCase() === wanted.trim().toLowerCase())?.category
+    if (match) setFilter(match.trim())
   }, [items])
 
   useEffect(() => {
@@ -34,9 +34,18 @@ export default function PortfolioPage() {
 
   // tabs in the order of the businesses: solar, then automobile, then construction, then anything else
   const rank = (c: string) => { const l = c.toLowerCase(); return /solar|energy/.test(l) ? 0 : /auto|car|vehicle/.test(l) ? 1 : /constr|build/.test(l) ? 2 : 3 }
-  const categories: string[] = ['All', ...Array.from(new Set(items.map((i) => i.category).filter((c): c is string => !!c)))
+  // "Automobile " and "Automobile" are one category
+  const cat = (i: PortfolioItem) => (i.category ?? '').trim()
+  const categories: string[] = ['All', ...Array.from(new Set(items.map(cat).filter((c) => !!c)))
     .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))]
-  const filtered = filter === 'All' ? items : items.filter((i) => i.category === filter)
+  const filtered = filter === 'All' ? items : items.filter((i) => cat(i) === filter)
+  // Featured Transformations: 3 solar, then 1 construction, then 2 automobile.
+  // If a category has fewer, the gaps are filled from the rest (solar, automobile, construction order).
+  const ofRank = (r: number) => items.filter((i) => rank(cat(i)) === r)
+  const picked = [...ofRank(0).slice(0, 3), ...ofRank(2).slice(0, 1), ...ofRank(1).slice(0, 2)]
+  const rest = items.map((it, n) => ({ it, n })).filter((x) => !picked.includes(x.it))
+    .sort((a, b) => rank(cat(a.it)) - rank(cat(b.it)) || a.n - b.n).map((x) => x.it)
+  const featured = [...picked, ...rest]
 
   return (
     <>
@@ -54,7 +63,7 @@ export default function PortfolioPage() {
 
         {/* Our Work: the featured before-and-after showcase (moved here from the Company page) */}
         {items.length > 0 && (
-          <PortfolioPreview items={items} eyebrow="Featured" title="Transformations" viewAll={false}
+          <PortfolioPreview items={featured} eyebrow="Featured" title="Transformations" viewAll={false}
             subtitle="Hover over a project to see the before. Tap it for the full story." />
         )}
 
