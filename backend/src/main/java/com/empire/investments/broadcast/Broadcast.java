@@ -39,6 +39,10 @@ public class Broadcast {
     @Column(name = "show_until")
     private LocalDate showUntil;
 
+    /** The day it goes out (at 8 a.m., or straight away if approved on or after that day); null = when approved. */
+    @Column(name = "send_on")
+    private LocalDate sendOn;
+
     @Column(name = "created_by", length = 100)
     private String createdBy;
     @Column(name = "created_at", nullable = false)
@@ -63,6 +67,8 @@ public class Broadcast {
     public void setStatus(String status) { this.status = status; }
     public Long getHolidayId() { return holidayId; }
     public void setHolidayId(Long holidayId) { this.holidayId = holidayId; }
+    public LocalDate getSendOn() { return sendOn; }
+    public void setSendOn(LocalDate sendOn) { this.sendOn = sendOn; }
     public LocalDate getShowUntil() { return showUntil; }
     public void setShowUntil(LocalDate showUntil) { this.showUntil = showUntil; }
     public String getCreatedBy() { return createdBy; }

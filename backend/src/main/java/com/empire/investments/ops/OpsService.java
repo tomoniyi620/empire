@@ -56,6 +56,9 @@ public class OpsService {
 
     // ------------------------------------------------------------------ settings
 
+    /** The standard packages from the schema. */
+    public com.fasterxml.jackson.databind.JsonNode packages() { return schema.packages(); }
+
     public ObjectNode settings() {
         ObjectNode s = schema.defaultSettings().deepCopy();
         repo.findBySheetAndRecordKey(SETTINGS_SHEET, SETTINGS_KEY).ifPresent(r -> {
@@ -138,7 +141,7 @@ public class OpsService {
             discount = OpsCalculator.num(after, "discount");
             pkg = OpsCalculator.str(after, "package");
             boolean override = OpsCalculator.has(after, "price_override_excl_vat");
-            value = override ? OpsCalculator.num(after, "price_override_excl_vat") : c.packagePrices().getOrDefault(pkg, 0d);
+            value = override ? OpsCalculator.num(after, "price_override_excl_vat") : c.priceOn(pkg, c.priceDay(after));
             if (!override && c.packageCosts().containsKey(pkg)) cost = c.packageCosts().get(pkg);
             else cost = quoteCost(data, items, quoteNo, false);
         } else {
@@ -146,7 +149,7 @@ public class OpsService {
                     .filter(x -> quoteNo.equalsIgnoreCase(OpsCalculator.str(x, "quote_no"))).findFirst().orElse(Map.of());
             pkg = OpsCalculator.str(q, "package");
             boolean standard = !pkg.isEmpty() && !"Custom".equalsIgnoreCase(pkg);
-            value = standard ? c.packagePrices().getOrDefault(pkg, 0d) : 0;
+            value = standard ? c.priceOn(pkg, OpsCalculator.date(q, "quote_date")) : 0;
             cost = standard ? c.packageCosts().getOrDefault(pkg, 0d) : 0;
             for (Map<String, Object> l : data.getOrDefault("Quotation_Lines", List.of())) {
                 if (!quoteNo.equalsIgnoreCase(OpsCalculator.str(l, "quote_no")) || OpsCalculator.has(l, "warranty_plan") || OpsCalculator.has(l, "extended_warranty_no_optional")) continue;
@@ -229,12 +232,13 @@ public class OpsService {
             c.run();
             String pkg = OpsCalculator.str(after, "package");
             boolean override = OpsCalculator.has(after, "price_override_excl_vat");
-            list = override ? OpsCalculator.num(after, "price_override_excl_vat") : c.packagePrices().getOrDefault(pkg, 0d);
+            list = override ? OpsCalculator.num(after, "price_override_excl_vat") : c.priceOn(pkg, c.priceDay(after));
             price = list - OpsCalculator.num(after, "discount");
             ref = "Sale " + (OpsCalculator.has(after, "sale_id") ? OpsCalculator.str(after, "sale_id") + " " : "") + OpsCalculator.str(after, "customer")
                     + (pkg.isEmpty() ? "" : " (" + pkg + ")");
             String quote = OpsCalculator.str(after, "quote_no");
-            if (!override && c.packageCosts().containsKey(pkg)) floor = c.packageCosts().get(pkg) * (1 + markup);
+            // an approved price reduction is the owner's decision: the package's own price is never "below the markup"
+            if (!override && c.packageCosts().containsKey(pkg)) floor = Math.min(c.packageCosts().get(pkg) * (1 + markup), list);
             else if (!quote.isEmpty()) {
                 // a custom sale: its quote's items at cost plus the markup; typed lines with no item (installation, Solarcare) at their price
                 floor = 0;

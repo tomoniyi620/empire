@@ -187,7 +187,10 @@
   "boxAutoSend": "No",
   "boxDailyCheck": "Yes",
   "marketerOverridePct": 0.0025,
-  "quoteValidDays": 21
+  "quoteValidDays": 21,
+  "competitivenessOn": "Yes",
+  "staffCheckInOn": "Yes",
+  "followUpRemindersOn": "Yes"
  },
  "packages": [
   {
@@ -272,7 +275,9 @@
     "Sales",
     "Marketers",
     "Extended_Warranty",
-    "Lessons_Learnt"
+    "Lessons_Learnt",
+    "Competitor_Prices",
+    "Prospects"
    ],
    "view": [
     "Leads",
@@ -296,7 +301,9 @@
     "Power_Sector_Watch",
     "Shutdown_Boxes",
     "Lessons_Learnt",
-    "Build_Rules"
+    "Build_Rules",
+    "Competitor_Prices",
+    "Prospects"
    ]
   },
   "FINANCE": {
@@ -454,6 +461,7 @@
       "Website",
       "Phone call",
       "Event",
+      "Prospecting",
       "Other"
      ],
      "type": "select"
@@ -1059,6 +1067,14 @@
      "label": "Cable run, roof to inverter (m)",
      "col": "T",
      "input": true,
+     "type": "number"
+    },
+    {
+     "key": "pv_strings",
+     "label": "PV strings (each its own cable run; blank: panels ÷ 8, at least 1 per inverter)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
      "type": "number"
     },
     {
@@ -7548,6 +7564,450 @@
      "key": "notes",
      "label": "Notes",
      "col": "L",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Price_Changes",
+   "title": "Price changes (approved by the owner)",
+   "prefix": "PC-",
+   "digits": 4,
+   "trigger": "change_pct",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "change_no",
+     "label": "Change No.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_entered",
+     "label": "Entered on",
+     "col": "B",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "kind",
+     "label": "Kind",
+     "col": "C",
+     "input": false,
+     "options": [
+      "Price increase",
+      "Price reduction",
+      "Promotion"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "change_pct",
+     "label": "Change",
+     "col": "D",
+     "input": false,
+     "type": "percent"
+    },
+    {
+     "key": "reason",
+     "label": "Why",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "effective_from",
+     "label": "Applies from",
+     "col": "F",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "ends_on",
+     "label": "Ends on (promotions)",
+     "col": "G",
+     "input": false,
+     "type": "date"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "H",
+     "input": false,
+     "options": [
+      "Approved",
+      "Ended",
+      "Cancelled"
+     ],
+     "type": "text"
+    },
+    {
+     "key": "approved_by",
+     "label": "Approved by",
+     "col": "I",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "usd_rate_at",
+     "label": "Naira to $1 when approved",
+     "col": "J",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "prices_after",
+     "label": "Package prices after (excl. VAT)",
+     "col": "K",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Competitor_Prices",
+   "title": "Competitor prices",
+   "prefix": "CP-",
+   "digits": 4,
+   "trigger": "competitor",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "competitor_no",
+     "label": "Entry No.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_seen",
+     "label": "Date seen",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "competitor",
+     "label": "Competitor",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "location",
+     "label": "Where (city / area)",
+     "col": "D",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "what_it_is",
+     "label": "What they offer (as listed)",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "inverter_kva",
+     "label": "Inverter (kVA)",
+     "col": "F",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "battery_kwh",
+     "label": "Battery (kWh)",
+     "col": "G",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "panels_kwp",
+     "label": "Panels (kWp, total)",
+     "col": "H",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "includes_installation",
+     "label": "Installation included?",
+     "col": "I",
+     "input": true,
+     "options": [
+      "Yes",
+      "No",
+      "Not stated"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "price",
+     "label": "Their price (₦)",
+     "col": "J",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "price_vat",
+     "label": "Their price includes VAT?",
+     "col": "K",
+     "input": true,
+     "options": [
+      "Yes",
+      "No",
+      "Not stated"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "source",
+     "label": "Where we saw it",
+     "col": "L",
+     "input": true,
+     "options": [
+      "Website",
+      "Jiji / marketplace",
+      "Instagram / Facebook",
+      "WhatsApp status",
+      "Customer told us",
+      "Flier / billboard",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "source_link",
+     "label": "Link (if online)",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "closest_package",
+     "label": "Our closest package",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "our_price",
+     "label": "Our price, same VAT basis (₦)",
+     "col": "O",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "we_are",
+     "label": "Our price against theirs",
+     "col": "P",
+     "input": false,
+     "type": "percent"
+    },
+    {
+     "key": "their_per_kwh",
+     "label": "Their price per kWh of battery (₦)",
+     "col": "Q",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "our_per_kwh",
+     "label": "Our price per kWh of battery (₦)",
+     "col": "R",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "S",
+     "input": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "Prospects",
+   "title": "Prospects (businesses to approach)",
+   "prefix": "PR-",
+   "digits": 4,
+   "trigger": "business_name",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "prospect_no",
+     "label": "Prospect No.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "date_added",
+     "label": "Date added",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "business_name",
+     "label": "Business / organisation",
+     "col": "C",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "kind",
+     "label": "Kind",
+     "col": "D",
+     "input": true,
+     "options": [
+      "School",
+      "Hospital / clinic",
+      "Hotel / guest house",
+      "Church / mosque",
+      "Estate / landlord",
+      "Office",
+      "Shop / supermarket",
+      "Restaurant / bakery",
+      "Factory / workshop",
+      "Fuel station",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "area",
+     "label": "Area",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "contact_person",
+     "label": "Contact person (if known)",
+     "col": "F",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "public_phone",
+     "label": "Public phone (as published)",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "website_or_page",
+     "label": "Website or page",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "found_at",
+     "label": "Where we found them",
+     "col": "I",
+     "input": true,
+     "options": [
+      "Google Maps",
+      "Website",
+      "Directory",
+      "Social media",
+      "Drove past",
+      "Event",
+      "Someone told us",
+      "Other"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "generator_seen",
+     "label": "Generator seen / size",
+     "col": "J",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "diesel_month",
+     "label": "Their fuel a month (₦, estimate)",
+     "col": "K",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "pitch",
+     "label": "What to say (saving, package)",
+     "col": "L",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "assigned_employee",
+     "label": "Assigned employee",
+     "col": "M",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "N",
+     "input": true,
+     "options": [
+      "To contact",
+      "Contacted",
+      "Interested",
+      "Not interested",
+      "Made a lead",
+      "Do not contact"
+     ],
+     "type": "select"
+    },
+    {
+     "key": "last_contact",
+     "label": "Last contact",
+     "col": "O",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "next_follow_up",
+     "label": "Next follow-up",
+     "col": "P",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "lead_id",
+     "label": "Lead (when made)",
+     "col": "Q",
+     "input": true,
+     "ref": {
+      "sheet": "Leads",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "R",
      "input": true,
      "type": "text"
     }

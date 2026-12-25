@@ -8,7 +8,10 @@ import { Block } from '@/components/ops/ReportBlocks'
 import Tagline, { TAGLINE } from '@/components/Tagline'
 
 /** A server-built report (Automobile dashboard, Company performance ...) with its title, note and blocks. */
-export default function ReportView({ id }: { id: string }) {
+/**
+ * blocks: show only blocks whose title starts with one of these; adviceAreas: in the Advice table, only these areas.
+ */
+export default function ReportView({ id, blocks, adviceAreas }: { id: string; blocks?: string[]; adviceAreas?: string[] }) {
   const paper = useRef<HTMLDivElement>(null)
   const { data: report, isLoading, error } = useQuery({ queryKey: ['ops-report', id], queryFn: () => getReport(id) })
   if (isLoading) return <p className="text-sm text-gray-500">Working it out…</p>
@@ -34,7 +37,9 @@ export default function ReportView({ id }: { id: string }) {
           <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {a}
         </div>
       ))}
-      {report.blocks.map((b, i) => <Block key={i} block={b} />)}
+      {report.blocks.filter((b: any) => !blocks || blocks.some((t) => String(b.title || '').startsWith(t)))
+        .map((b: any) => adviceAreas && b.title === 'Advice' && Array.isArray(b.rows) ? { ...b, rows: b.rows.filter((r: any) => adviceAreas.includes(r.area)) } : b)
+        .map((b, i) => <Block key={i} block={b} />)}
       <Tagline />
     </div>
   )

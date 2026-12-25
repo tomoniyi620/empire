@@ -425,3 +425,12 @@ export const previewTestAccount = (sheet: string, key: string) =>
   ops.get<TestAccountPreview>(`/admin/test-accounts/${encodeURIComponent(sheet)}/${encodeURIComponent(key)}`).then((r) => r.data)
 export const deleteTestAccount = (sheet: string, key: string) =>
   ops.delete(`/admin/test-accounts/${encodeURIComponent(sheet)}/${encodeURIComponent(key)}`).then((r) => r.data as { name: string; rowsDeleted: number })
+
+/* ---------- price changes (Business insights → Pricing): admins only ---------- */
+export interface PricePreviewRow { package: string; price: number; cost: number; markup: number; profit: number; new_price: number; new_markup: number; new_profit: number; price_change: number }
+export interface PricePreview { rows: PricePreviewRow[]; factorNow: number; minMarkup: number; belowFloor: string[] }
+export const previewPriceChange = (pct: number, from?: string) =>
+  ops.get<PricePreview>('/price-changes/preview', { params: { pct, from: from || undefined } }).then((r) => r.data)
+export const approvePriceChange = (b: { pct: number; reason: string; from?: string; ends?: string; notes?: string }) =>
+  ops.post('/price-changes/approve', b).then((r) => r.data as { key: string; pricesAfter: string; warning?: string })
+export const endPriceChange = (key: string) => ops.post(`/price-changes/${encodeURIComponent(key)}/end`).then((r) => r.data as { status: string })

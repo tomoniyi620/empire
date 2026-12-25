@@ -26,6 +26,21 @@ public class PublicGeneratorController {
         this.schema = schema;
     }
 
+    private volatile Map<String, Object> pricesCached;
+    private volatile long pricesAt = 0;
+
+    /** Today's package cash prices (excl. VAT), with any price change the owner approved, for the public site. */
+    @GetMapping("/api/public/package-prices")
+    public Map<String, Object> prices() {
+        long now = System.currentTimeMillis();
+        if (pricesCached != null && now - pricesAt < 5 * 60 * 1000) return pricesCached;   // a price change shows within 5 minutes
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        out.put("prices", new java.util.LinkedHashMap<>(service.packagePrices()));
+        pricesCached = out;
+        pricesAt = now;
+        return out;
+    }
+
     @GetMapping("/api/public/generator-vs-solar")
     public Map<String, Object> compare() {
         long now = System.currentTimeMillis();

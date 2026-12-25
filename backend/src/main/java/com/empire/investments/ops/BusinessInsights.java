@@ -353,6 +353,8 @@ final class BusinessInsights {
         // ---- stage 2: the market
         if (on(c, "insightsMarketOn")) market(c, r, advice, growth, receivables, solar, auto);
         if (on(c, "powerWatchOn")) powerWatch(c, r, advice);
+        if (solar && on(c, "competitivenessOn"))
+            for (PricingAdvisor.Tip t : PricingAdvisor.build(c, r, growth)) advice.add(new Advice(t.rank(), t.priority(), t.area(), t.text()));
         // ---- stage 3: the next three months
         if (on(c, "insightsProjectionsOn")) projections(c, r, byMonth, months, firstSale, receivables, solar, auto);
 

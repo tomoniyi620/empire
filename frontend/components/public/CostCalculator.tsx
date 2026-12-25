@@ -5,6 +5,7 @@ import { Calculator, CheckCircle2, Eye, Fuel, Home, PlugZap, Send, Sun } from 'l
 import api, { getGeneratorVsSolar, type GeneratorVsSolar } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { DAYS, backupFor, bedNote, dailyKwh, round100, fuelMonth as fuelCost, litresPerHour, naira, plan, solarFor, type Pkg, type Plan } from '@/lib/powerCost'
+import { getRef } from '@/lib/referral'
 
 const PHONE = '09066059936'
 const num = (s: string) => { const n = Number(String(s).replace(/[^0-9.]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0 }
@@ -302,7 +303,7 @@ function AskForm({ pkg, summary, onCancel }: Readonly<{ pkg: string; summary: st
     if (!consent) { setError('Please tick the box so we may contact you.'); return }
     setBusy(true)
     try {
-      await api.post('/public/chat-lead', { business: 'SOLAR', via: 'calculator', packageInterest: pkg, details: summary, ...f, consent })
+      await api.post('/public/chat-lead', { business: 'SOLAR', via: 'calculator', ref: getRef(), packageInterest: pkg, details: summary, ...f, consent })
       setDone(true)
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Could not send. Please call or chat ' + PHONE + '.')

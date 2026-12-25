@@ -721,7 +721,7 @@ function Receipt({ s, d, id }: P) {
       )}
       <p className="mb-6"><span className="text-gray-500">Note: </span>This receipt confirms the payment shown above. It is not an invoice. Please keep it as proof of payment.</p>
       <div className="mb-4">
-        <SignLine l={{ label: 'Signature', user: p.confirmed_by, when: p.confirmed_at || p.date, name: p.confirmed_by ? undefined : 'Toye Omoniyi' }} />
+        <SignLine l={{ label: 'Signature', user: p.confirmed_by, when: p.confirmed_at || p.date, name: p.confirmed_by ? undefined : 'Omotoye Omoniyi' }} />
       </div>
       <p className="font-medium">Thank you for your payment.</p>
     </>

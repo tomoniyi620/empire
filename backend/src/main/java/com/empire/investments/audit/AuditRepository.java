@@ -33,6 +33,11 @@ public interface AuditRepository extends JpaRepository<AuditEntry, Long> {
     Page<AuditEntry> dataChanges(@Param("user") String user, @Param("q") String q, @Param("from") LocalDateTime from,
                                  @Param("to") LocalDateTime to, @Param("sheets") java.util.Collection<String> sheets, Pageable pageable);
 
+    /** Everything since a time, oldest first (for the staff check-in). */
+    List<AuditEntry> findByAtGreaterThanEqualOrderByAtAsc(LocalDateTime from);
+
+    default List<AuditEntry> findByAtGreaterThanEqual(LocalDateTime from) { return findByAtGreaterThanEqualOrderByAtAsc(from); }
+
     @Query("select distinct a.username from AuditEntry a where a.username is not null order by a.username")
     List<String> usernames();
 }

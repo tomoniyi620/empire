@@ -43,6 +43,34 @@ public class ChatLeadController {
      * Body: {business: SOLAR | CONSTRUCTION | AUTOMOBILE, name, phone, email, location, packageInterest, interest,
      * details, consent: true, website (honeypot, must be empty)}.
      */
+    /**
+     * A referral link's code (MKT-0001, CUST-0001, EMP-0001): the lead's source and who referred it. Unknown or
+     * inactive codes are ignored (the lead stays "Website"). Returns who it credits, or "".
+     */
+    private String referral(String code, Map<String, Object> v) {
+        if (!code.matches("(?i)(MKT|CUST|EMP)-\\d{1,6}")) return "";
+        Map<String, List<Map<String, Object>>> d = ops.computedAll();
+        String up = code.toUpperCase(Locale.ROOT);
+        if (up.startsWith("MKT-")) for (Map<String, Object> m : d.getOrDefault("Marketers", List.of()))
+            if (up.equalsIgnoreCase(str(m, "marketer_id")) && !"Inactive".equalsIgnoreCase(str(m, "status")) && !str(m, "name").isBlank()) {
+                v.put("source", "Marketer referral");
+                v.put("marketer", str(m, "name"));
+                return str(m, "name") + " (" + up + ")";
+            }
+        if (up.startsWith("CUST-")) for (Map<String, Object> c : d.getOrDefault("Customers", List.of()))
+            if (up.equalsIgnoreCase(str(c, "customer_id")) && !str(c, "full_name").isBlank()) {
+                v.put("source", "Customer referral");
+                return "customer " + str(c, "full_name") + " (" + up + ")";
+            }
+        if (up.startsWith("EMP-")) for (Map<String, Object> e : d.getOrDefault("Employees", List.of()))
+            if (up.equalsIgnoreCase(str(e, "employee_id")) && !str(e, "full_name").isBlank() && !"Left".equalsIgnoreCase(str(e, "status"))) {
+                v.put("source", "Employee referral");
+                v.put("referring_employee", str(e, "full_name"));
+                return str(e, "full_name") + " (" + up + ")";
+            }
+        return "";
+    }
+
     @PostMapping("/api/public/chat-lead")
     public Map<String, Object> lead(@RequestBody Map<String, Object> b, HttpServletRequest req) {
         if (!blank(b.get("website"))) return Map.of("ok", true); // a bot filled the hidden field: say thanks, save nothing
@@ -83,12 +111,13 @@ public class ChatLeadController {
         } else {
             v.put("location_address", location);
             v.put("source", "Website");
+            String credit = referral(text(b.get("ref"), 20), v);
             String pkg = text(b.get("packageInterest"), 40);
             if ("CONSTRUCTION".equals(business)) pkg = "Custom";
             if (SOLAR_PACKAGES.contains(pkg)) v.put("package_interest", pkg);
             v.put("notes", ("CONSTRUCTION".equals(business) ? "Construction enquiry (website chat)"
                     : contactForm ? "Enquiry (website contact form)" : "Solar enquiry (website " + from + ")")
-                    + (details.isEmpty() ? "" : ": " + details));
+                    + (details.isEmpty() ? "" : ": " + details) + (credit.isEmpty() ? "" : ". Came by the referral link of " + credit));
             id = ops.systemCreate("Leads", v, "website-chat");
         }
         Audit.note("Website chat lead", id + " (" + sheet + ")", name + "; " + phone);

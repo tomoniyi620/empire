@@ -129,7 +129,10 @@ public class CustomQuote {
         List<Map<String, Object>> bom = d.getOrDefault("Package_BOM", List.of());
 
         double vatRate = set(settings, "vatRate", 0.075), rounding = set(settings, "priceRounding", 1000);
-        double markup = in.get("markup") != null && !String.valueOf(in.get("markup")).isBlank() ? num(in, "markup") : set(settings, "markup", 0.2);
+        boolean typedMarkup = in.get("markup") != null && !String.valueOf(in.get("markup")).isBlank();
+        // the markup in Settings, raised or lowered by the price changes the owner approved (a markup typed here is kept)
+        double markup = typedMarkup ? num(in, "markup")
+                : (1 + set(settings, "markup", 0.2)) * PriceChanges.factor(d.get(PriceChanges.SHEET), LocalDate.now(ZoneId.of("Africa/Lagos"))) - 1;
         double sun = opt(in, "sunHours", 5), eff = opt(in, "chargeEfficiency", 0.8), minKwp = opt(in, "minKwpPerKva", 0.6), maxKwp = opt(in, "maxKwpPerKva", 1.3);
 
         String inv = str(in, "inverter"), bat = str(in, "battery"), panel = str(in, "panel");

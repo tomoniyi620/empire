@@ -43,6 +43,15 @@ final class BuildList {
         };
     }
 
+    /** Panels on one string, when the assessment does not say how many strings (check with the technician). */
+    static final int PANELS_PER_STRING = 8;
+
+    /** PV strings: panels / 8 rounded up, at least one per inverter (and 1 for any panels at all). */
+    static int strings(int panels, int inverters) {
+        if (panels <= 0) return 1;
+        return Math.max(Math.max(1, inverters), (int) Math.ceil(panels / (double) PANELS_PER_STRING));
+    }
+
     /**
      * Expands the parts of a system. qty: item code (lower case) to quantity, in the order they were added; codeCase gives
      * each code as written; items by lower-case code; rules = Build_Rules rows; assessment = the site assessment (or null).
@@ -62,6 +71,9 @@ final class BuildList {
         int invCount = inverters.stream().mapToInt(Inverter::count).sum();
         String roof = assessment == null ? "" : str(assessment, "roof_type");
         double run = assessment == null ? 0 : num(assessment, "cable_run_m");
+        // each PV string is its own cable run: the strings typed on the assessment, else worked out from the panels
+        int typed = assessment == null ? 0 : (int) Math.round(num(assessment, "pv_strings"));
+        int strings = typed > 0 ? typed : strings(panels, invCount);
 
         LinkedHashMap<String, Line> out = new LinkedHashMap<>();
         for (Map.Entry<String, Double> e : qty.entrySet()) {
@@ -78,7 +90,11 @@ final class BuildList {
                     case "inverter" -> { basis = invCount; why = invCount + " inverter(s)"; }
                     case "battery" -> { basis = batteries; why = batteries + " battery(ies)"; }
                     case "metre of cable run" -> {
-                        if (run > 0) { basis = run; why = fmt(run) + " m cable run (site assessment)"; }
+                        if (run > 0) {
+                            basis = run * strings;
+                            why = fmt(run) + " m cable run (site assessment) x " + strings + " string" + (strings > 1 ? "s" : "")
+                                    + (typed > 0 ? " (on the assessment)" : " (" + panels + " panels, up to " + PANELS_PER_STRING + " a string, at least 1 an inverter)");
+                        }
                         else { basis = q; why = "no cable run measured: the package's " + fmt(q) + " used"; }
                     }
                     case "system" -> { basis = 1; why = "per system"; }

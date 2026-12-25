@@ -22,6 +22,9 @@ public class OpsCalculator {
 
     /** Cash price, maintenance fee and BOM column key for each package name. */
     private final Map<String, Double> packagePrice = new HashMap<>();
+    /** Cost plus the markup, before rounding and before any approved price change. */
+    private final Map<String, Double> basePrice = new HashMap<>();
+    private final Map<Long, Double> factorCache = new HashMap<>();
     private final Map<String, Double> packageMaint = new HashMap<>();
     private final Map<String, Double> packageCost = new HashMap<>();
 
@@ -338,8 +341,8 @@ public class OpsCalculator {
             double equip = 0;
             for (Map<String, Object> r : rows("Package_BOM")) equip += num(r, "unit_cost") * num(r, bomKey);
             double total = equip + p.path("installCost").asDouble(0);
-            double price = rounding > 0 ? round0(total * (1 + markup) / rounding) * rounding : round0(total * (1 + markup));
-            packagePrice.put(p.get("name").asText(), price);
+            basePrice.put(p.get("name").asText(), total * (1 + markup));
+            packagePrice.put(p.get("name").asText(), priceOn(p.get("name").asText(), today));
             packageMaint.put(p.get("name").asText(), p.path("maintFee").asDouble(0));
             packageCost.put(p.get("name").asText(), total);
         }
@@ -351,7 +354,7 @@ public class OpsCalculator {
         // Leads: estimated value
         for (Map<String, Object> r : rows("Leads")) {
             double est = has(r, "est_value_override_excl_vat") ? num(r, "est_value_override_excl_vat")
-                    : packagePrice.getOrDefault(str(r, "package_interest"), 0d);
+                    : priceOn(str(r, "package_interest"), date(r, "date_received"));
             put(r, "est_value_used", est);
         }
 
@@ -367,7 +370,7 @@ public class OpsCalculator {
             put(r, "customer_id", lookupStr(customersByName, cust, "customer_id"));
             boolean financed = "Financed".equalsIgnoreCase(str(r, "sale_type"));
             double base = has(r, "price_override_excl_vat") ? num(r, "price_override_excl_vat")
-                    : packagePrice.getOrDefault(str(r, "package"), 0d);
+                    : priceOn(str(r, "package"), priceDay(r));
             double net = base - num(r, "discount");
             double saleVat = has(r, "vat") ? num(r, "vat") : round0(net * equipVat(vat, date(r, "sale_date")));
             if (!has(r, "vat")) put(r, "vat", saleVat);
@@ -513,7 +516,7 @@ public class OpsCalculator {
             Map<String, Object> q = quoteHeads.getOrDefault(str(r, "quote_no"), Map.of());
             String pkg = str(q, "package");
             boolean standard = !pkg.isEmpty() && !"Custom".equalsIgnoreCase(pkg) && packagePrice.containsKey(pkg);
-            double covered = standard ? packagePrice.get(pkg) : 0;
+            double covered = standard ? priceOn(pkg, date(q, "quote_date")) : 0;
             if (!standard) for (Map<String, Object> o : linesSoFar.getOrDefault(str(r, "quote_no"), List.of()))
                 if (o != r && !has(o, "warranty_plan") && !has(o, "extended_warranty_no_optional")) covered += num(o, "line_total_excl_vat");
             String plan = str(r, "warranty_plan");
@@ -540,7 +543,7 @@ public class OpsCalculator {
             double line;
             if (pct > 0) {
                 String pkg = str(q, "package");
-                double base = pkg.isEmpty() || "Custom".equalsIgnoreCase(pkg) ? 0 : packagePrice.getOrDefault(pkg, 0d);
+                double base = pkg.isEmpty() || "Custom".equalsIgnoreCase(pkg) ? 0 : priceOn(pkg, date(q, "quote_date"));
                 for (Map<String, Object> o : byQuote.getOrDefault(qn, List.of()))
                     if (o != r && !isDiscountLine(o) && !has(o, "warranty_plan") && !has(o, "extended_warranty_no_optional")) base += num(o, "line_total_excl_vat");
                 line = -round0(base * pct);
@@ -558,7 +561,7 @@ public class OpsCalculator {
         for (Map<String, Object> r : rows("Quotations")) {
             put(r, "customer_id", lookupStr(customersByName, str(r, "customer"), "customer_id"));
             String pkg = str(r, "package");
-            double pkgPrice = pkg.isEmpty() || "Custom".equalsIgnoreCase(pkg) ? 0 : packagePrice.getOrDefault(pkg, 0d);
+            double pkgPrice = pkg.isEmpty() || "Custom".equalsIgnoreCase(pkg) ? 0 : priceOn(pkg, date(r, "quote_date"));
             put(r, "package_price_excl_vat", pkgPrice);
             double pkgVat = pkgPrice == 0 || "No".equalsIgnoreCase(str(r, "vat_on_package_blank_yes")) ? 0 : round0(pkgPrice * equipVat(vat, date(r, "quote_date")));
             put(r, "package_vat", pkgVat);
@@ -841,6 +844,13 @@ public class OpsCalculator {
             // the latest price list wins (by its date, then the later upload)
             if (was == null || String.valueOf(date(r, "price_list_date")).compareTo(String.valueOf(date(was, "price_list_date"))) >= 0) supplierPrice.put(k, r);
         }
+
+        // Competitor prices: our closest package and its price on the same VAT basis; prospects: what to say
+        Map<String, Competitors.Spec> specs = Competitors.specs(packages, rows("Package_BOM"));
+        for (Map<String, Object> r : rows("Competitor_Prices")) Competitors.fill(r, specs, packagePrice, vat);
+        Map<String, Double> inclVat = new HashMap<>();
+        packagePrice.forEach((k, v) -> inclVat.put(k, round0(v * (1 + vat))));
+        for (Map<String, Object> r : rows("Prospects")) put(r, "pitch", Competitors.pitch(num(r, "diesel_month"), inclVat));
 
         // Build rules: the part's name
         for (Map<String, Object> r : rows("Build_Rules"))
@@ -1361,6 +1371,30 @@ public class OpsCalculator {
             put(r, "status", status);
         }
     }
+
+    /**
+     * A package's cash price (excl. VAT) on a day: cost plus the markup, times the price changes approved by then,
+     * rounded. A day of null means today. 0 for an unknown package.
+     */
+    public double priceOn(String pkg, LocalDate day) {
+        Double base = basePrice.get(pkg);
+        if (base == null) return 0;
+        LocalDate d = day == null ? today : day;
+        double f = factorCache.computeIfAbsent(d.toEpochDay(), k -> PriceChanges.factor(rows(PriceChanges.SHEET), d));
+        double rounding = setting("priceRounding", 1000);
+        return rounding > 0 ? round0(base * f / rounding) * rounding : round0(base * f);
+    }
+
+    /** The day a sale is priced on: its quotation's date when it came from one, else the sale date. */
+    public LocalDate priceDay(Map<String, Object> sale) {
+        String q = str(sale, "quote_no");
+        if (!q.isEmpty()) for (Map<String, Object> x : rows("Quotations"))
+            if (q.equalsIgnoreCase(str(x, "quote_no")) && date(x, "quote_date") != null) return date(x, "quote_date");
+        return date(sale, "sale_date");
+    }
+
+    /** The price factor in force today (1 = the preset prices). */
+    public double factorToday() { return PriceChanges.factor(rows(PriceChanges.SHEET), today); }
 
     /** Cash price per package, from the current Items costs (for the app's package list and simulator). */
     public Map<String, Double> packagePrices() {

@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ArrowRight, Eye } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { CampaignMoreInfo } from '@/components/public/Campaign'
+import api from '@/lib/api'
 
 /* "All packages at a glance", as in the Own Your Power booklet, cheapest first. Naira, excluding VAT. */
 export const PACKAGES = [
@@ -16,6 +17,30 @@ export const PACKAGES = [
   { name: 'Heavy', fits: '4 bed', panels: '16 × 620W', array: '9,920W', inverter: '2 × 10 kVA', battery: '3 × 15 kWh', maint: '₦450,000', price: '₦16,374,000' },
   { name: 'Heavy', fits: '5 bed', panels: '24 × 620W', array: '14,880W', inverter: '2 × 10 kVA', battery: '4 × 15 kWh', maint: '₦550,000', price: '₦20,832,000' },
 ]
+
+type Pkg = (typeof PACKAGES)[number]
+let live: Record<string, number> | null = null
+let loading: Promise<Record<string, number> | null> | null = null
+
+/**
+ * The packages with today's prices from the app (the owner's approved price changes included); the prices above
+ * until they arrive, or if the app cannot be reached.
+ */
+export function useLivePackages(): Pkg[] {
+  const [prices, setPrices] = useState<Record<string, number> | null>(live)
+  useEffect(() => {
+    if (live) return
+    loading ??= api.get('/public/package-prices').then((r) => (live = r.data?.prices || null)).catch(() => null)
+    let on = true
+    loading.then((p) => { if (on && p) setPrices(p) })
+    return () => { on = false }
+  }, [])
+  if (!prices) return PACKAGES
+  return PACKAGES.map((p) => {
+    const v = prices[p.fits ? `${p.name} (${p.fits})` : p.name]
+    return v && v > 0 ? { ...p, price: '₦' + Math.round(v).toLocaleString('en-NG') } : p
+  })
+}
 
 const COLS: { key: keyof (typeof PACKAGES)[number]; label: string }[] = [
   { key: 'panels', label: 'Panels' },
@@ -48,6 +73,7 @@ export default function PackagesGlance({ className }: { className?: string }) {
     timer.current = setTimeout(() => setOpen(null), SHOW_FOR_MS)
   }
   useEffect(() => () => clearTimeout(timer.current), [])
+  const packages = useLivePackages()
   const shown: Record<string, boolean> = open ? { [open]: true } : {}
   return (
     <section id="packages" className={cn('py-20 md:py-28 bg-white', className)}>
@@ -69,7 +95,7 @@ export default function PackagesGlance({ className }: { className?: string }) {
               </tr>
             </thead>
             <tbody>
-              {PACKAGES.map((p, i) => (
+              {packages.map((p, i) => (
                 <tr key={p.name + p.fits} className={i % 2 ? 'bg-empire-cream/60' : 'bg-white'}>
                   <td className="px-4 py-3 font-semibold text-empire-navy">{p.name}{p.fits && <span className="font-normal text-gray-500"> ({p.fits})</span>}</td>
                   {COLS.map((c) => (
@@ -88,7 +114,7 @@ export default function PackagesGlance({ className }: { className?: string }) {
 
         {/* phones: one card per package */}
         <div className="md:hidden grid gap-3">
-          {PACKAGES.map((p) => (
+          {packages.map((p) => (
             <div key={p.name + p.fits} className="rounded-2xl border border-gray-100 bg-empire-cream/50 p-4">
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="font-heading font-bold text-empire-navy">{p.name}{p.fits && <span className="font-normal text-gray-500 text-sm"> ({p.fits})</span>}</h3>

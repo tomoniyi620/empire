@@ -7,6 +7,7 @@ import toast from 'react-hot-toast'
 import { errorMessage, getMeta, saveSettings, type OpsMeta } from '@/lib/ops'
 import ReportView from '@/components/ops/ReportView'
 import OpsSheetTable from '@/components/admin/OpsSheetTable'
+import PricingPanel from '@/components/admin/PricingPanel'
 import { cn } from '@/lib/utils'
 
 /*
@@ -22,6 +23,11 @@ const VIEWS = [
   { id: 'power', label: 'Solar and power sector', sheet: 'Power_Sector_Watch',
     columns: ['date', 'headline', 'topic', 'impact', 'advice', 'status', 'source', 'link', 'notes'],
     note: 'Headlines from news feeds each morning (Nairametrics energy, Premium Times business), kept when they touch solar, renewable energy, electricity tariffs or the grid, with what they mean for us. Set the status once read; add your own items too.' },
+  { id: 'pricing', label: 'Pricing' },
+  { id: 'competitors', label: 'Competitor prices', sheet: 'Competitor_Prices',
+    columns: ['competitor_no', 'date_seen', 'competitor', 'location', 'what_it_is', 'inverter_kva', 'battery_kwh', 'panels_kwp', 'price', 'price_vat', 'closest_package', 'our_price', 'we_are', 'their_per_kwh', 'our_per_kwh', 'source', 'source_link'],
+    note: 'A competitor price you have seen (installer website, Jiji, Instagram, a flier, what a customer told you): type the system size and the price as listed. The app finds our closest package and compares on the same VAT basis; the Pricing tab and the advice use the last 6 months. Keep the link or where you saw it, so the figure can be checked.' },
+  { id: 'staff', label: 'Who is working' },
   { id: 'settings', label: 'Settings' },
 ] as const
 
@@ -47,6 +53,9 @@ const SWITCHES: { key: string; label: string }[] = [
   { key: 'powerWatchOn', label: 'Solar and power sector watch (news each morning, with advice)' },
   { key: 'quoteRunningCostsOn', label: 'On quotes: what the customer spends on a generator and the grid, and when solar pays for itself' },
   { key: 'insightsProjectionsOn', label: 'Projections: sales and money due in over the next 3 months' },
+  { key: 'competitivenessOn', label: 'Pricing and competitiveness: markup, market prices, when to raise or cut prices and when to run a promotion' },
+  { key: 'staffCheckInOn', label: 'Staff check-in: who is working (and a message to admins on the 1st of each month)' },
+  { key: 'followUpRemindersOn', label: 'Morning reminder to each person with follow-ups due (leads, quotes, prospects, maintenance)' },
 ]
 
 export default function InsightsPage() {
@@ -85,6 +94,8 @@ function Insights() {
       {meta && view.id === 'insights' && (eqNo(meta.settings.insightsOn)
         ? <p className="text-sm text-gray-600 bg-white border rounded-lg p-4">The dashboard is switched off. Turn it on in Settings.</p>
         : <ReportView id="business_insights" />)}
+      {meta && view.id === 'pricing' && <PricingPanel />}
+      {meta && view.id === 'staff' && <ReportView id="staff_checkin" />}
       {meta && 'sheet' in view && <OpsSheetTable meta={meta} sheetName={view.sheet} columns={[...view.columns]} note={view.note} />}
       {meta && view.id === 'settings' && <Switches meta={meta} />}
     </div>

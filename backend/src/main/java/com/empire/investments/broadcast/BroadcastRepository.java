@@ -10,5 +10,7 @@ public interface BroadcastRepository extends JpaRepository<Broadcast, Long> {
 
     List<Broadcast> findByHolidayId(Long holidayId);
 
+    List<Broadcast> findByStatusAndSendOnLessThanEqual(String status, LocalDate date);
+
     List<Broadcast> findByStatusAndShowUntilGreaterThanEqualOrderBySentAtDesc(String status, LocalDate date);
 }

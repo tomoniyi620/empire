@@ -12,12 +12,12 @@ import { whatsappUrl } from '@/lib/share'
 import { confirmDelete } from '@/lib/confirm'
 
 type Group = { key: string; label: string; count: number }
-type Bc = { id: number; title: string; message: string; audiences: string[]; status: string; holidayId?: number; showUntil?: string; createdBy?: string; createdAt?: string; approvedBy?: string; sentAt?: string; recipients?: number }
+type Bc = { id: number; title: string; message: string; audiences: string[]; status: string; holidayId?: number; showUntil?: string; sendOn?: string; createdBy?: string; createdAt?: string; approvedBy?: string; sentAt?: string; recipients?: number }
 type Hol = { id: number; name: string; date: string; expected: boolean; yearly: boolean; greeting?: string; source?: string | null; daysAway: number; broadcastId?: number; broadcastStatus?: string }
 type Overview = { groups: Group[]; broadcasts: Bc[]; holidays: Hol[] }
 
 const SOCIAL_NAME = 'friends'
-const blank = { title: '', message: 'Dear {first_name},\n\n', audiences: [] as string[], showUntil: '' }
+const blank = { title: '', message: 'Dear {first_name},\n\n', audiences: [] as string[], showUntil: '', sendOn: '' }
 
 export default function Page() {
   return <Suspense fallback={<p className="text-sm text-gray-500">Loading…</p>}><Broadcasts /></Suspense>
@@ -31,7 +31,7 @@ function Broadcasts() {
   const [form, setForm] = useState(blank)
   const refresh = () => qc.invalidateQueries({ queryKey: ['admin-broadcasts'] })
 
-  const open = (b: Bc) => { setEditing(b.id); setForm({ title: b.title, message: b.message, audiences: b.audiences, showUntil: b.showUntil || '' }); setTimeout(() => document.getElementById('composer')?.scrollIntoView({ behavior: 'smooth' }), 50) }
+  const open = (b: Bc) => { setEditing(b.id); setForm({ title: b.title, message: b.message, audiences: b.audiences, showUntil: b.showUntil || '', sendOn: b.sendOn || '' }); setTimeout(() => document.getElementById('composer')?.scrollIntoView({ behavior: 'smooth' }), 50) }
   useEffect(() => {
     const id = Number(params.get('id'))
     const b = q.data?.broadcasts.find((x) => x.id === id)
@@ -75,7 +75,7 @@ function Broadcasts() {
               <Status s={b.status} />
             </div>
             <div className="text-xs text-gray-500 mt-0.5">
-              {b.status === 'SENT' ? `Sent ${fmtDate(String(b.sentAt).slice(0, 10))} by ${b.approvedBy} to ${b.recipients} people` : `Drafted ${fmtDate(String(b.createdAt).slice(0, 10))} by ${b.createdBy}`}
+              {b.status === 'SENT' ? `Sent ${fmtDate(String(b.sentAt).slice(0, 10))} by ${b.approvedBy} to ${b.recipients} people` : b.status === 'SCHEDULED' ? `Approved by ${b.approvedBy}: goes out on ${fmtDate(String(b.sendOn))}` : `Drafted ${fmtDate(String(b.createdAt).slice(0, 10))} by ${b.createdBy}`}
               {' · '}{b.audiences.length === d.groups.length ? 'Everyone' : b.audiences.map((a) => d.groups.find((g) => g.key === a)?.label || a).join(', ')}
             </div>
           </button>
@@ -86,8 +86,8 @@ function Broadcasts() {
 }
 
 function Status({ s }: { s: string }) {
-  const tone = s === 'SENT' ? 'bg-green-50 text-green-700 border-green-200' : s === 'DRAFT' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-gray-50 text-gray-500 border-gray-200'
-  const label = s === 'SENT' ? 'Sent' : s === 'DRAFT' ? 'Waiting for approval' : 'Cancelled'
+  const tone = s === 'SENT' ? 'bg-green-50 text-green-700 border-green-200' : s === 'SCHEDULED' ? 'bg-blue-50 text-blue-700 border-blue-200' : s === 'DRAFT' ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-gray-50 text-gray-500 border-gray-200'
+  const label = s === 'SENT' ? 'Sent' : s === 'SCHEDULED' ? 'Scheduled' : s === 'DRAFT' ? 'Waiting for approval' : 'Cancelled'
   return <span className={`text-xs rounded-full border px-2 py-0.5 shrink-0 ${tone}`}>{label}</span>
 }
 
@@ -161,7 +161,11 @@ function NewsSource({ s }: { s: string }) {
 function Composer({ id, status, sent, groups, form, setForm, onDone, onClose }: {
   id: number | null; status: string; sent?: Bc; groups: Group[]; form: typeof blank; setForm: (f: typeof blank) => void; onDone: () => void; onClose: () => void
 }) {
-  const draft = status === 'DRAFT'
+  const scheduled = status === 'SCHEDULED'
+  // a scheduled message can still be changed until it goes out
+  const draft = status === 'DRAFT' || scheduled
+  const today = new Date(Date.now() + 3600_000).toISOString().slice(0, 10)   // Lagos (UTC+1)
+  const later = !!form.sendOn && form.sendOn > today
   const [busy, setBusy] = useState('')
   const [preview, setPreview] = useState<{ group: string; text: string }[]>([])
   const msgRef = useRef<HTMLTextAreaElement>(null)
@@ -187,27 +191,29 @@ function Composer({ id, status, sent, groups, form, setForm, onDone, onClose }: 
     setBusy('save')
     try {
       const r = id ? await api.put<Bc>(`/admin/broadcasts/${id}`, form) : await api.post<Bc>('/admin/broadcasts', form)
-      toast.success('Draft saved'); onDone(); return r.data.id
+      toast.success(r.data.status === 'SCHEDULED' ? 'Saved: still goes out on ' + fmtDate(String(r.data.sendOn)) : 'Draft saved'); onDone(); return r.data.id
     } catch (e) { toast.error(errorMessage(e)); return null } finally { setBusy('') }
   }
   async function approve() {
-    if (!confirm(`Approve and send “${form.title}” to ${count} people now? Each person gets it in their portal (and a phone notification if they turned them on).`)) return
+    if (!confirm(later ? `Approve “${form.title}” to go to ${count} people on ${fmtDate(form.sendOn)} (from 8 a.m.)? You can still change or cancel it until then.`
+      : `Approve and send “${form.title}” to ${count} people now? Each person gets it in their portal (and a phone notification if they turned them on).`)) return
     const saved = await saveDraft()
     if (!saved) return
     setBusy('send')
-    try { const r = (await api.post<Bc>(`/admin/broadcasts/${saved}/send`)).data; toast.success(`Sent to ${r.recipients} people`); onDone(); onClose() } catch (e) { toast.error(errorMessage(e)) } finally { setBusy('') }
+    try { const r = (await api.post<Bc>(`/admin/broadcasts/${saved}/send`)).data; toast.success(r.status === 'SCHEDULED' ? `Scheduled for ${fmtDate(String(r.sendOn))}` : `Sent to ${r.recipients} people`); onDone(); onClose() } catch (e) { toast.error(errorMessage(e)) } finally { setBusy('') }
   }
   async function cancel() {
-    if (!(await confirmDelete(draft ? 'Cancel this draft? It will not be sent.' : 'Stop showing this message on the portals? (Notifications already sent stay.)', { title: draft ? 'Cancel draft' : 'Stop showing', yes: draft ? 'Cancel draft' : 'Stop showing', no: 'Keep it' }))) return
+    if (!(await confirmDelete(draft ? (scheduled ? 'Cancel this scheduled message? It will not be sent.' : 'Cancel this draft? It will not be sent.') : 'Stop showing this message on the portals? (Notifications already sent stay.)', { title: draft ? 'Cancel draft' : 'Stop showing', yes: draft ? 'Cancel draft' : 'Stop showing', no: 'Keep it' }))) return
     try { await api.post(`/admin/broadcasts/${id}/cancel`); onDone(); onClose() } catch (e) { toast.error(errorMessage(e)) }
   }
 
   return (
     <section id="composer" className="bg-white rounded-lg border-2 border-empire-gold/60 p-4 space-y-4 scroll-mt-20">
       <div className="flex justify-between items-center">
-        <h2 className="font-semibold text-empire-navy">{id ? (draft ? 'Review and approve' : 'Sent message') : 'New broadcast'}</h2>
+        <h2 className="font-semibold text-empire-navy">{id ? (scheduled ? 'Scheduled message' : draft ? 'Review and approve' : 'Sent message') : 'New broadcast'}</h2>
         <button onClick={onClose} className="text-sm text-gray-500">Close</button>
       </div>
+      {scheduled && sent && <p className="text-sm text-blue-700">Approved by {sent.approvedBy}: goes out on {fmtDate(String(sent.sendOn))} from 8 a.m. Changing the date to today or clearing it makes it a draft again, to approve once more.</p>}
       {!draft && sent && <p className="text-sm text-green-700">Sent {fmtDate(String(sent.sentAt).slice(0, 10))} by {sent.approvedBy} to {sent.recipients} people. Showing on portals until {sent.showUntil ? fmtDate(sent.showUntil) : '—'}.</p>}
       <label className="block text-sm">Title
         <input value={form.title} disabled={!draft} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={150} className="mt-1 w-full rounded border px-3 py-2" placeholder="e.g. Merry Christmas from Empire!" />
@@ -228,6 +234,12 @@ function Composer({ id, status, sent, groups, form, setForm, onDone, onClose }: 
           ))}
         </div>
       </div>
+      {draft && (
+        <label className="block text-sm">Send on <span className="text-xs text-gray-500">(blank: as soon as it is approved; a date to come: that day from 8 a.m.)</span>
+          <input type="date" min={today} value={form.sendOn} onChange={(e) => setForm({ ...form, sendOn: e.target.value })} className="ml-2 rounded border px-2 py-1" />
+          {form.sendOn && <button type="button" onClick={() => setForm({ ...form, sendOn: '' })} className="ml-2 text-xs text-gray-500 underline">clear</button>}
+        </label>
+      )}
       {draft && (
         <label className="block text-sm">Show on their home screen until <span className="text-xs text-gray-500">(blank: a week after sending)</span>
           <input type="date" value={form.showUntil} onChange={(e) => setForm({ ...form, showUntil: e.target.value })} className="ml-2 rounded border px-2 py-1" />
@@ -250,9 +262,9 @@ function Composer({ id, status, sent, groups, form, setForm, onDone, onClose }: 
       )}
 
       <div className="flex flex-wrap gap-2">
-        {draft && <button onClick={saveDraft} disabled={!!busy} className="rounded-lg border border-empire-navy text-empire-navy px-4 py-2 text-sm">Save draft</button>}
-        {draft && <button onClick={approve} disabled={!!busy || !count} className="inline-flex items-center gap-1.5 rounded-lg bg-empire-gold text-empire-navy font-semibold px-4 py-2 text-sm disabled:opacity-40"><Send size={16} /> {busy === 'send' ? 'Sending…' : `Approve and send to ${count}`}</button>}
-        {id && <button onClick={cancel} className="rounded-lg border px-4 py-2 text-sm text-red-600">{draft ? 'Cancel draft' : 'Stop showing it'}</button>}
+        {draft && <button onClick={saveDraft} disabled={!!busy} className="rounded-lg border border-empire-navy text-empire-navy px-4 py-2 text-sm">{scheduled ? 'Save changes' : 'Save draft'}</button>}
+        {draft && !scheduled && <button onClick={approve} disabled={!!busy || !count} className="inline-flex items-center gap-1.5 rounded-lg bg-empire-gold text-empire-navy font-semibold px-4 py-2 text-sm disabled:opacity-40"><Send size={16} /> {busy === 'send' ? 'Sending…' : later ? `Approve to send on ${fmtDate(form.sendOn)}` : `Approve and send to ${count}`}</button>}
+        {id && <button onClick={cancel} className="rounded-lg border px-4 py-2 text-sm text-red-600">{scheduled ? 'Cancel it' : draft ? 'Cancel draft' : 'Stop showing it'}</button>}
       </div>
 
       <SocialShare title={form.title} text={socialText} setText={setSocialText} />

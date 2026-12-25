@@ -10,6 +10,7 @@ import ShareButtons from '@/components/share/ShareButtons'
 import { AutoClient, AutoCustomer, AutoMarketer, AutoVendor } from './auto'
 import { getOverview, saveWoParts, PAYING_ROLES, FORM_TITLES, STATUS_LABEL, STATUS_TONE, type FormType, type Overview, type Submission } from '@/lib/portal'
 import { shareOrigin } from '@/lib/site'
+import { referralLink } from '@/lib/referral'
 import FieldBoxes from './FieldBoxes'
 import PaidProofButton from './PaidProof'
 import MarketingMaterials from './Materials'
@@ -47,6 +48,27 @@ function Task({ type, refKey, title, sub, note }: { type: FormType; refKey?: str
 
 /** Each section's anchor, so the launcher at the top can jump to it. */
 const cardId = (title: string) => 'p-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+/** Their own referral link: anyone who enquires on the website after opening it is credited to them. */
+function ReferralLink({ code, who }: { code?: string; who: 'marketer' | 'customer' }) {
+  if (!code) return null
+  const link = referralLink(code)
+  const text = (who === 'customer' ? 'We went solar with Empire International. Have a look at their packages: ' : 'Solar power for your home or business, supplied and installed by Empire International: ')
+    + link
+  return (
+    <Card title="Your referral link">
+      <div className="px-3 py-3 space-y-2 text-sm">
+        <p className="text-gray-600">Share this link. When someone opens it and sends an enquiry on the website, the lead is {who === 'customer' ? 'recorded as your referral' : 'credited to you'}.</p>
+        <div className="flex items-center gap-2">
+          <code className="flex-1 truncate rounded bg-gray-50 border px-2 py-1 text-xs">{link}</code>
+          <button type="button" onClick={() => navigator.clipboard?.writeText(link).then(() => toast.success('Link copied'), () => toast.error('Could not copy'))}
+            className="shrink-0 rounded border px-2 py-1 text-xs">Copy</button>
+        </div>
+        <a href={whatsappUrl(text)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-green-700"><Share2 size={14} /> Share on WhatsApp</a>
+      </div>
+    </Card>
+  )
+}
 
 function Card({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
@@ -260,6 +282,8 @@ function Customer({ o }: { o: Overview }) {
           {!financed && signable.length === 0 && rateable.length === 0 && <p className="px-3 py-3 text-sm text-gray-500">Nothing to do right now.</p>}
         </div>
       </Card>
+
+      {sales.length > 0 && <ReferralLink code={(o.profile || {}).customer_id} who="customer" />}
 
       {claims.length > 0 && (
         <Card title="My service requests">
@@ -624,6 +648,8 @@ function Marketer({ o }: { o: Overview }) {
       </Link>
 
       <MarketingMaterials business="SOLAR" />
+
+      <ReferralLink code={p.marketer_id} who="marketer" />
 
       <Card title="Solar energy audit">
         <Link href="/portal/solar-needs/" className="flex items-center justify-between px-3 py-3 text-sm">

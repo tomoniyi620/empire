@@ -139,7 +139,7 @@ public class BroadcastService {
     @Transactional
     public Map<String, Object> save(String username, Long id, Map<String, Object> body) {
         Broadcast b = id == null ? new Broadcast() : broadcasts.findById(id).orElseThrow(() -> notFound());
-        if (id != null && !"DRAFT".equals(b.getStatus())) throw bad("Only drafts can be changed");
+        if (id != null && !"DRAFT".equals(b.getStatus()) && !"SCHEDULED".equals(b.getStatus())) throw bad("Only drafts and scheduled messages can be changed");
         String title = trim(body.get("title"), 150), message = trim(body.get("message"), 3000);
         if (title.isEmpty()) throw bad("Give it a title");
         if (message.isEmpty()) throw bad("Write the message");
@@ -150,6 +150,13 @@ public class BroadcastService {
         b.setAudiences(String.join(",", groups));
         Object until = body.get("showUntil");
         b.setShowUntil(until == null || until.toString().isBlank() ? null : LocalDate.parse(until.toString()));
+        Object on = body.get("sendOn");
+        LocalDate sendOn = on == null || on.toString().isBlank() ? null : LocalDate.parse(on.toString());
+        if (sendOn != null && sendOn.isBefore(today()) && !Objects.equals(sendOn, b.getSendOn())) throw bad("The send-on date has passed");
+        if (sendOn != null && b.getShowUntil() != null && b.getShowUntil().isBefore(sendOn)) throw bad("'Show until' is before the send-on date");
+        b.setSendOn(sendOn);
+        // a scheduled message moved to today or with no date goes back to a draft, to be approved again
+        if ("SCHEDULED".equals(b.getStatus()) && (sendOn == null || !sendOn.isAfter(today()))) b.setStatus("DRAFT");
         if (id == null) {
             b.setStatus("DRAFT");
             b.setCreatedBy(username);
@@ -158,11 +165,31 @@ public class BroadcastService {
         return view(broadcasts.save(b));
     }
 
-    /** An admin approves a draft: it goes to everyone in its groups, each addressed by their first name. */
+    /**
+     * An admin approves a draft: it goes to everyone in its groups, each addressed by their first name; with a
+     * send-on date still to come it waits (SCHEDULED) and goes out at 8 a.m. that day.
+     */
     @Transactional
     public Map<String, Object> approveAndSend(String username, long id) {
         Broadcast b = broadcasts.findById(id).orElseThrow(BroadcastService::notFound);
         if (!"DRAFT".equals(b.getStatus())) throw bad("This message was already " + b.getStatus().toLowerCase(Locale.ROOT));
+        b.setApprovedBy(username);
+        if (b.getSendOn() != null && b.getSendOn().isAfter(today())) {
+            b.setStatus("SCHEDULED");
+            return view(broadcasts.save(b));
+        }
+        return view(deliver(b));
+    }
+
+    /** Sends the approved messages whose send-on day has come. */
+    @Transactional
+    public int sendScheduled() {
+        int n = 0;
+        for (Broadcast b : broadcasts.findByStatusAndSendOnLessThanEqual("SCHEDULED", today())) { deliver(b); n++; }
+        return n;
+    }
+
+    private Broadcast deliver(Broadcast b) {
         List<User> to = recipients(parseGroups(b.getAudiences()));
         for (User u : to) {
             String text = personalise(b.getMessage(), firstName(u));
@@ -170,11 +197,10 @@ public class BroadcastService {
             notifier.send(Set.of(u.getUsername()), null, b.getTitle(), text, portal ? "/portal/#greeting" : "/staff/tabs/#greeting");
         }
         b.setStatus("SENT");
-        b.setApprovedBy(username);
         b.setSentAt(LocalDateTime.now(LAGOS));
         b.setRecipients(to.size());
-        if (b.getShowUntil() == null) b.setShowUntil(today().plusDays(7));
-        return view(broadcasts.save(b));
+        if (b.getShowUntil() == null || b.getShowUntil().isBefore(today())) b.setShowUntil(today().plusDays(7));
+        return broadcasts.save(b);
     }
 
     @Transactional
@@ -256,6 +282,8 @@ public class BroadcastService {
         b.setStatus("DRAFT");
         b.setHolidayId(h.getId());
         b.setShowUntil(h.getDate().plusDays(3));
+        // a greeting goes out on the day itself unless the admin clears the date
+        if (!h.getDate().isBefore(today())) b.setSendOn(h.getDate());
         b.setCreatedBy(by);
         b.setCreatedAt(LocalDateTime.now(LAGOS));
         return b;
@@ -376,6 +404,7 @@ public class BroadcastService {
         x.put("status", b.getStatus());
         x.put("holidayId", b.getHolidayId());
         x.put("showUntil", b.getShowUntil() == null ? null : b.getShowUntil().toString());
+        x.put("sendOn", b.getSendOn() == null ? null : b.getSendOn().toString());
         x.put("createdBy", b.getCreatedBy());
         x.put("createdAt", b.getCreatedAt() == null ? null : b.getCreatedAt().toString());
         x.put("approvedBy", b.getApprovedBy());

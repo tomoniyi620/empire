@@ -28,6 +28,17 @@ public class HolidayJob {
         run();
     }
 
+    /** Every hour from 8 a.m.: approved messages whose send-on day has come (also catches a restart). */
+    @Scheduled(cron = "0 0 8-21 * * *", zone = "Africa/Lagos")
+    public void scheduled() {
+        try {
+            int n = service.sendScheduled();
+            if (n > 0) log.info("Broadcasts: sent {} scheduled message(s)", n);
+        } catch (Exception e) {
+            log.warn("Scheduled broadcasts failed: {}", e.getMessage());
+        }
+    }
+
     void run() {
         try {
             int n = service.dailyCheck();

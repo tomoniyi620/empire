@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import api from '@/lib/api'
 import type { ContentSection } from '@/lib/types'
 import { useFinancing } from '@/lib/financing'
+import { getRef } from '@/lib/referral'
 
 interface ContactProps {
   content: ContentSection
@@ -35,7 +36,7 @@ export default function Contact({ content }: ContactProps) {
     setSending(true)
     try {
       await api.post('/public/chat-lead', {
-        business: 'SOLAR', via: 'contact', name: form.name, phone: form.phone, email: form.email, website: form.website, consent,
+        business: 'SOLAR', via: 'contact', ref: getRef(), name: form.name, phone: form.phone, email: form.email, website: form.website, consent,
         packageInterest: form.subject === 'Commercial Solar' ? 'Custom' : undefined,
         details: (form.subject ? form.subject + '. ' : '') + form.message,
       })

@@ -42,6 +42,8 @@ public class OpsReports {
             new Def("revenue_by_marketer", "Revenue by marketer", "Company (admins only)", Set.of()),
             new Def("company_performance", "Company performance (Accounts 2026)", "Company (admins only)", Set.of()),
             new Def("business_insights", "Business insights and projections", "Company (admins only)", Set.of()),
+            new Def("staff_checkin", "Staff check-in: who is working (last 30 days)", "Company (admins only)", Set.of()),
+            new Def("follow_ups", "Follow-ups due: leads, quotes, prospects and maintenance", "Sales", Set.of("SALES", "OPERATIONS")),
             new Def("training_videos", "Training videos: who has watched", "Company (admins only)", Set.of()),
             new Def("payroll", "Payroll (both businesses)", "Payroll", Set.of()),
             new Def("warranty", "Warranty report", "Warranty", Set.of("OPERATIONS", "SALES", "FINANCE")),
@@ -67,6 +69,9 @@ public class OpsReports {
     /** Who has watched the training videos (absent in tests). */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.empire.investments.training.TrainingTracker training;
+    /** The audit log, for the staff check-in (absent in tests). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.empire.investments.audit.AuditRepository audits;
 
     public OpsReports(OpsService service, OpsAccess access) {
         this.service = service;
@@ -111,7 +116,7 @@ public class OpsReports {
                 : "shutdown_boxes".equals(id)
                 ? shutdownBoxes(new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS)),
                         new Ctx(service.computedAll(), service.settings(), LocalDate.now(LAGOS)), portalLogins())
-                : build(id, params, new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS)));
+                : build(id, params, extras(id, new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS))));
         r.putIfAbsent("title", def.title());
         if ("auto_dashboard".equals(id) && !access.isAdmin(user) && !access.isAccounts(user) && r.get("blocks") instanceof List<?> blocks)
             blocks.removeIf(b -> b instanceof Map<?, ?> m && AUTO_ADMIN_BLOCKS.contains(String.valueOf(m.get("title"))));
@@ -132,6 +137,8 @@ public class OpsReports {
             case "revenue_by_marketer" -> revenueByMarketer(c);
             case "company_performance" -> companyPerformance(c);
             case "business_insights" -> insights(c);
+            case "staff_checkin" -> StaffCheckIn.build(c);
+            case "follow_ups" -> FollowUps.build(c);
             case "payroll" -> payroll(c);
             case "warranty" -> warranty(c);
             case "shutdown_boxes" -> shutdownBoxes(c, null, Map.of());
@@ -156,6 +163,12 @@ public class OpsReports {
         final Map<String, List<Map<String, Object>>> d;
         final JsonNode settings;
         final LocalDate today;
+        /** The standard packages (name, bomKey, installCost...), for the competitiveness figures; null in some tests. */
+        JsonNode packages;
+        /** What each user did in the app (sign-ins, changes), for the staff check-in; empty in tests. */
+        List<com.empire.investments.audit.AuditEntry> audit = List.of();
+        /** Usernames of active staff and admins: username to full name and departments, for the staff check-in. */
+        Map<String, String[]> staff = Map.of();
 
         Ctx(Map<String, List<Map<String, Object>>> d, JsonNode settings, LocalDate today) {
             this.d = d;
@@ -431,6 +444,37 @@ public class OpsReports {
      */
     /** Customer name (lower case) to their portal username(s), for the Shutdown boxes report. */
     /** Every active portal login, by role and the name it goes by in that role's tab. */
+    /** A report for the app itself (the monthly staff check-in message), with no user to check. */
+    public Map<String, Object> forSystem(String id) {
+        Map<String, Object> r = build(id, Map.of(), extras(id, new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS))));
+        DEFS.stream().filter(d -> d.id().equals(id)).findFirst().ifPresent(d -> r.putIfAbsent("title", d.title()));
+        return r;
+    }
+
+    /** Today's follow-ups for each person named on the records ("" = not assigned), for the morning reminder. */
+    public Map<String, Integer> followUpsByPerson() {
+        return FollowUps.byPerson(new Ctx(service.booksData(), service.settings(), LocalDate.now(LAGOS)));
+    }
+
+    /** Adds what some reports need beyond the rows: the packages, and for the staff check-in the audit log and staff. */
+    private Ctx extras(String id, Ctx c) {
+        c.packages = service.packages();
+        if ("staff_checkin".equals(id) && audits != null && users != null) {
+            java.time.LocalDateTime from = c.today.minusDays(StaffCheckIn.DAYS * 2L).atStartOfDay();
+            c.audit = audits.findByAtGreaterThanEqual(from);
+            Map<String, String[]> staff = new LinkedHashMap<>();
+            for (User u : users.findAll()) {
+                if (!u.isActive() || u.getMergedInto() != null) continue;
+                User.Role role = u.getRole();
+                if (role != User.Role.STAFF && role != User.Role.ADMIN && role != User.Role.SUPER_ADMIN) continue;
+                String depts = role == User.Role.STAFF ? String.join(", ", u.departments().stream().map(Enum::name).toList()) : "Admin";
+                staff.put(u.getUsername(), new String[] {u.getFullName() == null ? "" : u.getFullName().trim(), depts});
+            }
+            c.staff = staff;
+        }
+        return c;
+    }
+
     private Map<String, List<PeopleReports.Login>> peopleLogins() {
         Map<String, List<PeopleReports.Login>> out = new HashMap<>();
         if (users == null) return out;

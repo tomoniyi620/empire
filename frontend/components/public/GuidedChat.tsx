@@ -6,7 +6,11 @@ import { MessageCircle, Phone, Send, X } from 'lucide-react'
 import api, { getGeneratorVsSolar, type GeneratorVsSolar } from '@/lib/api'
 import { bedNote, dailyKwh, fuelMonth, litresPerHour, naira, plan, solarFor } from '@/lib/powerCost'
 import { useFinancing } from '@/lib/financing'
-import { PACKAGES } from '@/components/public/PackagesGlance'
+import { PACKAGES as BOOKLET, useLivePackages } from '@/components/public/PackagesGlance'
+import { getRef } from '@/lib/referral'
+
+/** The packages with today's prices (set on each render of the chat; the booklet's until the app answers). */
+let PACKAGES = BOOKLET
 
 /*
  * Guided chat for the public site: no AI. Visitors pick from buttons, get answers taken from the booklet and the
@@ -34,6 +38,7 @@ const millions = (n: number) => n >= 1_000_000 ? `₦${(n / 1_000_000).toFixed(1
 
 export default function GuidedChat() {
   const path = usePathname() || '/'
+  PACKAGES = useLivePackages()
   const financing = useFinancing()
   const [open, setOpen] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
@@ -350,7 +355,7 @@ function LeadForm({ lead, onDone, onCancel }: { lead: Lead; onDone: (name: strin
     if (!consent) { setError('Please tick the box so we may contact you.'); return }
     setBusy(true)
     try {
-      await api.post('/public/chat-lead', { ...lead, ...f, consent })
+      await api.post('/public/chat-lead', { ...lead, ...f, consent, ref: getRef() })
       onDone(f.name)
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Could not send. Please call or chat ' + PHONE + '.')

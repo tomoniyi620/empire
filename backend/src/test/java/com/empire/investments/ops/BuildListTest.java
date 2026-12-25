@@ -122,4 +122,18 @@ class BuildListTest {
         assertEquals(List.of("BR-1", "BR-3", "BR-4"), got, "rails from any roof, flashband added, the roof's own bolts replace the any-roof bolts");
         assertEquals(List.of("BR-1", "BR-2"), BuildList.rulesFor(rules, "ACC-RAIL", "Concrete / flat").stream().map(r -> (String) r.get("rule_no")).toList());
     }
+
+    @Test
+    void eachPvStringIsItsOwnCableRun() {
+        assertEquals(1, BuildList.strings(6, 1));
+        assertEquals(2, BuildList.strings(10, 1), "10 panels: 2 strings of up to 8");
+        assertEquals(2, BuildList.strings(16, 2));
+        assertEquals(3, BuildList.strings(24, 2));
+        assertEquals(2, BuildList.strings(4, 2), "at least one string an inverter");
+        LinkedHashMap<String, Double> qty = new LinkedHashMap<>(Map.of("acc-pvcbl", 30.0));
+        Map<String, String> codeCase = Map.of("acc-pvcbl", "ACC-PVCBL");
+        List<Map<String, Object>> rules = List.of(rule("BR-1", "ACC-PVCBL", "Replaces the package line", "ACC-DCW-10m", 1, "metre of cable run"));
+        List<BuildList.Line> out = BuildList.expand(qty, codeCase, items(), rules, Map.of("cable_run_m", 20, "pv_strings", 2));
+        assertEquals(40, out.get(0).qty(), "20 m x 2 strings typed on the assessment");
+    }
 }
