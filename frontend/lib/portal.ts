@@ -176,10 +176,14 @@ export interface Proof {
   notes: string | null
   fileName: string
   status: string
+  /** Why Finance did not accept the payment; then more proof can be sent for it. */
+  reason?: string
+  canSendMore?: boolean
+  payment?: string
 }
 export const PAYING_ROLES = ['CUSTOMER', 'AUTO_CUSTOMER', 'AUTO_CLIENT', 'AUTO_VENDOR']
 export const getProofs = () => api.get<{ proofs: Proof[]; business: string }>('/portal/payment-proofs').then((r) => r.data)
-export const sendProof = (file: File, f: { amount: string; date: string; reference: string; note: string }) => {
+export const sendProof = (file: File, f: { amount: string; date: string; reference: string; note: string; forProof?: string }) => {
   const fd = new FormData()
   fd.append('file', file)
   Object.entries(f).forEach(([k, v]) => v && fd.append(k, v))

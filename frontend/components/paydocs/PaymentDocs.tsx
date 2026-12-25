@@ -1,12 +1,13 @@
 'use client'
 import { useMemo, useRef, useState } from 'react'
+import MoneyInput from '@/components/MoneyInput'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
-  Upload, FileText, Image as ImageIcon, Link2, Unlink, Trash2, Download, Search, CheckCircle2, AlertTriangle, X, Save, FolderOpen,
+  Upload, FileText, Image as ImageIcon, Link2, Wand2, PlusCircle, Unlink, Trash2, Download, Search, CheckCircle2, AlertTriangle, X, Save, FolderOpen,
 } from 'lucide-react'
 import {
-  BUSINESS_LABEL, PayDoc, RecordView, deletePayDoc, downloadMonthZip, getMissing, getSuggestions, linkPayDoc, listDocs, openPayDoc,
+  BUSINESS_LABEL, PayDoc, RecordView, autoMatchDocs, newPaymentFor, deletePayDoc, downloadMonthZip, getMissing, getSuggestions, linkPayDoc, listDocs, openPayDoc,
   unlinkPayDoc, updatePayDoc, uploadPayDoc,
 } from '@/lib/paydocs'
 import { fmtDate, fmtMoney } from '@/lib/ops'
@@ -19,6 +20,20 @@ const thisMonth = () => new Date().toISOString().slice(0, 7)
 const monthName = (m: string) => {
   const [y, mo] = m.split('-').map(Number)
   return y && mo ? new Date(y, mo - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : m
+}
+/** A customer's or car buyer's payment that has no record yet: the new-record form, filled in from the document. */
+function recordHref(doc: PayDoc): string | null {
+  if (doc.direction === 'OUT' || doc.origin === 'CLAIM') return null
+  const solar = doc.business === 'SOLAR'
+  if (!solar && doc.business !== 'AUTOMOBILE') return null
+  const pf: Record<string, string> = solar
+    ? { date: doc.date || '', amount: doc.amount != null ? String(doc.amount) : '', reference_receipt_no: doc.transactionRef || '', method: 'Bank transfer',
+        notes: `Proof: payment document #${doc.id}${doc.party ? ` (from ${doc.party})` : ''}` }
+    : { payment_date: doc.date || '', amount_received: doc.amount != null ? String(doc.amount) : '', reference_receipt: doc.transactionRef || '',
+        notes: `Proof: payment document #${doc.id}${doc.party ? ` (from ${doc.party})` : ''}` }
+  const clean = Object.fromEntries(Object.entries(pf).filter(([, v]) => v))
+  const sheet = solar ? 'Payments' : 'Auto_Buyer_Payments'
+  return `${solar ? '/staff' : '/auto'}/sheet/?s=${sheet}&new=1&paydoc=${doc.id}&pf=${encodeURIComponent(JSON.stringify(clean))}`
 }
 const dirLabel = (d?: string | null) => (d === 'IN' ? 'Money in' : d === 'OUT' ? 'Money out' : 'Not sorted')
 
@@ -61,6 +76,20 @@ export default function PaymentDocs({ business: fixed }: { business?: 'SOLAR' | 
     qc.invalidateQueries({ queryKey: ['paydocs'] })
     qc.invalidateQueries({ queryKey: ['paydocs-missing'] })
     qc.invalidateQueries({ queryKey: ['ops-rows'] })
+  }
+
+  const [matching, setMatching] = useState(false)
+  async function matchAll() {
+    setMatching(true)
+    try {
+      const r = await autoMatchDocs(business || undefined)
+      refresh()
+      const parts = [`${r.linked.length} matched`]
+      if (r.unsure) parts.push(`${r.unsure} need you to choose`)
+      if (r.noRecord) parts.push(`${r.noRecord} have no payment record yet: open one and press Record this payment`)
+      toast.success(parts.join(' · '), { duration: 9000 })
+      if (r.unsure || r.noRecord) setStatus('unmatched')
+    } catch (e) { toast.error(err(e, 'Could not match')) } finally { setMatching(false) }
   }
 
   async function onFiles(files: FileList | null) {
@@ -109,6 +138,10 @@ export default function PaymentDocs({ business: fixed }: { business?: 'SOLAR' | 
             fileRef.current?.click()
           }} className="btn-gold text-sm disabled:opacity-50">
             <Upload size={16} /> {busy ? 'Uploading…' : 'Upload documents'}
+          </button>
+          <button disabled={matching} onClick={matchAll} title="Link every document that has one sure payment record (same transaction ID, or same amount and payer a few days apart)"
+            className="flex items-center gap-1 text-sm border border-empire-navy text-empire-navy rounded-md px-3 py-2 disabled:opacity-50">
+            <Wand2 size={16} /> {matching ? 'Matching…' : 'Match all'}
           </button>
         </div>
       </div>
@@ -323,7 +356,7 @@ function DocPanel({ doc, admin, businesses, onClose, onChanged, onDeleted }: {
             <input type="date" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} className={input} />
           </label>
           <label className="text-xs text-gray-600">Amount (₦)
-            <input inputMode="decimal" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} className={input} />
+            <MoneyInput value={f.amount} onChange={(v) => setF({ ...f, amount: v })} className={input} />
           </label>
           <label className="text-xs text-gray-600">Transaction ID
             <input value={f.transactionRef} onChange={(e) => setF({ ...f, transactionRef: e.target.value })} className={input} />
@@ -364,6 +397,23 @@ function DocPanel({ doc, admin, businesses, onClose, onChanged, onDeleted }: {
               {isLoading && <p className="text-xs text-gray-500">Looking for matching payments…</p>}
               {!isLoading && !suggestions?.length && (
                 <p className="text-xs text-gray-500">No payment record matches yet. Check the amount, date, payer and whether it is money in or out, then save; or record the payment first.</p>
+              )}
+              {!isLoading && recordHref(doc) && (
+                <button type="button" onClick={async () => {
+                  if (dirty) return toast.error('Save your changes first')
+                  let href = recordHref(doc)!
+                  // solar: the payer's open sale and the payment type (full payment, deposit + VAT, VAT, deposit, instalment) are filled in too
+                  if (doc.business === 'SOLAR') {
+                    try {
+                      const pf = await newPaymentFor(doc.id)
+                      href = `/staff/sheet/?s=Payments&new=1&paydoc=${doc.id}&pf=${encodeURIComponent(JSON.stringify(pf))}`
+                    } catch { /* the document's own details only */ }
+                  }
+                  window.location.href = href
+                }}
+                  className="flex items-center gap-1 text-xs text-empire-navy underline text-left">
+                  <PlusCircle size={12} /> {suggestions?.length ? 'None of these: record this payment' : 'Record this payment'} (its details are filled in and this document is linked when you save)
+                </button>
               )}
               {suggestions?.map((r) => (
                 <div key={r.sheet + r.key} className="border rounded p-3 text-sm flex items-start gap-3">

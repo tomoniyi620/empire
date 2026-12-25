@@ -1,12 +1,13 @@
 'use client'
 import { useEffect, useMemo, useState } from 'react'
+import MoneyInput from '@/components/MoneyInput'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, ChevronDown, ChevronRight, Copy, ListTree, Printer, Trash2, Wallet, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
-  copyQuoteToInvoice, getPoFromQuote, getWoParts, myDepts, createRow, deleteRow, errorMessage, fmtValue, getRows, idKey, updateRow, paymentConfirmed, PRINTABLE, vatSuspendedOn,
+  copyQuoteToInvoice, getPoFromQuote, getPoRestock, sizePoLines, getWoParts, myDepts, createRow, deleteRow, errorMessage, fmtValue, getRows, idKey, updateRow, paymentConfirmed, PRINTABLE, vatSuspendedOn,
   type OpsColumn, type OpsMeta, type OpsRow, type OpsSheet,
 } from '@/lib/ops'
 import { ItemInfo, PoLinesPicker } from './PoHelpers'
@@ -18,7 +19,10 @@ import CheckInMessage from './CheckInMessage'
 import AssessmentMessage from './AssessmentMessage'
 import PoReceive from './PoReceive'
 import BoxLink from './BoxLink'
-import LinesEditor, { PackageSummary, quoteLineExcl, warrantyPrice, LINE_CFG, INLINE_LINE_SHEETS, blankLine, checkLines, draftsFrom, saveLines, type LineDraft } from './LinesEditor'
+import { whereAmI } from '@/components/LabelPhoto'
+import ClearDate from '@/components/ClearDate'
+import { getAuthUser } from '@/lib/auth'
+import LinesEditor, { PackageSummary, quoteLineExcl, warrantyPrice, LINE_CFG, INLINE_LINE_SHEETS, blankLine, checkLines, sizesFor, draftsFrom, saveLines, type LineDraft } from './LinesEditor'
 import SearchSelect, { rowSub, type PickOption } from './SearchSelect'
 import { useAppBase } from '@/lib/appBase'
 import { confirmDelete } from '@/lib/confirm'
@@ -123,6 +127,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
   const linesEditable = editable && !!lineSheet?.canEdit
   const myLinesQ = useQuery({ queryKey: ['ops-rows', lineCfg?.sheet], queryFn: () => getRows(lineCfg!.sheet), staleTime: 0, enabled: !!lineSheet && !isNew })
   const [drafts, setDrafts] = useState<LineDraft[] | null>(null)
+  const [sizing, setSizing] = useState(false)
 
   useEffect(() => {
     if (!lineCfg || !lineSheet || drafts !== null) return
@@ -207,6 +212,64 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPayment, values.sale_id, values.invoice_no, invRows, salesRows])
 
+  // HSE forms at a job: choosing the work order fills Location with the job's address (the work order's site address,
+  // else the customer's address) and the business; "Use where I am" puts in the phone's GPS position instead
+  const isHse = ['Safety_Inspections', 'Permits_To_Work', 'Toolbox_Talks', 'HSE_Incidents'].includes(sheet.name)
+  const hseWo = isHse && editable ? String(values.work_order || '') : ''
+  const hseWoQ = useQuery({ queryKey: ['ops-rows', 'Work_Orders'], queryFn: () => getRows('Work_Orders'), staleTime: 60_000, enabled: !!hseWo })
+  const hseCustQ = useQuery({ queryKey: ['ops-rows', 'Customers'], queryFn: () => getRows('Customers'), staleTime: 60_000, enabled: !!hseWo, retry: false })
+  useEffect(() => {
+    if (!hseWo || !hseWoQ.data) return
+    const wo = hseWoQ.data.find((r) => eqi(r.wo_no || r._key, hseWo))
+    if (!wo) return
+    const cust = hseCustQ.data?.find((c) => eqi(c.full_name, wo.customer))
+    const addr = String(wo.site_address || cust?.address_with_landmark || cust?.address || '').trim()
+    setValues((p) => {
+      const n = { ...p }
+      if (addr && !String(p.location || '').trim()) n.location = addr
+      if (!p.business) n.business = sheet.name === 'HSE_Incidents' ? 'Green Energy' : 'Solar'
+      return n
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hseWo, hseWoQ.data, hseCustQ.data])
+  // a customer from a lead: choosing the lead fills in their details (only boxes still empty); the name box also offers
+  // the leads' names, so a lead can be picked by name or a new name typed in
+  const isCustomer = sheet.name === 'Customers'
+  const custLeadsQ = useQuery({ queryKey: ['ops-rows', 'Leads'], queryFn: () => getRows('Leads'), staleTime: 60_000, enabled: isCustomer && editable, retry: false })
+  const custLead = isCustomer && editable ? String(values.lead_id_if_from_a_lead || '') : ''
+  useEffect(() => {
+    if (!custLead || !custLeadsQ.data) return
+    const l = custLeadsQ.data.find((r) => eqi(r.lead_id || r._key, custLead))
+    if (!l) return
+    setValues((p) => {
+      const n = { ...p }
+      const fill = (k: string, val: any) => { if (val != null && String(val).trim() && !String(p[k] || '').trim()) n[k] = String(val).trim() }
+      fill('full_name', l.lead_name)
+      fill('phone', l.phone)
+      fill('email', l.email)
+      fill('address_with_landmark', l.location_address)
+      fill('referred_by_marketer', l.marketer)
+      fill('referred_by_employee', l.referring_employee)
+      return n
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [custLead, custLeadsQ.data])
+  // a new site assessment for a lead or customer that already has one: say so, so it is not booked twice
+  const isNewSa = sheet.name === 'Site_Assessments' && isNew
+  const saQ = useQuery({ queryKey: ['ops-rows', 'Site_Assessments'], queryFn: () => getRows('Site_Assessments'), staleTime: 30_000, enabled: isNewSa })
+  const saTwin = isNewSa ? (saQ.data || []).find((a) => !/cancel/i.test(String(a.status || ''))
+    && ((String(values.lead_id || '').trim() && eqi(a.lead_id, values.lead_id)) || (String(values.customer_name || '').trim() && eqi(a.customer_name, values.customer_name)))) : undefined
+  const [gpsBusy, setGpsBusy] = useState(false)
+  async function useMyPlace() {
+    setGpsBusy(true)
+    try {
+      const f = await whereAmI()
+      if (f.lat == null || f.lng == null) { toast.error(`${f.noGps || 'No location'}. Type the place instead.`); return }
+      const gps = `GPS ${f.lat.toFixed(5)}, ${f.lng.toFixed(5)}${f.accuracyM ? ` (±${Math.round(f.accuracyM)} m)` : ''}`
+      setValues((p) => ({ ...p, location: String(p.location || '').trim() ? `${String(p.location).trim()} · ${gps}` : gps }))
+    } finally { setGpsBusy(false) }
+  }
+
   // a work order starts from its quotation's parts list (custom quote builder) or its package list; quantities can then change
   const isWo = sheet.name === 'Work_Orders'
   const woSale = isWo ? String(values.sale_id || row?.sale_id || '') : ''
@@ -217,13 +280,19 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
     staleTime: 30_000,
   })
   const woSeed = woPartsQ.data && woPartsQ.data.lines.length
-    ? { label: `Fill from the ${woPartsQ.data.source}`, lines: woPartsQ.data.lines.map((l) => ({ item: l.item_code, qty: l.qty })) }
+    ? { label: `Fill from the ${woPartsQ.data.source}`, lines: woPartsQ.data.lines.map((l) => ({ item: l.item_code, qty: l.qty, size: l.size, why: l.why })) }
     : undefined
   // a purchase order can be filled from a quotation's parts list (package list and the quote's own items)
   const poQuote = isPo ? String(values.quote_no || '').trim() : ''
   const poPartsQ = useQuery({ queryKey: ['po-from-quote', poQuote], queryFn: () => getPoFromQuote(poQuote), enabled: !!poQuote && linesEditable, staleTime: 30_000 })
   const poSeed = poPartsQ.data && poPartsQ.data.lines.length
-    ? { label: `Fill from quotation ${poQuote} (${poPartsQ.data.source})`, lines: poPartsQ.data.lines.map((l) => ({ item: l.item_code, qty: l.qty })) }
+    ? { label: `Fill from quotation ${poQuote} (${poPartsQ.data.source})`, lines: poPartsQ.data.lines.map((l) => ({ item: l.item_code, qty: l.qty, size: l.size, why: l.why })) }
+    : undefined
+  // a purchase order with no quotation: ordering for stock, filled with what is below its reorder level
+  const poSupplier = isPo ? String(values.supplier || '').trim() : ''
+  const restockQ = useQuery({ queryKey: ['po-restock', poSupplier], queryFn: () => getPoRestock(poSupplier), enabled: isPo && !poQuote && linesEditable, staleTime: 30_000 })
+  const restockSeed = !poQuote && restockQ.data && restockQ.data.lines.length
+    ? { label: `Fill for stock: ${restockQ.data.lines.length} item${restockQ.data.lines.length === 1 ? '' : 's'} below the reorder level`, lines: restockQ.data.lines.map((l) => ({ item: l.item_code, qty: l.qty, size: l.size, why: l.why })) }
     : undefined
   const linesDirty = !!drafts?.some((d) => d.dirty || d.deleted)
 
@@ -358,11 +427,16 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
 
   async function remove() {
     if (!row) return
-    const withLines = sheet.name === 'Payments' ? ' The payment leaves the books, receipts and reports. For a real payment entered wrongly, setting it to Reversed keeps the record instead.' : !lineCfg ? '' : isPo ? ' Its lines go back to waiting for a PO, and anything received on it is taken out of stock.' : ' Its lines are deleted too.'
+    const owner = ['Customers', 'Auto_Customers', 'Auto_Clients'].includes(sheet.name)
+    const withLines = owner && String(row.test_account || '').toLowerCase() === 'yes'
+      ? ' This is a test account: everything linked to it goes too (its lead, quotes, sales, invoices, payments, work orders ...). Real customers are never touched.'
+      : owner && getAuthUser()?.role === 'SUPER_ADMIN' ? ' Everything linked to them goes too: their quotes, sales, invoices, payments, work orders and the rest. It is all written in the audit log.'
+      : owner ? ' A customer who still has sales, quotes, invoices or work orders cannot be deleted (only the super admin can, with everything linked).'
+      : sheet.name === 'Payments' ? ' The payment leaves the books, receipts and reports. For a real payment entered wrongly, setting it to Reversed keeps the record instead.' : !lineCfg ? '' : isPo ? ' Its lines go back to waiting for a PO, and anything received on it is taken out of stock.' : ' Its lines are deleted too.'
     if (!(await confirmDelete(`Delete ${row[idk || ''] || 'this row'} from ${sheet.title}?${withLines} This cannot be undone.`, {}))) return
     try {
       await deleteRow(sheet.name, row._key)
-      if (isPo) qc.invalidateQueries({ queryKey: ['ops-rows'] })
+      if (isPo || owner) qc.invalidateQueries({ queryKey: ['ops-rows'] })
       else if (lineCfg) qc.invalidateQueries({ queryKey: ['ops-rows', lineCfg.sheet] })
       toast.success('Deleted')
       onSaved()
@@ -392,6 +466,13 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
               View only. This tab is kept by another department.
             </p>
           )}
+          {saTwin && (
+            <p className="text-xs rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">
+              {String(saTwin.customer_name || saTwin.lead_id)} already has site assessment{' '}
+              <Link href={`?s=Site_Assessments&k=${encodeURIComponent(String(saTwin.assessment_id || saTwin._key))}`} className="font-semibold underline">{String(saTwin.assessment_id || saTwin._key)}</Link>
+              {saTwin.status ? ` (${saTwin.status}${saTwin.booked_for ? `, ${saTwin.booked_for}` : ''})` : ''}. Open that one instead of booking a second, unless a second visit is really needed.
+            </p>
+          )}
           {isNew && sheet.trigger && (
             <p className="text-[11px] text-gray-500">
               {sheet.prefix ? `The ID (${sheet.prefix}…) is given automatically when you save. ` : ''}
@@ -409,8 +490,47 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
             // a lead: the referring employee is asked only for an employee referral
             if (sheet.name === 'Leads' && c.key === 'referring_employee' && values.source !== 'Employee referral' && !values.referring_employee) return null
             const v = values[c.key] ?? ''
+            // a financed sale's installation authorisation: set by a super admin only; who and when is the app's stamp
+            if (sheet.name === 'Sales' && (c.key === 'install_authorised' || c.key === 'install_authorised_by')) {
+              if (values.sale_type !== 'Financed') return null
+              const sa = getAuthUser()?.role === 'SUPER_ADMIN'
+              if (c.key === 'install_authorised' && sa) {
+                return (
+                  <label key={c.key} className="block">
+                    <span className="block text-xs font-medium text-gray-700 mb-1">{c.label}</span>
+                    <select value={v} onChange={(e) => setValues((p) => ({ ...p, [c.key]: e.target.value }))} className={field}>
+                      <option value="">Not yet</option><option value="Yes">Yes: send to Operations</option><option value="No">No</option>
+                    </select>
+                    <span className="block text-[11px] text-gray-500 mt-1">Yes, with the deposit in: Operations is told to raise the PO and the work order opens.</span>
+                  </label>
+                )
+              }
+              return (
+                <div key={c.key} className="block">
+                  <span className="block text-xs font-medium text-gray-700 mb-1">{c.label}</span>
+                  <p className="text-sm text-gray-800 rounded-md bg-gray-50 border border-gray-200 px-3 py-2">{v || <span className="text-gray-500">Not yet{c.key === 'install_authorised' ? ' (the super admin authorises it)' : ''}</span>}</p>
+                </div>
+              )
+            }
+            // a payment's stamps (when it was reported, who set its status and when) are the app's, not typed
+            if (sheet.name === 'Payments' && ['reported_at', 'confirmed_by', 'confirmed_at'].includes(c.key)) {
+              return (
+                <div key={c.key} className="block">
+                  <span className="block text-xs font-medium text-gray-700 mb-1">{c.label}</span>
+                  <p className="text-sm text-gray-800 rounded-md bg-gray-50 border border-gray-200 px-3 py-2">
+                    {v || <span className="text-gray-500">{c.key === 'reported_at' ? 'Filled in by the app when the payment is saved' : 'Filled in by the app when the status is set'}</span>}
+                  </p>
+                  {c.key === 'reported_at' && <span className="block text-[11px] text-gray-500 mt-1">The day the money was paid goes in Date above.</span>}
+                </div>
+              )
+            }
             const set = (nv: string) => setValues((p) => {
               const n = { ...p, [c.key]: nv }
+              // a customer's name picked from the leads: link that lead (its details then fill in)
+              if (isCustomer && c.key === 'full_name' && !p.lead_id_if_from_a_lead && nv.trim()) {
+                const same = (custLeadsQ.data || []).filter((l) => eqi(l.lead_name, nv))
+                if (same.length === 1) n.lead_id_if_from_a_lead = String(same[0].lead_id || same[0]._key)
+              }
               // a new quote: valid for 3 weeks (Settings: quoteValidDays) from its date, until changed by hand
               if (isQuote && isNew && c.key === 'quote_date' && nv && (!p.valid_until || p.valid_until === plusDays(p.quote_date || todayIso(), validDays))) n.valid_until = plusDays(nv, validDays)
               return n
@@ -445,6 +565,12 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
                       {pkg ? ` ${pkg.name}: ₦${pkg.maintFee.toLocaleString('en-NG')} a year excl. VAT.` : ''}
                     </span>
                   )}
+                  {sheet.name === 'Payments' && c.key === 'payment_type' && isNew && !v && (
+                    <span className="block text-[11px] text-gray-500 mt-1">
+                      Leave blank and the app picks it from the amount: the whole balance is a full payment, the deposit with VAT is Deposit + VAT,
+                      the VAT alone is VAT, less is a deposit (an instalment once a financed sale&apos;s deposit is paid).
+                    </span>
+                  )}
                   {isQuoteLine && c.key === 'warranty_plan' && v && (
                     <span className="block text-[11px] text-gray-500 mt-1">
                       Priced from the warranty rates in Settings on this quote&apos;s package (Custom: on its other lines). Leave description and price blank.
@@ -453,14 +579,22 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
                   )}
                   </>
                 ) : c.type === 'date' ? (
-                  <input type="date" value={v} onChange={(e) => set(e.target.value)} disabled={!editable} className={field} required={required} />
+                  <span className="flex items-stretch gap-1">
+                    <input type="date" value={v} onChange={(e) => set(e.target.value)} disabled={!editable} className={field} required={required} />
+                    {!required && <ClearDate value={v} onClear={() => set('')} disabled={!editable} />}
+                  </span>
                 ) : c.type === 'money' || c.type === 'number' || c.type === 'percent' ? (
                   <div className="relative">
                     {c.type === 'money' && <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">₦</span>}
+                    {c.type === 'money' ? (
+                      <MoneyInput value={v} onChange={set} disabled={!editable} required={required}
+                        placeholder={isQuoteLine && c.key === 'unit_price_excl_vat' ? `Blank = Items cost + ${Math.round(markup * 100)}%` : undefined}
+                        className={`${field} pl-7`} />
+                    ) : (
                     <input inputMode="decimal" value={v} onChange={(e) => set(e.target.value.replace(/[^0-9.\-]/g, ''))}
                       disabled={!editable} required={required}
-                      placeholder={isQuoteLine && c.key === 'unit_price_excl_vat' ? `Blank = Items cost + ${Math.round(markup * 100)}%` : undefined}
-                      className={`${field} ${c.type === 'money' ? 'pl-7' : ''} ${c.type === 'percent' ? 'pr-8' : ''}`} />
+                      className={`${field} ${c.type === 'percent' ? 'pr-8' : ''}`} />
+                    )}
                     {c.type === 'percent' && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">%</span>}
                   </div>
                 ) : c.type === 'ref' ? (
@@ -503,8 +637,29 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
                 ) : (c.key.includes('notes') || c.key.includes('description') || c.key.includes('address')) ? (
                   <textarea rows={2} value={v} onChange={(e) => set(e.target.value)} disabled={!editable} className={field} required={required} />
                 ) : (
+                  <>
                   <input value={v} onChange={(e) => set(e.target.value)} disabled={!editable} className={field} required={required}
+                    list={isCustomer && c.key === 'full_name' && isNew ? 'lead-names' : undefined}
                     inputMode={c.key.includes('phone') || c.key.includes('whatsapp') ? 'tel' : c.key.includes('email') ? 'email' : undefined} />
+                  {isCustomer && c.key === 'full_name' && isNew && editable && (
+                    <>
+                      <datalist id="lead-names">
+                        {(custLeadsQ.data || []).filter((l) => l.lead_name && !/lost/i.test(String(l.status || ''))).map((l) => (
+                          <option key={l._key} value={String(l.lead_name)}>{[l.lead_id, l.phone, l.location_address].filter(Boolean).join(' · ')}</option>
+                        ))}
+                      </datalist>
+                      <span className="mt-1 block text-[11px] text-gray-500">Type a new name, or pick a lead: their phone, email and address fill in.</span>
+                    </>
+                  )}
+                  </>
+                )}
+                {isHse && c.key === 'location' && editable && (
+                  <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+                    <button type="button" onClick={useMyPlace} disabled={gpsBusy} className="tap text-empire-navy underline disabled:opacity-60">
+                      {gpsBusy ? 'Finding you…' : 'Use where I am (GPS)'}
+                    </button>
+                    {!values.work_order && <span>Or choose the work order: the job's address fills in.</span>}
+                  </span>
                 )}
               </label>
             )
@@ -529,8 +684,29 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
             </div>
           )}
 
+          {/* a PO made before sizes: its breakers and boxes get their size from the work order or quotation */}
+          {isPo && row && linesEditable && (drafts || []).some((d) => d.key && !d.deleted && sizesFor(d.values.item_code).length > 0 && !String(d.values.size || '').trim()) && (
+            <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2.5 space-y-1.5">
+              <p className="text-xs text-amber-900">Some breakers or boxes on this order have no size yet, so the supplier can't tell 63A from 125A or a 9-way from a 12-way box.</p>
+              <button type="button" disabled={sizing || linesDirty}
+                onClick={async () => {
+                  setSizing(true)
+                  try {
+                    const r = await sizePoLines(String(row.po_no))
+                    if (r.sized.length) toast.success(`Sized: ${r.sized.join(', ')}`)
+                    if (r.skipped.length) toast.error(`Not sized: ${r.skipped.join('; ')}`)
+                    if (!r.sized.length && !r.skipped.length) toast(r.message || 'Nothing to size')
+                    qc.invalidateQueries({ queryKey: ['ops-rows'] })
+                  } catch (e) { toast.error(errorMessage(e)) } finally { setSizing(false) }
+                }}
+                className="w-full rounded-md border border-empire-navy/30 bg-white py-2 text-sm font-medium text-empire-navy disabled:opacity-50">
+                {sizing ? 'Working out sizes…' : 'Work out sizes from the work order / quotation'}
+              </button>
+              {linesDirty && <p className="text-[11px] text-amber-800">Save your changes to the lines first.</p>}
+            </div>
+          )}
           {lineCfg && lineSheet && (
-            <LinesEditor seed={woSeed || poSeed} docDate={values.quote_date || values.invoice_date} extra={extraAmt ? { label: `${extraLabel.charAt(0).toUpperCase()}${extraLabel.slice(1)} incl. VAT`, amount: extraAmt } : undefined} meta={meta} cfg={lineCfg} sheet={lineSheet} drafts={drafts || []} loading={drafts === null}
+            <LinesEditor seed={woSeed || poSeed || restockSeed} docDate={values.quote_date || values.invoice_date} extra={extraAmt ? { label: `${extraLabel.charAt(0).toUpperCase()}${extraLabel.slice(1)} incl. VAT`, amount: extraAmt } : undefined} meta={meta} cfg={lineCfg} sheet={lineSheet} drafts={drafts || []} loading={drafts === null}
               setDrafts={(f) => setDrafts((d) => f(d || []))} editable={linesEditable} />
           )}
 

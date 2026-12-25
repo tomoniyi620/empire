@@ -295,7 +295,8 @@
     "Warranty_Register",
     "Power_Sector_Watch",
     "Shutdown_Boxes",
-    "Lessons_Learnt"
+    "Lessons_Learnt",
+    "Build_Rules"
    ]
   },
   "FINANCE": {
@@ -334,7 +335,8 @@
     "Warranty_Register",
     "Shutdown_Boxes",
     "Lessons_Learnt",
-    "Technician_Bonuses"
+    "Technician_Bonuses",
+    "Supplier_Prices"
    ]
   },
   "OPERATIONS": {
@@ -354,7 +356,9 @@
     "Technicians",
     "Feedback",
     "Shutdown_Boxes",
-    "Lessons_Learnt"
+    "Lessons_Learnt",
+    "Supplier_Prices",
+    "Build_Rules"
    ],
    "view": [
     "Customers",
@@ -379,7 +383,9 @@
     "Package_BOM",
     "Shutdown_Boxes",
     "Lessons_Learnt",
-    "Technician_Bonuses"
+    "Technician_Bonuses",
+    "Supplier_Prices",
+    "Build_Rules"
    ]
   }
  },
@@ -741,6 +747,17 @@
      "input": true,
      "ref": {
       "sheet": "Marketers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "referred_by_employee",
+     "label": "Referred by (employee)",
+     "col": "",
+     "input": true,
+     "ref": {
+      "sheet": "Employees",
       "col": "B"
      },
      "type": "ref"
@@ -1641,6 +1658,13 @@
      "type": "money"
     },
     {
+     "key": "discount_percent",
+     "label": "Discount % (Discount line only)",
+     "col": "",
+     "input": true,
+     "type": "percent"
+    },
+    {
      "key": "vat_applies",
      "label": "VAT applies?",
      "col": "H",
@@ -1988,6 +2012,26 @@
       "No"
      ],
      "type": "yesno"
+    },
+    {
+     "key": "install_authorised",
+     "label": "Installation authorised (financed sale; super admin only)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "install_authorised_by",
+     "label": "Authorised by (super admin, date)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
     },
     {
      "key": "status",
@@ -3894,6 +3938,13 @@
      "type": "ref"
     },
     {
+     "key": "size",
+     "label": "Size",
+     "col": "",
+     "input": true,
+     "type": "text"
+    },
+    {
      "key": "description",
      "label": "Description",
      "col": "D",
@@ -3921,6 +3972,14 @@
      "input": true,
      "type": "money",
      "adminOnly": true
+    },
+    {
+     "key": "cost_from",
+     "label": "Unit cost from",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
     },
     {
      "key": "unit_cost_used",
@@ -4020,6 +4079,113 @@
    "parent": [
     "Purchase_Orders",
     "po_no"
+   ]
+  },
+  {
+   "name": "Supplier_Prices",
+   "title": "Supplier price lists",
+   "prefix": "SP-",
+   "digits": 4,
+   "trigger": "supplier",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "price_no",
+     "label": "Price No.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "price_list_date",
+     "label": "Price list date",
+     "col": "B",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "supplier",
+     "label": "Supplier",
+     "col": "C",
+     "input": true,
+     "ref": {
+      "sheet": "Suppliers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "item_code",
+     "label": "Item (ours)",
+     "col": "D",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "supplier_description",
+     "label": "Supplier's description",
+     "col": "E",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "price_as_listed",
+     "label": "Price as listed (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "listed_incl_vat",
+     "label": "Listed price includes VAT?",
+     "col": "G",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "unit_cost_excl_vat",
+     "label": "Unit cost excl. VAT (₦, used on POs)",
+     "col": "H",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "items_cost",
+     "label": "Items cost (₦, not changed)",
+     "col": "I",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "change_vs_items",
+     "label": "Change vs Items cost",
+     "col": "J",
+     "input": false,
+     "type": "percent"
+    },
+    {
+     "key": "source_file",
+     "label": "From price list (file)",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    }
    ]
   },
   {
@@ -4288,6 +4454,13 @@
       "col": "A"
      },
      "type": "ref"
+    },
+    {
+     "key": "size",
+     "label": "Size",
+     "col": "",
+     "input": true,
+     "type": "text"
     },
     {
      "key": "description",
@@ -4626,6 +4799,13 @@
       "col": "A"
      },
      "type": "ref"
+    },
+    {
+     "key": "size",
+     "label": "Size",
+     "col": "",
+     "input": true,
+     "type": "text"
     },
     {
      "key": "description",
@@ -6479,6 +6659,134 @@
     }
    ],
    "keyCol": "item_code"
+  },
+  {
+   "name": "Build_Rules",
+   "title": "Build rules",
+   "prefix": "BR-",
+   "digits": 4,
+   "trigger": "part",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "rule_no",
+     "label": "Rule No.",
+     "col": "A",
+     "input": false,
+     "id": true,
+     "type": "text"
+    },
+    {
+     "key": "package_line",
+     "label": "Package line (general item)",
+     "col": "B",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "roof_type",
+     "label": "Roof type",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Any",
+      "Concrete / flat",
+      "Long-span aluminium",
+      "Stone-coated",
+      "Asbestos",
+      "Ground mount",
+      "Other"
+     ]
+    },
+    {
+     "key": "mode",
+     "label": "What it does",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Replaces the package line",
+      "Adds to it"
+     ]
+    },
+    {
+     "key": "part",
+     "label": "Part to order",
+     "col": "E",
+     "input": true,
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     },
+     "type": "ref"
+    },
+    {
+     "key": "part_description",
+     "label": "Part",
+     "col": "F",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "qty",
+     "label": "Quantity",
+     "col": "G",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "per",
+     "label": "Per",
+     "col": "H",
+     "input": true,
+     "type": "select",
+     "options": [
+      "panel",
+      "inverter",
+      "battery",
+      "metre of cable run",
+      "package line quantity",
+      "system"
+     ]
+    },
+    {
+     "key": "size",
+     "label": "Size (optional)",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "active",
+     "label": "In use?",
+     "col": "J",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "checked_by",
+     "label": "Checked by (technician)",
+     "col": "K",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "L",
+     "input": true,
+     "type": "text"
+    }
+   ]
   },
   {
    "name": "Employees",

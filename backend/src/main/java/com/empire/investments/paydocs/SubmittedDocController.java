@@ -35,8 +35,9 @@ public class SubmittedDocController {
     @PostMapping(value = "/api/portal/payment-proofs", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> sendProof(@RequestParam("file") MultipartFile file, @RequestParam(required = false) String amount,
                                          @RequestParam(required = false) String date, @RequestParam(required = false) String reference,
-                                         @RequestParam(required = false) String note, @AuthenticationPrincipal UserDetails p) throws IOException {
-        return service.sendProof(p.getUsername(), file, amount, date, reference, note);
+                                         @RequestParam(required = false) String note, @RequestParam(required = false) Long forProof,
+                                         @AuthenticationPrincipal UserDetails p) throws IOException {
+        return service.sendProof(p.getUsername(), file, amount, date, reference, note, forProof);
     }
 
     @DeleteMapping("/api/portal/payment-proofs/{id}")

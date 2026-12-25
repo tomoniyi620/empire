@@ -110,6 +110,19 @@ public class OpsCalculator {
         return n != null && "yes".equalsIgnoreCase(n.asText());
     }
 
+    /** A quotation line that gives a discount: item DISC, or no item and a description starting "Discount". */
+    static boolean isDiscountLine(Map<String, Object> r) {
+        String code = str(r, "item_code_optional");
+        if (!code.isEmpty()) return "DISC".equalsIgnoreCase(code);
+        return str(r, "description_overrides_item_name").toLowerCase(Locale.ROOT).startsWith("discount");
+    }
+
+    /** The discount % on a line as a fraction: "10%" is kept as 0.1, a plain 10 means 10%. */
+    static double discountPercent(Map<String, Object> r) {
+        double p = Math.abs(num(r, "discount_percent"));
+        return Math.min(1, p > 1 ? p / 100 : p);
+    }
+
     static double round0(double v) {
         return BigDecimal.valueOf(v).setScale(0, RoundingMode.HALF_UP).doubleValue();
     }
@@ -127,6 +140,13 @@ public class OpsCalculator {
     }
 
     /** Excel MATCH ignores letter case, so lookups do too. */
+    static final double YARD_M = 0.9144;
+
+    /** A supplier price given per yard ("10mm DC Wire ... / yard"). */
+    static boolean perYard(Map<String, Object> supplierPrice) {
+        return (str(supplierPrice, "supplier_description") + " " + str(supplierPrice, "notes")).toLowerCase(Locale.ROOT).matches(".*(/\\s*yard|per\\s+yard|\\byards?\\b|\\byd\\b).*");
+    }
+
     static final class CiMap<V> extends HashMap<String, V> {
         @Override
         public V get(Object k) { return super.get(k == null ? null : String.valueOf(k).toLowerCase(Locale.ROOT)); }
@@ -465,10 +485,11 @@ public class OpsCalculator {
         // Quotation lines and quotations. A line with an item code and no typed price is priced like the
         // workbook's Custom_Quote: Items standard unit cost plus the markup in Settings, to the nearest naira.
         Map<String, Map<String, Object>> quoteHeads = index("Quotations", "quote_no");
-        List<Map<String, Object>> planLines = new ArrayList<>();
+        List<Map<String, Object>> planLines = new ArrayList<>(), discountLines = new ArrayList<>();
         for (Map<String, Object> r : rows("Quotation_Lines")) {
             String ew = str(r, "extended_warranty_no_optional");
             if (ew.isEmpty() && has(r, "warranty_plan")) { planLines.add(r); continue; }
+            if (ew.isEmpty() && isDiscountLine(r)) { discountLines.add(r); continue; }
             String descUsed = has(r, "description_overrides_item_name") ? str(r, "description_overrides_item_name")
                     : !ew.isEmpty() ? Optional.ofNullable((Object) lookupStr(ewById, ew, "description_on_quote_invoice")).map(String::valueOf).filter(s -> !s.isEmpty()).orElse("Warranty not found")
                     : has(r, "item_code_optional") ? Optional.of(lookupStr(items, str(r, "item_code_optional"), "description")).filter(s -> !s.isEmpty()).orElse("Not in Items") : "";
@@ -504,6 +525,30 @@ public class OpsCalculator {
             double qty = has(r, "qty") ? num(r, "qty") : 1;
             double line = qty * unit;
             double lineVat = vatOverride(r, "Yes".equalsIgnoreCase(str(r, "vat_applies")) ? line * vat : 0);
+            put(r, "line_total_excl_vat", line);
+            put(r, "vat", lineVat);
+            put(r, "line_total_incl_vat", line + lineVat);
+        }
+        // A Discount line always takes money off the quote: the % typed (of the package and the other lines, before VAT
+        // and leaving out the extended warranty), else the amount typed, whichever sign it was typed with.
+        Map<String, List<Map<String, Object>>> byQuote = group("Quotation_Lines", "quote_no");
+        for (Map<String, Object> r : discountLines) {
+            String qn = str(r, "quote_no");
+            Map<String, Object> q = quoteHeads.getOrDefault(qn, Map.of());
+            double qty = has(r, "qty") && num(r, "qty") > 0 ? num(r, "qty") : 1;
+            double pct = discountPercent(r);
+            double line;
+            if (pct > 0) {
+                String pkg = str(q, "package");
+                double base = pkg.isEmpty() || "Custom".equalsIgnoreCase(pkg) ? 0 : packagePrice.getOrDefault(pkg, 0d);
+                for (Map<String, Object> o : byQuote.getOrDefault(qn, List.of()))
+                    if (o != r && !isDiscountLine(o) && !has(o, "warranty_plan") && !has(o, "extended_warranty_no_optional")) base += num(o, "line_total_excl_vat");
+                line = -round0(base * pct);
+            } else line = -Math.abs(qty * num(r, "unit_price_excl_vat"));
+            put(r, "description_used", has(r, "description_overrides_item_name") ? str(r, "description_overrides_item_name")
+                    : pct > 0 ? "Discount (" + BigDecimal.valueOf(pct * 100).stripTrailingZeros().toPlainString() + "%)" : "Discount");
+            put(r, "unit_price_used", line / qty);
+            double lineVat = vatOverride(r, "Yes".equalsIgnoreCase(str(r, "vat_applies")) ? line * equipVat(vat, date(q, "quote_date")) : 0);
             put(r, "line_total_excl_vat", line);
             put(r, "vat", lineVat);
             put(r, "line_total_incl_vat", line + lineVat);
@@ -779,13 +824,63 @@ public class OpsCalculator {
                     : String.format("Differs by ₦%,.0f", Math.abs(paidCommission - paidFlags)));
         }
 
+        // Supplier price lists: for purchase orders only (Items costs, and so every selling price, are never changed)
+        Map<String, Map<String, Object>> supplierPrice = new CiMap<>();
+        for (Map<String, Object> r : rows("Supplier_Prices")) {
+            double listed = num(r, "price_as_listed");
+            double ex = "Yes".equalsIgnoreCase(str(r, "listed_incl_vat")) ? round2(listed / (1 + vat)) : listed;
+            // priced per yard, kept in metres in Items: the cost per metre (1 yard = 0.9144 m)
+            if (perYard(r) && "m".equalsIgnoreCase(lookupStr(items, str(r, "item_code"), "unit"))) ex = round2(ex / YARD_M);
+            double itemsCost = num(items.getOrDefault(str(r, "item_code"), Map.of()), "standard_unit_cost");
+            put(r, "unit_cost_excl_vat", ex);
+            put(r, "items_cost", itemsCost);
+            put(r, "change_vs_items", itemsCost > 0 && ex > 0 ? Math.round((ex / itemsCost - 1) * 10000) / 10000.0 : "");
+            if (!has(r, "supplier") || !has(r, "item_code") || ex <= 0) continue;
+            String k = str(r, "supplier") + "|" + str(r, "item_code");
+            Map<String, Object> was = supplierPrice.get(k);
+            // the latest price list wins (by its date, then the later upload)
+            if (was == null || String.valueOf(date(r, "price_list_date")).compareTo(String.valueOf(date(was, "price_list_date"))) >= 0) supplierPrice.put(k, r);
+        }
+
+        // Build rules: the part's name
+        for (Map<String, Object> r : rows("Build_Rules"))
+            put(r, "part_description", WorkOrderStock.withSize(lookupStr(items, str(r, "part"), "description"), str(r, "size")));
+
+        // the Items row that is a general item in a size (ACC-DCBRK 125A MCCB = the MCCB DC breaker 125A), for its prices
+        Map<String, Map<String, Object>> itemsLower = new HashMap<>();
+        for (Map<String, Object> it : rows("Items")) itemsLower.putIfAbsent(str(it, "item_code").toLowerCase(Locale.ROOT), it);
+        Map<String, String> sizedCache = new HashMap<>();
+        java.util.function.BiFunction<String, String, String> sized = (code, size) ->
+                sizedCache.computeIfAbsent((code + "|" + size).toLowerCase(Locale.ROOT), k -> Objects.toString(BuildList.sizedItem(itemsLower, code, size), ""));
+
         // Purchase order lines and purchase orders
         Map<String, Map<String, Object>> poById = index("Purchase_Orders", "po_no");
         for (Map<String, Object> r : rows("PO_Lines")) {
             String code = str(r, "item_code");
             if (code.isEmpty()) continue;
-            put(r, "description", Optional.of(lookupStr(items, code, "description")).filter(s -> !s.isEmpty()).orElse("Not in Items"));
-            double unit = has(r, "unit_cost_override") ? num(r, "unit_cost_override") : num(items.getOrDefault(code, Map.of()), "standard_unit_cost");
+            String size = str(r, "size"), asSized = size.isEmpty() ? "" : sized.apply(code, size);
+            put(r, "description", WorkOrderStock.withSize(Optional.of(lookupStr(items, code, "description")).filter(s -> !s.isEmpty()).orElse("Not in Items"), size));
+            // the cost: typed on the line, else the PO supplier's latest price list (for a sized line: its price for the
+            // item in that size), else Items (the item in that size, else the general item)
+            String supplier = lookupStr(poById, str(r, "po_no"), "supplier");
+            Map<String, Object> sp = asSized.isEmpty() ? supplierPrice.get(supplier + "|" + code) : supplierPrice.get(supplier + "|" + asSized);
+            double unit;
+            if (has(r, "unit_cost_override")) { unit = num(r, "unit_cost_override"); put(r, "cost_from", "Typed on the line"); }
+            else if (sp != null) {
+                unit = num(sp, "unit_cost_excl_vat");
+                LocalDate d = date(sp, "price_list_date");
+                boolean yards = perYard(sp) && "m".equalsIgnoreCase(lookupStr(items, code, "unit"));
+                put(r, "cost_from", str(sp, "supplier") + " price list" + (d == null ? "" : " of " + d) + " (" + str(sp, "price_no") + ")"
+                        + (asSized.isEmpty() ? "" : ", as " + asSized)
+                        + (yards ? String.format(Locale.ROOT, ", ₦%,.0f a yard = ₦%,.2f a metre", num(sp, "price_as_listed"), unit) : ""));
+                // the supplier sells it by the yard: say how many yards the metres are
+                if (yards && num(r, "qty_ordered") > 0)
+                    put(r, "description", str(r, "description") + String.format(Locale.ROOT, " (%s m = order %d yards)", BuildList.fmt(num(r, "qty_ordered")), (long) Math.ceil(num(r, "qty_ordered") / YARD_M - 1e-9)));
+            } else if (!asSized.isEmpty()) { unit = num(items.getOrDefault(asSized, Map.of()), "standard_unit_cost"); put(r, "cost_from", "Items cost of " + asSized); }
+            else if (!size.isEmpty() && !BuildList.sizesFor(code).isEmpty()) {
+                unit = num(items.getOrDefault(code, Map.of()), "standard_unit_cost");
+                put(r, "cost_from", "Items cost (no " + size + " item or price yet: type the price)");
+            } else { unit = num(items.getOrDefault(code, Map.of()), "standard_unit_cost"); put(r, "cost_from", "Items cost"); }
             put(r, "unit_cost_used", unit);
             double line = num(r, "qty_ordered") * unit;
             double lv = vatOverride(r, "Yes".equalsIgnoreCase(str(r, "supplier_charges_vat")) ? line * vat : 0);
@@ -840,16 +935,18 @@ public class OpsCalculator {
                 issued.merge((str(inv, "work_order_no") + "|" + str(inv, "item_code")).toLowerCase(Locale.ROOT), 1d, Double::sum);
         for (Map<String, Object> mv : rows("Stock_Movements"))
             if (has(mv, "work_order_no") && has(mv, "item_code"))
-                issued.merge((str(mv, "work_order_no") + "|" + str(mv, "item_code")).toLowerCase(Locale.ROOT), num(mv, "qty_out") - ("Return from site".equalsIgnoreCase(str(mv, "type")) ? num(mv, "qty_in") : 0), Double::sum);  // a return from site counts back
+                issued.merge((str(mv, "work_order_no") + "|" + str(mv, "item_code") + (has(mv, "size") ? "|" + str(mv, "size") : "")).toLowerCase(Locale.ROOT), num(mv, "qty_out") - ("Return from site".equalsIgnoreCase(str(mv, "type")) ? num(mv, "qty_in") : 0), Double::sum);  // a return from site counts back
         for (Map<String, Object> r : rows("WO_Lines")) {
             String code = str(r, "item_code");
             if (code.isEmpty()) continue;
-            put(r, "qty_issued", issued.getOrDefault((str(r, "wo_no") + "|" + code).toLowerCase(Locale.ROOT), 0d));
-            put(r, "description", Optional.of(lookupStr(items, code, "description")).filter(s -> !s.isEmpty()).orElse("Not in Items"));
+            String size = str(r, "size");
+            put(r, "qty_issued", issued.getOrDefault((str(r, "wo_no") + "|" + code + (size.isEmpty() ? "" : "|" + size)).toLowerCase(Locale.ROOT), 0d));
+            put(r, "description", WorkOrderStock.withSize(Optional.of(lookupStr(items, code, "description")).filter(s -> !s.isEmpty()).orElse("Not in Items"), size));
             put(r, "category", lookupStr(items, code, "category"));
             put(r, "unit", lookupStr(items, code, "unit"));
             double req = num(r, "qty_required"), iss = num(r, "qty_issued"), ins = num(r, "qty_installed");
-            double unit = num(items.getOrDefault(code, Map.of()), "standard_unit_cost");
+            String asSized = size.isEmpty() ? "" : sized.apply(code, size);
+            double unit = num(items.getOrDefault(asSized.isEmpty() ? code : asSized, Map.of()), "standard_unit_cost");
             put(r, "unit_cost", unit);
             if (has(r, "qty_required")) {
                 put(r, "qty_still_to_issue", Math.max(0, req - iss));
@@ -888,12 +985,13 @@ public class OpsCalculator {
 
         // Stock movements
         for (Map<String, Object> r : rows("Stock_Movements")) {
-            String code = str(r, "item_code");
-            put(r, "description", lookupStr(items, code, "description"));
+            String code = str(r, "item_code"), size = str(r, "size");
+            put(r, "description", WorkOrderStock.withSize(lookupStr(items, code, "description"), size));
             double poCost = 0;
             for (Map<String, Object> l : poLines.getOrDefault(str(r, "po_no"), List.of()))
-                if (code.equals(str(l, "item_code"))) poCost += num(l, "unit_cost_used");
-            double unit = poCost > 0 ? poCost : num(items.getOrDefault(code, Map.of()), "standard_unit_cost");
+                if (code.equals(str(l, "item_code")) && size.equalsIgnoreCase(str(l, "size"))) poCost += num(l, "unit_cost_used");
+            String asSized = size.isEmpty() ? "" : sized.apply(code, size);
+            double unit = poCost > 0 ? poCost : num(items.getOrDefault(asSized.isEmpty() ? code : asSized, Map.of()), "standard_unit_cost");
             put(r, "unit_cost", unit);
             put(r, "value_issued", num(r, "qty_out") * unit);
             // the sale the materials went to: typed in (sold to a customer), else the work order's sale
@@ -1090,10 +1188,9 @@ public class OpsCalculator {
                     if (p != null) { batCode = (String) p[0]; batN = (int) p[1]; sBat = batN + " × " + batCode + " (" + fmt((double) p[2]) + " kWh)"; }
                     if (hasKwh > 0) checks.add("Their " + fmt(hasKwh) + " kWh battery is too small: " + fmt(round2(needKwh)) + " kWh needed");
                 }
-                // panels: enough to recharge a day's energy, the biggest panel in Items
-                String panel = ""; double pw = 0;
-                for (Map<String, Object> it : items.values())
-                    if ("Panel".equalsIgnoreCase(str(it, "category")) && !"No".equalsIgnoreCase(str(it, "active")) && num(it, "capacity_w_kva_kwh") > pw) { pw = num(it, "capacity_w_kva_kwh"); panel = str(it, "item_code"); }
+                // panels: enough to recharge a day's energy, worked out on 620 W panels (else the biggest in Items)
+                Object[] sp = SystemSizer.sizingPanel(items);
+                String panel = sp == null ? "" : (String) sp[0]; double pw = sp == null ? 0 : (double) sp[1];
                 if (pw > 0) {
                     int need = SystemSizer.panelsFor(daily, pw);
                     int theirs = (int) num(r, "existing_panels");

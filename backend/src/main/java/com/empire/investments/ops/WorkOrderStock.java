@@ -40,7 +40,7 @@ public class WorkOrderStock {
     // ------------------------------------------------------------------ parts list
 
     /** The parts a work order for this sale should carry (item code, qty), and where they come from. */
-    static Map<String, Object> partsFor(Map<String, List<Map<String, Object>>> all, JsonNode packages, String saleId) {
+    public static Map<String, Object> partsFor(Map<String, List<Map<String, Object>>> all, JsonNode packages, String saleId) {
         Map<String, Object> sale = find(all, "Sales", "sale_id", saleId);
         if (sale == null) return Map.of("source", "", "lines", List.of());
         String quoteNo = str(sale, "quote_no");
@@ -81,17 +81,35 @@ public class WorkOrderStock {
             }
             if (n > 0) from.add(bomKey.isEmpty() ? "quotation " + quoteNo + " parts list" : "extra items on quotation " + quoteNo);
         }
+        // the real parts: build rules (rails, clamps, wire for the measured run ...) and sized breakers and boxes
+        Map<String, Object> assessment = assessmentFor(all, quote, quoteNo);
         List<Map<String, Object>> lines = new ArrayList<>();
-        qty.forEach((k, q) -> {
-            Map<String, Object> it = items.getOrDefault(k, Map.of());
+        for (BuildList.Line b : BuildList.expand(qty, codeCase, items, all.getOrDefault("Build_Rules", List.of()), assessment)) {
+            Map<String, Object> it = items.getOrDefault(b.code().toLowerCase(Locale.ROOT), Map.of());
             Map<String, Object> l = new LinkedHashMap<>();
-            l.put("item_code", codeCase.get(k));
-            l.put("qty", q);
-            l.put("description", str(it, "description"));
+            l.put("item_code", b.code());
+            l.put("size", b.size());
+            l.put("qty", b.qty());
+            l.put("description", withSize(str(it, "description"), b.size()));
             l.put("serialised", "Yes".equalsIgnoreCase(str(it, "serialised")));
+            l.put("why", b.why());
             lines.add(l);
-        });
+        }
+        if (assessment != null) from.add("site assessment " + str(assessment, "assessment_id"));
         return Map.of("source", String.join(" + ", from), "quote_no", quoteNo, "lines", lines);
+    }
+
+    static String withSize(String description, String size) {
+        return size == null || size.isBlank() ? description : (description.isBlank() ? "" : description + " – ") + size;
+    }
+
+    /** The site assessment behind a quotation: the one it names, else the one that names it. */
+    static Map<String, Object> assessmentFor(Map<String, List<Map<String, Object>>> all, Map<String, Object> quote, String quoteNo) {
+        if (quote != null && has(quote, "assessment_id")) {
+            Map<String, Object> a = find(all, "Site_Assessments", "assessment_id", str(quote, "assessment_id"));
+            if (a != null) return a;
+        }
+        return quoteNo == null || quoteNo.isBlank() ? null : find(all, "Site_Assessments", "quote_no", quoteNo);
     }
 
     /** Parts only: installation and other services are not issued from stock. */
@@ -114,7 +132,9 @@ public class WorkOrderStock {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("wo_no", woNo);
             row.put("item_code", l.get("item_code"));
+            if (has(l, "size")) row.put("size", l.get("size"));
             row.put("qty_required", l.get("qty"));
+            if (has(l, "why")) row.put("notes", l.get("why"));
             service.systemCreate("WO_Lines", row, by);
         }
         return lines.size();
@@ -152,16 +172,17 @@ public class WorkOrderStock {
         List<Map<String, Object>> out = new ArrayList<>();
         for (Map<String, Object> l : all.getOrDefault("WO_Lines", List.of())) {
             if (!no.equalsIgnoreCase(str(l, "wo_no")) || !has(l, "item_code")) continue;
-            String code = str(l, "item_code");
+            String code = str(l, "item_code"), size = str(l, "size");
             boolean serial = "Yes".equalsIgnoreCase(str(items.getOrDefault(code.toLowerCase(Locale.ROOT), Map.of()), "serialised"));
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("item_code", code);
+            r.put("size", size);
             r.put("description", l.get("description"));
             r.put("serialised", serial);
             r.put("required", num(l, "qty_required"));
             r.put("issued", num(l, "qty_issued"));
             r.put("to_issue", Math.max(0, num(l, "qty_required") - num(l, "qty_issued")));
-            r.put("in_stock", inStock(all, code, serial));
+            r.put("in_stock", inStock(all, code, size, serial));
             List<Map<String, Object>> free = new ArrayList<>(), on = new ArrayList<>();
             for (Map<String, Object> inv : all.getOrDefault("Inventory", List.of())) {
                 if (!code.equalsIgnoreCase(str(inv, "item_code"))) continue;
@@ -172,7 +193,7 @@ public class WorkOrderStock {
             r.put("units_on_wo", on);
             List<Map<String, Object>> moves = new ArrayList<>();
             for (Map<String, Object> m : all.getOrDefault("Stock_Movements", List.of()))
-                if (no.equalsIgnoreCase(str(m, "work_order_no")) && code.equalsIgnoreCase(str(m, "item_code")))
+                if (no.equalsIgnoreCase(str(m, "work_order_no")) && code.equalsIgnoreCase(str(m, "item_code")) && size.equalsIgnoreCase(str(m, "size")))
                     moves.add(Map.of("movement_id", str(m, "movement_id"), "date", str(m, "date"), "type", str(m, "type"),
                             "qty_out", num(m, "qty_out"), "qty_in", num(m, "qty_in")));
             r.put("movements", moves);
@@ -206,23 +227,25 @@ public class WorkOrderStock {
         Map<String, List<Map<String, Object>>> all = service.dataFor("Work_Orders", "wo_no", woNo);
         Map<String, Map<String, Object>> items = new HashMap<>();
         for (Map<String, Object> it : all.getOrDefault("Items", List.of())) items.putIfAbsent(str(it, "item_code").toLowerCase(Locale.ROOT), it);
+        // keyed "code|size" (size blank for most items)
         Map<String, Double> need = new LinkedHashMap<>();
         for (Map<String, Object> l : all.getOrDefault("WO_Lines", List.of())) {
             if (!woNo.equalsIgnoreCase(str(l, "wo_no")) || !has(l, "item_code")) continue;
             String code = str(l, "item_code");
             if ("Service".equalsIgnoreCase(str(items.getOrDefault(code.toLowerCase(Locale.ROOT), Map.of()), "category"))) continue;  // installation, discounts: not bought
-            need.merge(code, Math.max(0, num(l, "qty_required") - num(l, "qty_issued")), Double::sum);
+            need.merge(code + "|" + str(l, "size"), Math.max(0, num(l, "qty_required") - num(l, "qty_issued")), Double::sum);
         }
         Map<String, Double> order = new LinkedHashMap<>();
         for (Map.Entry<String, Double> e : need.entrySet()) {
-            boolean serial = "Yes".equalsIgnoreCase(str(items.getOrDefault(e.getKey().toLowerCase(Locale.ROOT), Map.of()), "serialised"));
-            double short_ = Math.ceil(Math.max(0, e.getValue() - Math.max(0, inStock(all, e.getKey(), serial))));
+            String code = codeOf(e.getKey());
+            boolean serial = "Yes".equalsIgnoreCase(str(items.getOrDefault(code.toLowerCase(Locale.ROOT), Map.of()), "serialised"));
+            double short_ = Math.ceil(Math.max(0, e.getValue() - Math.max(0, inStock(all, code, sizeOf(e.getKey()), serial))));
             order.put(e.getKey(), short_);
         }
         String tag = "For " + woNo.toUpperCase(Locale.ROOT);
         Map<String, Map<String, Object>> waiting = new HashMap<>();
         for (Map<String, Object> pl : all.getOrDefault("PO_Lines", List.of()))
-            if (!has(pl, "po_no") && str(pl, "notes").startsWith(tag)) waiting.put(str(pl, "item_code").toLowerCase(Locale.ROOT), pl);
+            if (!has(pl, "po_no") && str(pl, "notes").startsWith(tag)) waiting.put((str(pl, "item_code") + "|" + str(pl, "size")).toLowerCase(Locale.ROOT), pl);
         Map<String, Double> out = new LinkedHashMap<>();
         for (Map.Entry<String, Double> e : order.entrySet()) {
             Map<String, Object> w = waiting.remove(e.getKey().toLowerCase(Locale.ROOT));
@@ -230,13 +253,15 @@ public class WorkOrderStock {
                 if (w != null) service.systemUpdate("PO_Lines", str(w, "_key"), Map.of("qty_ordered", 0, "notes", tag + ": in stock now, not needed"), by);
                 continue;
             }
-            out.put(e.getKey(), e.getValue());
+            String label = sizeOf(e.getKey()).isEmpty() ? codeOf(e.getKey()) : codeOf(e.getKey()) + " " + sizeOf(e.getKey());
+            out.put(label, e.getValue());
             String note = tag + ": not in stock (" + e.getValue().intValue() + " short)";
             if (w != null) {
                 if (num(w, "qty_ordered") != e.getValue()) service.systemUpdate("PO_Lines", str(w, "_key"), Map.of("qty_ordered", e.getValue(), "notes", note), by);
             } else {
                 Map<String, Object> row = new LinkedHashMap<>();
-                row.put("item_code", e.getKey());
+                row.put("item_code", codeOf(e.getKey()));
+                if (!sizeOf(e.getKey()).isEmpty()) row.put("size", sizeOf(e.getKey()));
                 row.put("qty_ordered", e.getValue());
                 row.put("notes", note);
                 service.systemCreate("PO_Lines", row, by);
@@ -258,16 +283,32 @@ public class WorkOrderStock {
     }
 
     /** In stock now: serialised = units "In stock" not on a work order; others = all stock movements in less out. */
-    static double inStock(Map<String, List<Map<String, Object>>> all, String code, boolean serial) {
+    private static String codeOf(String key) { int i = key.lastIndexOf('|'); return i < 0 ? key : key.substring(0, i); }
+
+    private static String sizeOf(String key) { int i = key.lastIndexOf('|'); return i < 0 ? "" : key.substring(i + 1); }
+
+    /** In stock now, for an item in a size (blank size: the item without one). */
+    static double inStock(Map<String, List<Map<String, Object>>> all, String code, String size, boolean serial) {
         if (serial) {
             double n = 0;
             for (Map<String, Object> inv : all.getOrDefault("Inventory", List.of()))
                 if (code.equalsIgnoreCase(str(inv, "item_code")) && freeUnit(inv)) n++;
             return n;
         }
+        String sz = size == null ? "" : size.trim();
+        // a general item in a size also counts the same part bought under its own code (ACC-DCBRK 125A MCCB = ACC-MDCBRKm)
+        String alias = "";
+        if (!sz.isEmpty()) {
+            Map<String, Map<String, Object>> items = new HashMap<>();
+            for (Map<String, Object> it : all.getOrDefault("Items", List.of())) items.putIfAbsent(str(it, "item_code").toLowerCase(Locale.ROOT), it);
+            alias = Objects.toString(BuildList.sizedItem(items, code, sz), "");
+        }
         double n = 0;
-        for (Map<String, Object> m : all.getOrDefault("Stock_Movements", List.of()))
-            if (code.equalsIgnoreCase(str(m, "item_code"))) n += num(m, "qty_in") - num(m, "qty_out");
+        for (Map<String, Object> m : all.getOrDefault("Stock_Movements", List.of())) {
+            String mc = str(m, "item_code"), ms = str(m, "size");
+            if ((code.equalsIgnoreCase(mc) && sz.equalsIgnoreCase(ms)) || (!alias.isEmpty() && alias.equalsIgnoreCase(mc) && ms.isEmpty()))
+                n += num(m, "qty_in") - num(m, "qty_out");
+        }
         return n;
     }
 
@@ -314,6 +355,8 @@ public class WorkOrderStock {
             v.put("date", date);
             v.put("type", q > 0 ? "Issue to WO" : "Return from site");
             v.put("item_code", code);
+            String size = m.get("size") == null ? "" : String.valueOf(m.get("size")).trim();
+            if (!size.isEmpty()) v.put("size", size);
             if (q > 0) v.put("qty_out", q); else v.put("qty_in", -q);
             v.put("work_order_no", no);
             v.put("notes", (q > 0 ? "Issued from work order " : "Returned to stock from work order ") + no);

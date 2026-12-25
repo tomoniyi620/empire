@@ -23,12 +23,19 @@ const tab = (base: string, sheet: string) => `${base}/sheet/?s=${sheet}`
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' })
 const open = (base: string, sheet: string, key: string) => `${base}/sheet/?s=${sheet}&k=${encodeURIComponent(key)}`
 
+/** The site assessment step: open the one already booked for this lead or customer (found by lead ID or name), else book one. */
+function booked(base: string, x: Record<string, any>, pf: Record<string, any>): Step[] {
+  if (x._assessment) return [{ label: `Open site assessment ${x._assessment}`, note: `Already booked${x._assessmentStatus ? ` (${x._assessmentStatus})` : ''}. No need to book another`, href: open(base, 'Site_Assessments', x._assessment) }]
+  return [{ label: 'Book a site assessment', note: 'First visit the site, then quote', href: newRow(base, 'Site_Assessments', pf) }]
+}
+
 /** After a sale: payment, stock, and for a financed sale the agreement, cheques and shutdown box; then warranty and maintenance.
  *  The work order opens by itself once the deposit is paid (with the parts list), so it is not offered here. */
 function afterSale(base: string, sale: string, x: Record<string, any>): Step[] {
   const financed = v(x.sale_type) === 'Financed'
   const steps: Step[] = [
-    { label: 'Record a payment', note: financed ? 'The deposit. The work order opens by itself once it is paid' : 'The work order opens by itself once the deposit is paid',
+    { label: 'Record a payment', note: financed ? 'The deposit. Once it is confirmed the super admin authorises the installation, then Operations is told'
+      : 'Once the full payment is confirmed, Operations is told to raise the PO and the work order opens by itself',
       href: newRow(base, 'Payments', { sale_id: sale, date: today(), payment_type: financed ? 'Deposit + VAT' : '' }) },
     { label: 'Order the equipment (purchase order)', note: 'If it is not in stock', href: newRow(base, 'Purchase_Orders', { po_date: today(), order_state: 'Draft', notes: `For sale ${sale}` }) },
   ]
@@ -57,7 +64,25 @@ const safetyForJob = (base: string, wo: string, site: string, team: string): Ste
 ]
 
 /** The next steps after saving an entry in a tab, or none. */
+/**
+ * The next steps after any save, so the box always appears: the steps for what changed; for an edit that moved
+ * nothing on, the steps for where the record now stands; otherwise add another or go back to the list.
+ */
 export function nextSteps(base: string, s: Saved): Step[] {
+  const now = stepsFor(base, s)
+  if (now.length) return now
+  if (s.isNew === false) {
+    const stage = stepsFor(base, { ...s, isNew: true })
+    if (stage.length) return stage
+  }
+  const name = s.sheet.replace(/_/g, ' ')
+  return [
+    { label: `Add another (${name})`, href: newRow(base, s.sheet, {}) },
+    { label: `Back to ${name}`, href: tab(base, s.sheet) },
+  ]
+}
+
+function stepsFor(base: string, s: Saved): Step[] {
   const x = { ...(s.before || {}), ...s.values }
   const fresh = s.isNew !== false
   switch (s.sheet) {
@@ -65,15 +90,15 @@ export function nextSteps(base: string, s: Saved): Step[] {
     case 'Leads':
       if (!fresh) return []
       return [
-        { label: 'Add them as a customer', href: newRow(base, 'Customers', { full_name: x.lead_name, phone: x.phone, email: x.email, address_with_landmark: x.location_address, referred_by_marketer: x.marketer, lead_id_if_from_a_lead: s.key }) },
-        { label: 'Book a site assessment', href: newRow(base, 'Site_Assessments', { lead_id: s.key, phone: x.phone, site_address: x.location_address }) },
-        { label: 'Make a quotation', href: newRow(base, 'Quotations', { lead_id: s.key }) },
+        { label: 'Add them as a customer', href: newRow(base, 'Customers', { full_name: x.lead_name, phone: x.phone, email: x.email, address_with_landmark: x.location_address, referred_by_marketer: x.marketer, referred_by_employee: x.referring_employee, lead_id_if_from_a_lead: s.key }) },
+        ...booked(base, x, { lead_id: s.key, phone: x.phone, site_address: x.location_address }),
+        { label: 'Make a quotation', href: newRow(base, 'Quotations', { lead_id: s.key, assessment_id: x._assessment }) },
       ]
     case 'Customers':
       if (!fresh) return []
       return [
-        { label: 'Book a site assessment', note: 'First visit the site, then quote', href: newRow(base, 'Site_Assessments', { customer_name: x.full_name, lead_id: x.lead_id_if_from_a_lead, phone: x.phone, site_address: x.address_with_landmark }) },
-        { label: 'Make a quotation (package)', href: newRow(base, 'Quotations', { customer: x.full_name, lead_id: x.lead_id_if_from_a_lead }) },
+        ...booked(base, x, { customer_name: x.full_name, lead_id: x.lead_id_if_from_a_lead, phone: x.phone, site_address: x.address_with_landmark }),
+        { label: 'Make a quotation (package)', note: x._assessment ? `From site assessment ${x._assessment}` : undefined, href: newRow(base, 'Quotations', { customer: x.full_name, lead_id: x.lead_id_if_from_a_lead, assessment_id: x._assessment }) },
         { label: 'Custom quote builder', note: 'Choose the items yourself', href: `${base}/quote-builder/` },
       ]
     case 'Site_Assessments':
@@ -122,8 +147,10 @@ export function nextSteps(base: string, s: Saved): Step[] {
         { label: 'Print or send the receipt', href: print(base, 'receipt', s.key) },
         { label: 'Record another payment for this sale', href: newRow(base, 'Payments', { sale_id: x.sale_id, date: today() }) },
       ]
-      if (v(x.sale_id) && /deposit|full/i.test(v(x.payment_type)))
-        steps.push({ label: 'See the work order', note: 'It opens by itself once the deposit is fully paid. Assign a technician and dates', href: tab(base, 'Work_Orders') })
+      if (v(x.sale_id))
+        steps.push({ label: 'See the work order', note: 'It opens by itself, and Operations is told, once a cash sale is paid in full or a financed sale\'s deposit is in and the super admin has authorised it', href: tab(base, 'Work_Orders') })
+      if (v(x.sale_id) && /deposit/i.test(v(x.payment_type)))
+        steps.push({ label: 'Financed sale: authorise the installation (super admin)', note: 'Set Installation authorised to Yes on the sale', href: open(base, 'Sales', v(x.sale_id)) })
       return steps
     }
     case 'PDC_Register':

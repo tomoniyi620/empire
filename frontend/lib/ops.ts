@@ -222,9 +222,9 @@ export function summaryKeys(sheet: OpsSheet): string[] {
 
 export function statusTone(v: string): string {
   const s = (v || '').toLowerCase()
-  if (/(paid|ok|accepted|converted|completed|installed|received|active|closed|qc passed|issued|deposit received|matches)/.test(s) && !/unpaid|part|not /.test(s))
+  if (/(paid|ok|accepted|converted|completed|installed|received|active|closed|qc passed|issued|deposit received|matches|confirmed)/.test(s) && !/unpaid|unconfirmed|part|not /.test(s))
     return 'bg-green-50 text-green-700 border-green-200'
-  if (/(overdue|lost|rejected|expired|cancel|duplicate|missing|default|present now|not found|differs|before deposit)/.test(s))
+  if (/(overdue|lost|rejected|reversed|expired|cancel|duplicate|missing|default|present now|not found|differs|before deposit)/.test(s))
     return 'bg-red-50 text-red-700 border-red-200'
   if (/(part|pending|open|planned|progress|awaiting|draft|sent|new|contacted|qualified|expiring|schedule|invoice)/.test(s))
     return 'bg-amber-50 text-amber-700 border-amber-200'
@@ -362,7 +362,7 @@ export const saveCustomQuote = (body: Record<string, any>) =>
 
 export interface WoUnit { key: string; stock_id: string; serial_number: string; make: string; location: string; status: string }
 export interface WoStockLine {
-  item_code: string; description: string; serialised: boolean
+  item_code: string; size?: string; description: string; serialised: boolean
   required: number; issued: number; to_issue: number; in_stock: number
   available_units: WoUnit[]; units_on_wo: WoUnit[]
   movements: { movement_id: string; date: string; type: string; qty_out: number; qty_in: number }[]
@@ -370,10 +370,10 @@ export interface WoStockLine {
 /** The parts a work order should carry: the quotation's parts list or the package list. */
 export const getWoParts = (woNo: string, sale?: string) =>
   ops.get(`/work-orders/${encodeURIComponent(woNo || 'new')}/parts`, { params: sale ? { sale } : {} })
-    .then((r) => r.data as { source: string; quote_no?: string; lines: { item_code: string; qty: number; description: string; serialised: boolean }[] })
+    .then((r) => r.data as { source: string; quote_no?: string; lines: { item_code: string; size?: string; qty: number; description: string; serialised: boolean; why?: string }[] })
 export const getWoStock = (woNo: string) =>
   ops.get(`/work-orders/${encodeURIComponent(woNo)}/stock`).then((r) => r.data as { wo_no: string; lines: WoStockLine[]; canIssue: boolean })
-export const issueToWo = (woNo: string, body: { date: string; units: string[]; lines: { item_code: string; qty: number }[] }) =>
+export const issueToWo = (woNo: string, body: { date: string; units: string[]; lines: { item_code: string; size?: string; qty: number }[] }) =>
   ops.post(`/work-orders/${encodeURIComponent(woNo)}/issue`, body).then((r) => r.data as { units: number; movements: number })
 export const unissueFromWo = (woNo: string, unit: string) =>
   ops.post(`/work-orders/${encodeURIComponent(woNo)}/unissue`, { unit }).then((r) => r.data as { returned: string })
@@ -384,7 +384,14 @@ export const woToOrder = (woNo: string) =>
 /** Purchase orders: the parts on a quotation (to fill the PO), and receiving goods into stock. */
 export const getPoFromQuote = (quote: string) =>
   ops.get('/purchase-orders/from-quote', { params: { quote } })
-    .then((r) => r.data as { source: string; quote_no?: string; lines: { item_code: string; qty: number; description: string; serialised: boolean }[] })
+    .then((r) => r.data as { source: string; quote_no?: string; lines: { item_code: string; size?: string; qty: number; description: string; serialised: boolean; why?: string }[] })
+/** Sizes the breakers and boxes on a PO made before sizes (from its work order's or quotation's parts list). */
+export const sizePoLines = (poNo: string) =>
+  ops.post(`/purchase-orders/${encodeURIComponent(poNo)}/size-lines`).then((r) => r.data as { sized: string[]; skipped: string[]; message?: string })
+/** Ordering for stock: the parts below their reorder level in Items (optionally only this supplier's). */
+export const getPoRestock = (supplier?: string) =>
+  ops.get('/purchase-orders/restock', { params: supplier ? { supplier } : {} })
+    .then((r) => r.data as { source: string; itemsWithLevel: number; lines: { item_code: string; size?: string; qty: number; description: string; serialised: boolean; why?: string }[] })
 export type PoReceiveLine = {
   line_key: string; item_code: string; description: string; brand_model_ordered: string
   serialised: boolean; ordered: number; received: number; outstanding: number

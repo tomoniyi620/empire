@@ -41,4 +41,9 @@ public class SitePhoto {
     private long sizeBytes;
     @Column(length = 300)
     private String note;
+    /** camera (taken in the app) or upload (chosen from the gallery); empty on photos from before uploads were allowed. */
+    @Column(length = 10)
+    private String source;
+    /** For an uploaded photo: when the photo itself says it was taken. */
+    private LocalDateTime takenAt;
 }

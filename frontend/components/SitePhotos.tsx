@@ -1,16 +1,17 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Camera, Check, ChevronRight, Loader2, MapPin, Trash2 } from 'lucide-react'
+import { Camera, Check, ChevronRight, ImagePlus, Loader2, MapPin, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import api from '@/lib/api'
 import { errorMessage } from '@/lib/ops'
 import { confirmDelete } from '@/lib/confirm'
 import { shrink, stampText, whereAmI } from '@/components/LabelPhoto'
+import { readPhotoInfo } from '@/lib/exif'
 
-type Shot = { id: number; at: string; name: string; lat?: number; lng?: number; accuracyM?: number; noGps?: string; photo: boolean }
+type Shot = { id: number; at: string; name: string; lat?: number; lng?: number; accuracyM?: number; noGps?: string; photo: boolean; uploaded?: boolean; takenAt?: string }
 type Step = { key: string; title: string; hint: string; required: boolean; photos: Shot[] }
 type Phase = { phase: 'BEFORE' | 'AFTER'; steps: Step[]; need: number; have: number }
-type View = { wo: string; customer: string; site: string; technician: string; status: string; canTake: boolean; canDelete: boolean; required: boolean; phases: Phase[]; missing: string[] }
+type View = { wo: string; customer: string; site: string; technician: string; status: string; canTake: boolean; canDelete: boolean; required: boolean; phases: Phase[]; missing: string[]; system?: string; systemFrom?: string }
 
 const PHASE_NAME = { BEFORE: 'Before the job', AFTER: 'After the job' } as const
 
@@ -36,6 +37,7 @@ export default function SitePhotos({ wo }: { wo: string }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [current, setCurrent] = useState<string | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const gallery = useRef<HTMLInputElement>(null)
   const target = useRef<Step | null>(null)
 
   const load = () => api.get<View>(`/site-photos/${encodeURIComponent(wo)}`).then((r) => { setV(r.data); setErr('') }).catch((e) => setErr(errorMessage(e, 'Could not open the photos')))
@@ -55,31 +57,56 @@ export default function SitePhotos({ wo }: { wo: string }) {
   }, [ph])
   const shown = ph?.steps.find((s) => s.key === current) || next
 
-  function take(s: Step) {
+  function take(s: Step, from: 'camera' | 'gallery' = 'camera') {
     target.current = s
-    input.current?.click()
+    ;(from === 'camera' ? input : gallery).current?.click()
   }
 
-  async function pick(file?: File) {
+  /** One or more photos for the step: taken now (the phone's position) or uploaded (the position and time inside each photo). */
+  async function pick(list: FileList | null, uploaded: boolean) {
     const s = target.current
-    if (!file || !s || !v) return
+    const files = Array.from(list || [])
+    if (!files.length || !s || !v) return
     setBusy(s.key)
+    const label = `${v.wo} · ${phase === 'BEFORE' ? 'Before' : 'After'}: ${s.title}`
+    let saved = 0, noPlace = 0, last: View | null = null
     try {
-      const fix = await whereAmI()
-      const image = await shrink(file, stampText(fix, `${v.wo} · ${phase === 'BEFORE' ? 'Before' : 'After'}: ${s.title}`))
-      const r = await api.post<View>(`/site-photos/${encodeURIComponent(v.wo)}/${phase}/${s.key}`, { image, ...fix })
-      setV(r.data)
-      setCurrent(null)
-      if (fix.noGps) toast(`${fix.noGps}: the photo is saved without a position. Turn on location for the next one.`, { icon: '📍', duration: 6000 })
-      else toast.success(`${s.title}: saved`)
-      const after = r.data.phases.find((p) => p.phase === phase)
+      const here = uploaded ? null : await whereAmI()
+      for (const file of files) {
+        try {
+          let body: Record<string, any>, stamp: string
+          if (uploaded) {
+            const info = await readPhotoInfo(file)
+            const fix = info.lat != null ? { lat: info.lat, lng: info.lng } : { noGps: 'The uploaded photo has no location in it' }
+            const when = info.takenAt ? new Date(info.takenAt).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : 'date unknown'
+            const where = info.lat != null ? `${info.lat.toFixed(5)}, ${info.lng!.toFixed(5)}` : 'No location in photo'
+            stamp = [label, where, `Uploaded · taken ${when}`, 'Empire'].join('  ·  ')
+            body = { ...fix, uploaded: true, takenAt: info.takenAt }
+            if (info.lat == null) noPlace++
+          } else {
+            stamp = stampText(here!, label)
+            body = { ...here }
+            if (here!.noGps) noPlace++
+          }
+          const image = await shrink(file, stamp)
+          last = (await api.post<View>(`/site-photos/${encodeURIComponent(v.wo)}/${phase}/${s.key}`, { image, ...body })).data
+          saved++
+        } catch (e) {
+          toast.error(`${file.name || 'A photo'}: ${errorMessage(e, 'could not be saved')}`)
+        }
+      }
+      if (last) { setV(last); setCurrent(null) }
+      if (saved) toast.success(`${s.title}: ${saved} photo${saved === 1 ? '' : 's'} saved`)
+      if (noPlace) toast(uploaded
+        ? `${noPlace} uploaded photo${noPlace === 1 ? ' has' : 's have'} no location saved in it. Taking them in the app records where you are.`
+        : `${here?.noGps}: saved without a position. Turn on location for the next one.`, { icon: '📍', duration: 7000 })
+      const after = last?.phases.find((p) => p.phase === phase)
       if (after && after.have >= after.need && phase === 'BEFORE') toast.success('All the before photos are in. Take the after photos when the job is finished.', { duration: 6000 })
       if (after && after.have >= after.need && phase === 'AFTER') toast.success('All the required after photos are in. The job can now be finished.', { duration: 6000 })
-    } catch (e) {
-      toast.error(errorMessage(e, 'Could not save the photo'))
     } finally {
       setBusy(null)
       if (input.current) input.current.value = ''
+      if (gallery.current) gallery.current.value = ''
     }
   }
 
@@ -96,6 +123,11 @@ export default function SitePhotos({ wo }: { wo: string }) {
       <div>
         <h1 className="font-semibold text-empire-navy">Before and after photos · {v.wo}</h1>
         <p className="text-xs text-gray-600">{[v.customer, v.site, v.technician && `Technician: ${v.technician}`, v.status].filter(Boolean).join(' · ')}</p>
+        <p className="mt-1 text-xs text-empire-navy">
+          {v.system
+            ? <>Installing: <span className="font-semibold">{v.system}</span>{v.systemFrom && <span className="text-gray-500"> (from {v.systemFrom})</span>}. Only the photos for this system are asked for.</>
+            : <span className="text-gray-500">The parts on this job are not known yet, so every photo is listed. Add the parts to the work order to see only what applies.</span>}
+        </p>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -126,6 +158,10 @@ export default function SitePhotos({ wo }: { wo: string }) {
               className="inline-flex items-center gap-2 rounded-full bg-empire-gold px-5 py-3 font-semibold text-empire-navy disabled:opacity-60">
               {busy === shown.key ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />} {busy === shown.key ? 'Saving…' : 'Take photo'}
             </button>
+            <button onClick={() => take(shown, 'gallery')} disabled={!!busy}
+              className="inline-flex items-center gap-2 rounded-full border border-empire-navy px-4 py-3 text-sm font-semibold text-empire-navy disabled:opacity-60">
+              <ImagePlus size={18} /> Upload
+            </button>
             {!shown.required && shown.photos.length === 0 && (
               <button onClick={() => {
                 const i = ph.steps.indexOf(shown)
@@ -134,7 +170,7 @@ export default function SitePhotos({ wo }: { wo: string }) {
               }} className="rounded-full border border-gray-300 px-4 py-3 text-sm text-gray-600">Skip</button>
             )}
           </div>
-          <p className="text-[11px] text-gray-500">Turn on location. Each photo is stamped with the place and time.</p>
+          <p className="text-[11px] text-gray-500">You can take or upload several at once. Turn on location: each photo is stamped with the place and time (uploads keep the place and time saved in the photo, if any).</p>
         </section>
       )}
       {v.canTake && !shown && <p className="rounded-md bg-green-50 border border-green-200 px-3 py-2 text-sm text-green-800">Every {phase === 'BEFORE' ? 'before' : 'after'} photo is done. Tap a step below to add another.</p>}
@@ -159,7 +195,8 @@ export default function SitePhotos({ wo }: { wo: string }) {
                   <div key={p.id} className="space-y-0.5 text-[10px] text-gray-500 w-20">
                     {p.photo ? <Thumb id={p.id} /> : <div className="w-20 h-20 rounded bg-gray-50" />}
                     <div className="truncate">{p.name}</div>
-                    <div>{p.at.replace('T', ' ').slice(0, 16)}</div>
+                    <div>{(p.takenAt || p.at).replace('T', ' ').slice(0, 16)}</div>
+                    {p.uploaded && <div className="text-gray-600">Uploaded</div>}
                     {p.lat != null
                       ? <a href={`https://www.google.com/maps?q=${p.lat},${p.lng}`} target="_blank" rel="noreferrer" className="flex items-center gap-0.5 text-empire-navy underline"><MapPin size={10} /> Map{p.accuracyM ? ` ±${Math.round(p.accuracyM)}m` : ''}</a>
                       : <div className="text-red-600">No GPS</div>}
@@ -172,7 +209,8 @@ export default function SitePhotos({ wo }: { wo: string }) {
         ))}
       </ol>
       <p className="text-[11px] text-gray-500">Photos are kept as proof of the work. Only the super admin can delete one.</p>
-      <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+      <input ref={input} type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={(e) => pick(e.target.files, false)} />
+      <input ref={gallery} type="file" accept="image/jpeg,image/png,image/*" multiple className="hidden" onChange={(e) => pick(e.target.files, true)} />
     </div>
   )
 }

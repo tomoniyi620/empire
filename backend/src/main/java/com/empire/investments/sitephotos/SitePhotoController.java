@@ -27,14 +27,14 @@ public class SitePhotoController {
         return service.view(ops.user(p.getUsername()), wo);
     }
 
-    public record Shot(String image, Double lat, Double lng, Double accuracyM, String noGps) {}
+    public record Shot(String image, Double lat, Double lng, Double accuracyM, String noGps, Boolean uploaded, String takenAt) {}
 
     @PostMapping("/{wo}/{phase}/{step}")
     public Map<String, Object> add(@PathVariable String wo, @PathVariable String phase, @PathVariable String step,
                                    @RequestBody Shot body, @AuthenticationPrincipal UserDetails p) {
         if (body == null) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Take the photo first");
         return service.add(ops.user(p.getUsername()), wo, phase, step, body.image(),
-                new SitePhotoService.Gps(body.lat(), body.lng(), body.accuracyM(), body.noGps()));
+                new SitePhotoService.Gps(body.lat(), body.lng(), body.accuracyM(), body.noGps(), Boolean.TRUE.equals(body.uploaded()), body.takenAt()));
     }
 
     @GetMapping("/photo/{id}")

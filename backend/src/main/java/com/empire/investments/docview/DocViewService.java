@@ -36,8 +36,20 @@ public class DocViewService {
 
     /** Document type (as the print page names it) to the tab it comes from. */
     static final Map<String, String> SHEETS = Map.of(
-            "quote", "Quotations", "invoice", "Invoices", "receipt", "Payments",
+            "quote", "Quotations", "invoice", "Invoices", "receipt", "Payments", "po", "Purchase_Orders", "wo", "Work_Orders",
             "auto_quote", "Auto_Quotations", "auto_invoice", "Auto_Invoices", "auto_receipt", "Auto_Buyer_Payments");
+
+    /** Whose portal each document goes to: the portal role and the column that names them. */
+    record Owner(User.Role role, String column) {}
+    static final Map<String, List<Owner>> OWNERS = Map.of(
+            "Quotations", List.of(new Owner(User.Role.CUSTOMER, "customer")),
+            "Invoices", List.of(new Owner(User.Role.CUSTOMER, "customer")),
+            "Payments", List.of(new Owner(User.Role.CUSTOMER, "customer")),
+            "Purchase_Orders", List.of(new Owner(User.Role.SUPPLIER, "supplier")),
+            "Work_Orders", List.of(new Owner(User.Role.TECHNICIAN, "technician")),
+            "Auto_Quotations", List.of(new Owner(User.Role.AUTO_CUSTOMER, "customer_name")),
+            "Auto_Invoices", List.of(new Owner(User.Role.AUTO_CUSTOMER, "bill_to"), new Owner(User.Role.AUTO_CLIENT, "bill_to"), new Owner(User.Role.AUTO_VENDOR, "bill_to")),
+            "Auto_Buyer_Payments", List.of(new Owner(User.Role.AUTO_CUSTOMER, "buyer_name")));
     /** Tabs that show "Opened by the customer". */
     static final Set<String> TRACKED = Set.of("Quotations", "Invoices", "Auto_Quotations", "Auto_Invoices");
 
@@ -59,6 +71,15 @@ public class DocViewService {
     /** Staff: keeps the PDF being sent and returns the token of its view link. A quote still in Draft becomes Sent. */
     @Transactional
     public Map<String, Object> create(String username, String doc, String id, String docName, MultipartFile file) throws IOException {
+        return create(username, doc, id, docName, file, false);
+    }
+
+    /**
+     * keep: staff printed or saved the document, so it is filed for the person's portal (not sent: a draft quote stays a
+     * draft and nobody is told). A later keep of the same document replaces the earlier one; a sent link is never replaced.
+     */
+    @Transactional
+    public Map<String, Object> create(String username, String doc, String id, String docName, MultipartFile file, boolean keep) throws IOException {
         User u = ops.user(username);
         String sheet = SHEETS.get(doc == null ? "" : doc);
         if (sheet == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "This document cannot be sent as a link");
@@ -73,6 +94,20 @@ public class DocViewService {
         if (!exists) throw new ResponseStatusException(HttpStatus.NOT_FOUND, key + " not found");
 
         LocalDateTime now = LocalDateTime.now(LAGOS);
+        if (keep) {
+            Map<String, Object> row = ops.computedAll().getOrDefault(sheet, List.of()).stream().filter(r -> key.equals(r.get("_key"))).findFirst().orElse(Map.of());
+            String st = row.get("status") == null ? "" : String.valueOf(row.get("status")).trim();
+            // a draft quote is not the customer's yet
+            if ("Quotations".equals(sheet) && (st.isEmpty() || "Draft".equalsIgnoreCase(st))) return Map.of("kept", false);
+            DocLink last = repo.findBySheetAndRecordKey(sheet, key).stream().max(Comparator.comparing(DocLink::getCreatedAt)).orElse(null);
+            if (last != null && "keep".equals(last.getPurpose())) {
+                storage.put(last.getStorageKey(), bytes, "application/pdf");
+                last.setCreatedAt(now);
+                last.setCreatedBy(u.getUsername());
+                repo.save(last);
+                return Map.of("kept", true);
+            }
+        }
         String token = token();
         String storageKey = "doc-links/" + now.getYear() + "/" + token + ".pdf";
         storage.put(storageKey, bytes, "application/pdf");
@@ -86,11 +121,19 @@ public class DocViewService {
         d.setStorageKey(storageKey);
         d.setCreatedBy(u.getUsername());
         d.setCreatedAt(now);
+        if (keep) d.setPurpose("keep");
         repo.save(d);
+        if (keep) return Map.of("kept", true);
         if ("Quotations".equals(sheet)) {
             ops.computedAll().getOrDefault(sheet, List.of()).stream().filter(r -> key.equals(r.get("_key"))).findFirst().ifPresent(q -> {
                 String st = q.get("status") == null ? "" : String.valueOf(q.get("status")).trim();
                 if (st.isEmpty() || "Draft".equalsIgnoreCase(st)) ops.systemUpdate(sheet, key, Map.of("status", "Sent"), u.getUsername());
+                // the customer sees it in their portal, to accept or reject there
+                if (!"Accepted".equalsIgnoreCase(st) && !"Rejected".equalsIgnoreCase(st)) {
+                    String customer = q.get("customer") == null ? "" : String.valueOf(q.get("customer")).trim();
+                    notifier.send(notifier.portalOf(User.Role.CUSTOMER, customer), u.getUsername(), "Your quotation " + key + " is ready",
+                            "Open it to read it, then accept or reject it in your portal.", "/portal/quotes/");
+                }
             });
         }
         Audit.note("Sent a document as a view link", sheet + " " + key, d.getDocName() + " " + d.getFileName());
@@ -111,6 +154,57 @@ public class DocViewService {
         out.put("fileName", d.getFileName());
         out.put("business", d.getDocType().startsWith("auto_") ? "AUTOMOBILE" : "SOLAR");
         return out;
+    }
+
+    /** A portal user's documents from Empire: the latest copy of each quote, invoice, receipt, PO or work order made out to them. */
+    public List<Map<String, Object>> mine(User u) {
+        Map<String, List<Map<String, Object>>> all = ops.computedAll();
+        Map<String, DocLink> latest = new LinkedHashMap<>();
+        for (DocLink d : repo.findAll()) {
+            if (!ownedBy(u, d, all)) continue;
+            latest.merge(d.getSheet() + "|" + d.getRecordKey(), d, (a, b) -> a.getCreatedAt().isAfter(b.getCreatedAt()) ? a : b);
+        }
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (DocLink d : latest.values()) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("id", d.getId());
+            m.put("docName", d.getDocName());
+            m.put("number", d.getRecordKey());
+            m.put("date", d.getCreatedAt().toLocalDate().toString());
+            m.put("fileName", d.getFileName());
+            m.put("business", d.getDocType().startsWith("auto_") ? "AUTOMOBILE" : "SOLAR");
+            out.add(m);
+        }
+        out.sort((a, b) -> String.valueOf(b.get("date")).compareTo(String.valueOf(a.get("date"))));
+        return out;
+    }
+
+    /** One of the portal user's documents (theirs only); opening it counts as the customer opening it. */
+    @Transactional
+    public DocLink mineFile(User u, Long id) {
+        DocLink d = repo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        if (!ownedBy(u, d, ops.computedAll())) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        counted(d, LocalDateTime.now(LAGOS));
+        return d;
+    }
+
+    private boolean ownedBy(User u, DocLink d, Map<String, List<Map<String, Object>>> all) {
+        List<Owner> owners = OWNERS.get(d.getSheet());
+        if (owners == null) return false;
+        Map<String, Object> row = all.getOrDefault(d.getSheet(), List.of()).stream()
+                .filter(r -> d.getRecordKey().equals(r.get("_key")) || d.getRecordKey().equals(r.get("receipt_no"))).findFirst().orElse(null);
+        if (row == null) return false;
+        // a payment that was later rejected or reversed: its receipt is no longer the customer's to keep
+        if ("Payments".equals(d.getSheet()) && com.empire.investments.ops.OpsCalculator.voided(row)) return false;
+        for (Owner o : owners) {
+            Object v = row.get(o.column());
+            if (v != null && !String.valueOf(v).isBlank() && u.portalRoles().contains(o.role()) && u.hasNameFor(o.role(), String.valueOf(v).trim())) return true;
+        }
+        return false;
+    }
+
+    public User user(String username) {
+        return ops.user(username);
     }
 
     public byte[] file(String token) throws IOException {

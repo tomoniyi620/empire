@@ -1,5 +1,6 @@
 'use client'
 import { useRef, useState } from 'react'
+import MoneyInput from '@/components/MoneyInput'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, FileText, Trash2, Upload } from 'lucide-react'
@@ -121,7 +122,7 @@ export default function Claims({ base }: { base: '/staff' | '/auto' }) {
           <input ref={fileRef} type="file" accept="application/pdf,image/*" className="hidden" onChange={(e) => setFile(e.target.files?.[0] || null)} />
           <div className="grid grid-cols-2 gap-3">
             <label className="text-xs text-gray-600">Amount (₦)
-              <input inputMode="decimal" required value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} className={field} />
+              <MoneyInput required value={f.amount} onChange={(v) => setF({ ...f, amount: v })} className={field} />
             </label>
             <label className="text-xs text-gray-600">Date paid
               <input type="date" value={f.date} max={today()} onChange={(e) => setF({ ...f, date: e.target.value })} className={field} />

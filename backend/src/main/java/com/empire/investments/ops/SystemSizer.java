@@ -56,6 +56,24 @@ public class SystemSizer {
         return best;
     }
 
+    /** Suggested panel counts are worked out on 620 W panels, the size Empire installs. */
+    static final double SIZING_PANEL_W = 620;
+
+    /**
+     * The panel the suggested quantities are built from: an active 620 W panel (PV-620 first, else the first by code),
+     * else the biggest active panel. {code, watts}, or null.
+     */
+    static Object[] sizingPanel(Map<String, Map<String, Object>> items) {
+        Object[] best = null;
+        for (Map<String, Object> it : items.values()) {
+            if (!"Panel".equalsIgnoreCase(str(it, "category")) || "No".equalsIgnoreCase(str(it, "active")) || num(it, "capacity_w_kva_kwh") != SIZING_PANEL_W) continue;
+            String code = str(it, "item_code");
+            if (best == null || "PV-620".equalsIgnoreCase(code) || (!"PV-620".equalsIgnoreCase((String) best[0]) && code.compareToIgnoreCase((String) best[0]) < 0))
+                best = new Object[]{code, SIZING_PANEL_W};
+        }
+        return best != null ? best : biggestPanel(items);
+    }
+
     /** The biggest active panel: {code, watts}, or null. */
     static Object[] biggestPanel(Map<String, Map<String, Object>> items) {
         Object[] best = null;
@@ -103,7 +121,7 @@ public class SystemSizer {
         int ownPanels = (int) n(own.get("panels"));
 
         double kva = needKva(peak), kwh = needKwh(daily, share);
-        Object[] panel = solar ? biggestPanel(items) : null;
+        Object[] panel = solar ? sizingPanel(items) : null;
         int panelsNeeded = panel == null ? 0 : panelsFor(daily, (double) panel[1]);
         out.put("ready", true);
         out.put("peak_w", round0(peak));

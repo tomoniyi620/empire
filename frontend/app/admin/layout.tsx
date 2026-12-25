@@ -24,6 +24,7 @@ const NAV = [
   { href: '/admin',           label: 'Dashboard',     icon: LayoutDashboard },
   { href: '/admin/analytics', label: 'Analytics',      icon: BarChart2 },
   { href: '/admin/performance', label: 'Company Performance', icon: TrendingUp },
+  { href: '/admin/insights', label: 'Business Insights & Projections', icon: Lightbulb },
   { href: '/staff/',          label: 'Solar Operations', icon: Sun },
   { href: '/auto/', label: 'Automobile',     icon: Car },
   { href: '/admin/construction', label: 'Construction (coming)', icon: HardHat },
@@ -37,7 +38,6 @@ const NAV = [
   { href: '/staff/marketer-payouts', label: 'Marketers owed money', icon: Wallet },
   { href: '/staff/technician-bonus', label: 'Technician performance & bonuses', icon: Award },
   // the others
-  { href: '/admin/insights', label: 'Business Insights & Projections', icon: Lightbulb },
   { href: '/admin/portfolio', label: 'Portfolio',      icon: Briefcase },
   { href: '/admin/media',     label: 'Media Library',  icon: ImageIcon },
   { href: '/staff/marketing', label: 'Marketing materials', icon: Megaphone },

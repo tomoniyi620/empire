@@ -450,6 +450,71 @@ public class PaymentDocService {
         return out.size() > 8 ? new ArrayList<>(out.subList(0, 8)) : out;
     }
 
+    /**
+     * The new customer payment a document is for, filled in from it: date, amount, transaction ID, and when the payer
+     * has one open sale, that sale and the payment type (full payment, deposit + VAT, VAT, deposit or instalment).
+     */
+    public Map<String, Object> newPayment(User u, Long id) {
+        PaymentDoc d = doc(u, id);
+        Map<String, Object> pf = new LinkedHashMap<>();
+        if (d.getDocDate() != null) pf.put("date", d.getDocDate().toString());
+        if (d.getAmount() != null) pf.put("amount", d.getAmount());
+        if (d.getTransactionRef() != null) pf.put("reference_receipt_no", d.getTransactionRef());
+        pf.put("method", "Bank transfer");
+        pf.put("notes", "Proof: payment document #" + d.getId() + (d.getParty() == null ? "" : " (from " + d.getParty() + ")"));
+        if (d.getParty() != null && access.canView(u, "Sales")) {
+            List<Map<String, Object>> open = new ArrayList<>();
+            for (Map<String, Object> s : ops.computedAll().getOrDefault("Sales", List.of())) {
+                String st = str(s, "status");
+                if (st.equalsIgnoreCase("Cancelled") || st.equalsIgnoreCase("Closed") || num(s, "balance_outstanding") <= 0) continue;
+                if (nameMatch(d.getParty(), str(s, "customer")) >= 0.99) open.add(s);
+            }
+            if (open.size() == 1) {
+                pf.put("sale_id", str(open.get(0), "sale_id"));
+                if (d.getAmount() != null) pf.put("payment_type", com.empire.investments.ops.PaymentKind.guess(open.get(0), d.getAmount()));
+            }
+        }
+        return pf;
+    }
+
+    /** A score for a sure match: the same transaction ID, or the same amount and payer with the dates close. */
+    static final double SURE = 100;
+
+    /**
+     * Matches every unmatched document this user can see that has one sure payment record (same transaction ID, or same
+     * amount and payer within a few days, with no close second). Expense claims are left to their own steps.
+     */
+    @Transactional
+    public Map<String, Object> autoMatch(User u, String business) {
+        Set<String> allowed = require(u);
+        Set<String> want = business == null || business.isBlank() ? allowed : Set.of(business.toUpperCase(Locale.ROOT));
+        if (!allowed.containsAll(want)) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        List<Map<String, Object>> linked = new ArrayList<>();
+        int unsure = 0, left = 0;
+        Set<String> taken = new HashSet<>();
+        for (PaymentDoc d : repo.findByBusinessInOrderByDocDateDescIdDesc(want)) {
+            if (d.getLinkedSheet() != null || "CLAIM".equals(d.getOrigin()) || !canSee(u, d)) continue;
+            List<Map<String, Object>> sug = suggestions(u, d);
+            Map<String, Object> best = sug.stream().filter(m -> m.get("linkedToDoc") == null
+                    && !taken.contains(m.get("sheet") + "|" + m.get("key"))).findFirst().orElse(null);
+            if (best == null) { left++; continue; }
+            long top = (Long) best.get("score");
+            boolean close = sug.stream().anyMatch(m -> m != best && (Long) m.get("score") > top - 30);
+            String why = String.valueOf(best.get("why"));
+            boolean sure = top >= 200 || (top >= SURE && why.contains("same amount") && why.contains("name matches"));
+            if (!sure || close) { unsure++; continue; }
+            try {
+                link(u, d.getId(), String.valueOf(best.get("sheet")), String.valueOf(best.get("key")), true);
+                taken.add(best.get("sheet") + "|" + best.get("key"));
+                linked.add(Map.of("doc", d.getId(), "key", best.get("key"), "why", why));
+            } catch (ResponseStatusException e) {
+                unsure++;
+            }
+        }
+        Audit.note("Matched payment documents", "Payment documents", linked.size() + " matched by the app; " + unsure + " need a person; " + left + " have no record yet");
+        return Map.of("linked", linked, "unsure", unsure, "noRecord", left);
+    }
+
     static double score(PaymentDoc d, Source s, Map<String, Object> r) {
         String ref = s.refKey() == null ? "" : str(r, s.refKey());
         if (d.getTransactionRef() != null && !ref.isEmpty() && ref.equalsIgnoreCase(d.getTransactionRef())) return 200;

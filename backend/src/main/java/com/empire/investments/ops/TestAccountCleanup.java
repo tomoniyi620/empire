@@ -80,6 +80,48 @@ public class TestAccountCleanup {
         return Map.of("name", name, "rowsDeleted", n);
     }
 
+    /**
+     * Deleting a customer or client from its tab. A test account goes with everything linked to it (as on "Delete test
+     * data"); a real one that still has sales, quotes, invoices or work orders is refused, so none is left behind with no
+     * customer. Returns null when the plain delete should go ahead.
+     */
+    @Transactional
+    public Map<String, Object> deleteFromTab(String sheet, String key, User user) {
+        if (!TestAccounts.isOwner(sheet)) return null;
+        Map<String, List<Map<String, Object>>> d = service.rawData();
+        Map<String, Object> row = d.getOrDefault(sheet, List.of()).stream().filter(r -> key.equals(String.valueOf(r.get("_key")))).findFirst().orElse(null);
+        if (row == null) return null;
+        if (TestAccounts.isTest(row)) return delete(sheet, key, user);
+        Map<String, Integer> jobs = TestAccounts.jobsOf(d, schema, sheet, row);
+        if (jobs.isEmpty()) return null;
+        if (user.getRole() == User.Role.SUPER_ADMIN) return deleteAll(sheet, key, row, d, user);
+        List<String> parts = new ArrayList<>();
+        jobs.forEach((s, n) -> parts.add(n + " in " + title(s)));
+        throw new ResponseStatusException(HttpStatus.CONFLICT, nameOf(sheet, row) + " still has " + String.join(", ", parts)
+                + ". Delete or move those first. If this is a test customer, set Test account to Yes and delete again: everything linked goes with it.");
+    }
+
+    /** A super admin deletes a real customer or client with everything linked to it; all of it goes in the audit log. */
+    private Map<String, Object> deleteAll(String sheet, String key, Map<String, Object> row, Map<String, List<Map<String, Object>>> d, User user) {
+        Map<String, List<Map<String, Object>>> rows = TestAccounts.allLinkedTo(d, schema, sheet, row);
+        String name = nameOf(sheet, row);
+        int n = 0;
+        List<String> parts = new ArrayList<>();
+        for (Map.Entry<String, List<Map<String, Object>>> e : rows.entrySet()) {
+            List<String> keys = new ArrayList<>();
+            for (Map<String, Object> r : e.getValue()) {
+                Optional<OpsRecord> rec = repo.findBySheetAndRecordKey(e.getKey(), String.valueOf(r.get("_key")));
+                if (rec.isPresent()) { repo.delete(rec.get()); keys.add(String.valueOf(r.get("_key"))); }
+            }
+            n += keys.size();
+            if (!keys.isEmpty()) parts.add(title(e.getKey()) + " " + String.join(" ", keys));
+        }
+        Audit.note("Super admin deleted a customer and everything linked to it", title(sheet) + " " + key + " (" + name + ")",
+                n + " row(s): " + String.join("; ", parts));
+        log.info("Super admin {} deleted {} {} ({}) and {} linked row(s)", user.getUsername(), sheet, key, name, n);
+        return Map.of("name", name, "rowsDeleted", n);
+    }
+
     private Map<String, List<Map<String, Object>>> found(Map<String, List<Map<String, Object>>> d, String sheet, String key) {
         Map<String, List<Map<String, Object>>> rows = TestAccounts.linkedTo(d, schema, sheet == null ? "" : sheet, key == null ? "" : key);
         if (rows.isEmpty())

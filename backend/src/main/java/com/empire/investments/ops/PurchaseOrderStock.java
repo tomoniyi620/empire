@@ -47,6 +47,131 @@ public class PurchaseOrderStock {
         return WorkOrderStock.partsForQuote(service.computedAll(), schema.packages(), quote.trim());
     }
 
+    /**
+     * Ordering for stock (no quotation or work order): every active part whose stock, with what is already on order, is
+     * below its reorder level in Items, and how many bring it back up. supplier (optional): only items whose preferred
+     * supplier is this one or not set.
+     */
+    @GetMapping("/restock")
+    public Map<String, Object> restock(@RequestParam(required = false) String supplier, @AuthenticationPrincipal UserDetails principal) {
+        User u = service.user(principal.getUsername());
+        if (!access.canView(u, "PO_Lines") || !access.canView(u, "Items")) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot see PO lines and items");
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        return restockLines(all, supplier == null ? "" : supplier.trim());
+    }
+
+    static Map<String, Object> restockLines(Map<String, List<Map<String, Object>>> all, String supplier) {
+        Map<String, Double> onOrder = new HashMap<>();
+        for (Map<String, Object> l : all.getOrDefault("PO_Lines", List.of()))
+            if (has(l, "po_no") && !has(l, "size")) onOrder.merge(str(l, "item_code").toLowerCase(Locale.ROOT), num(l, "qty_outstanding"), Double::sum);
+        List<Map<String, Object>> lines = new ArrayList<>();
+        int withLevel = 0;
+        for (Map<String, Object> it : all.getOrDefault("Items", List.of())) {
+            String code = str(it, "item_code"), cat = str(it, "category");
+            double level = num(it, "reorder_level_set_yours");
+            if (code.isEmpty() || level <= 0 || "No".equalsIgnoreCase(str(it, "active")) || "Service".equalsIgnoreCase(cat) || code.toUpperCase(Locale.ROOT).startsWith("SVC-")) continue;
+            withLevel++;
+            if (!supplier.isEmpty() && has(it, "preferred_supplier") && !supplier.equalsIgnoreCase(str(it, "preferred_supplier"))) continue;
+            boolean serial = "Yes".equalsIgnoreCase(str(it, "serialised"));
+            double have = WorkOrderStock.inStock(all, code, "", serial), ordered = onOrder.getOrDefault(code.toLowerCase(Locale.ROOT), 0d);
+            double need = Math.ceil(level - have - ordered - 1e-9);
+            if (need <= 0) continue;
+            Map<String, Object> l = new LinkedHashMap<>();
+            l.put("item_code", code);
+            l.put("qty", need);
+            l.put("description", str(it, "description"));
+            l.put("serialised", serial);
+            l.put("why", "For stock: reorder level " + fmt(level) + ", in stock " + fmt(have) + (ordered > 0 ? ", on order " + fmt(ordered) : ""));
+            lines.add(l);
+        }
+        return Map.of("source", "items below their reorder level", "lines", lines, "itemsWithLevel", withLevel);
+    }
+
+    /**
+     * Gives the breakers and boxes on a purchase order made before sizes their size (ACC-DCBRK -> 125A MCCB and 63A ...),
+     * from the parts list of the work order the line is for, else of the PO's quotation. A line is split when the parts
+     * list has more than one size; lines already received are left alone. The work order's own lines are sized the same
+     * way, so stock and the order stay in step.
+     */
+    @PostMapping("/{poNo}/size-lines")
+    @Transactional
+    public Map<String, Object> sizeLines(@PathVariable String poNo, @AuthenticationPrincipal UserDetails principal) {
+        User u = service.user(principal.getUsername());
+        if (!access.canEdit(u, "PO_Lines")) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Operations sizes the lines");
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> po = find(all, "Purchase_Orders", "po_no", poNo);
+        if (po == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, poNo + " not found");
+        String no = str(po, "po_no");
+        if ("Cancelled".equalsIgnoreCase(str(po, "order_state"))) throw new ResponseStatusException(HttpStatus.CONFLICT, no + " is cancelled");
+        List<String> done = new ArrayList<>(), skipped = new ArrayList<>();
+        Set<String> wos = new LinkedHashSet<>();
+        for (Map<String, Object> l : all.getOrDefault("PO_Lines", List.of())) {
+            if (!no.equalsIgnoreCase(str(l, "po_no"))) continue;
+            String code = str(l, "item_code");
+            if (BuildList.sizesFor(code).isEmpty() || has(l, "size")) continue;
+            if (num(l, "qty_received") > 0) { skipped.add(code + ": already received"); continue; }
+            String wo = woOf(str(l, "notes"));
+            List<Map<String, Object>> parts = sizedParts(all, wo, str(po, "quote_no"), code);
+            if (parts.isEmpty()) { skipped.add(code + ": no work order or quotation to size it from (choose the size on the line)"); continue; }
+            if (!wo.isEmpty()) wos.add(wo);
+            done.addAll(split("PO_Lines", l, "qty_ordered", parts, u, Map.of("po_no", no)));
+        }
+        // the work orders' own lines, so what is short and what is in stock match the sized PO lines
+        for (String wo : wos) for (Map<String, Object> l : all.getOrDefault("WO_Lines", List.of())) {
+            String code = str(l, "item_code");
+            if (!wo.equalsIgnoreCase(str(l, "wo_no")) || BuildList.sizesFor(code).isEmpty() || has(l, "size") || num(l, "qty_issued") > 0) continue;
+            List<Map<String, Object>> parts = sizedParts(all, wo, "", code);
+            if (!parts.isEmpty()) done.addAll(split("WO_Lines", l, "qty_required", parts, u, Map.of("wo_no", wo)));
+        }
+        if (done.isEmpty() && skipped.isEmpty()) return Map.of("sized", List.of(), "skipped", List.of(), "message", "Nothing to size on " + no);
+        Audit.note("Sized breaker and box lines", "Purchase_Orders " + no, String.join("; ", done) + (skipped.isEmpty() ? "" : "; not sized: " + String.join("; ", skipped)));
+        return Map.of("sized", done, "skipped", skipped);
+    }
+
+    /** "For WO-0002: not in stock" -> WO-0002 */
+    static String woOf(String notes) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)\\bfor\\s+(WO-\\d+)").matcher(notes == null ? "" : notes);
+        return m.find() ? m.group(1).toUpperCase(Locale.ROOT) : "";
+    }
+
+    /** The sized lines of this general item on the work order's parts list (else the quotation's): [{size, qty}]. */
+    private List<Map<String, Object>> sizedParts(Map<String, List<Map<String, Object>>> all, String wo, String quoteNo, String code) {
+        Map<String, Object> parts = Map.of();
+        if (!wo.isEmpty()) {
+            Map<String, Object> w = find(all, "Work_Orders", "wo_no", wo);
+            if (w != null && has(w, "sale_id")) parts = WorkOrderStock.partsFor(all, schema.packages(), str(w, "sale_id"));
+        }
+        if (!(parts.get("lines") instanceof List<?> got && !got.isEmpty()) && quoteNo != null && !quoteNo.isBlank()) parts = WorkOrderStock.partsForQuote(all, schema.packages(), quoteNo);
+        List<Map<String, Object>> out = new ArrayList<>();
+        if (parts.get("lines") instanceof List<?> ls) for (Object o : ls)
+            if (o instanceof Map<?, ?> m && code.equalsIgnoreCase(String.valueOf(m.get("item_code"))) && m.get("size") != null && !String.valueOf(m.get("size")).isBlank())
+                out.add(Map.of("size", String.valueOf(m.get("size")), "qty", ((Number) m.get("qty")).doubleValue()));
+        return out;
+    }
+
+    /** Puts the line's quantity over the sizes in turn: the line keeps the first size, a new line takes each other one. */
+    private List<String> split(String sheet, Map<String, Object> line, String qtyKey, List<Map<String, Object>> parts, User u, Map<String, Object> parent) {
+        double left = num(line, qtyKey);
+        List<String> out = new ArrayList<>();
+        String code = str(line, "item_code");
+        for (int i = 0; i < parts.size() && left > 0; i++) {
+            double q = i == parts.size() - 1 ? left : Math.min(left, num(parts.get(i), "qty"));
+            left -= q;
+            String size = str(parts.get(i), "size");
+            if (i == 0) service.update(sheet, str(line, "_key"), Map.of("size", size, qtyKey, q), u);
+            else {
+                Map<String, Object> v = new LinkedHashMap<>(parent);
+                v.put("item_code", code);
+                v.put("size", size);
+                v.put(qtyKey, q);
+                for (String k : List.of("supplier_charges_vat", "brand_model_ordered", "notes")) if (has(line, k)) v.put(k, line.get(k));
+                service.create(sheet, v, u);
+            }
+            out.add(sheet.replace("_", " ") + ": " + code + " " + size + " × " + fmt(q));
+        }
+        return out;
+    }
+
     /** Each PO line: ordered, received so far, still to come, and whether its item has serial numbers. */
     @GetMapping("/{poNo}/receive")
     public Map<String, Object> lines(@PathVariable String poNo, @AuthenticationPrincipal UserDetails principal) {
@@ -70,6 +195,7 @@ public class PurchaseOrderStock {
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("line_key", str(l, "_key"));
             r.put("item_code", str(l, "item_code"));
+            r.put("size", str(l, "size"));
             r.put("description", str(l, "description"));
             r.put("brand_model_ordered", str(l, "brand_model_ordered"));
             r.put("serialised", "Yes".equalsIgnoreCase(str(it, "serialised")));
@@ -173,6 +299,7 @@ public class PurchaseOrderStock {
                 v.put("date", date);
                 v.put("type", "Receipt");
                 v.put("item_code", code);
+                if (has(l, "size")) v.put("size", l.get("size"));
                 v.put("qty_in", q);
                 v.put("po_no", no);
                 v.put("notes", "Received on " + no + (location.isEmpty() ? "" : " into " + location));

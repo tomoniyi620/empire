@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 /** Documents sent to customers as a "view online" link, and the public page that opens them. */
@@ -26,8 +27,22 @@ public class DocViewController {
     /** Staff: keep the PDF being sent and get its link. */
     @PostMapping(value = "/api/doc-links", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Map<String, Object> create(@RequestParam("file") MultipartFile file, @RequestParam String doc, @RequestParam String id,
-                                      @RequestParam(required = false) String name, @AuthenticationPrincipal UserDetails p) throws IOException {
-        return service.create(p.getUsername(), doc, id, name, file);
+                                      @RequestParam(required = false) String name, @RequestParam(required = false, defaultValue = "0") String keep,
+                                      @AuthenticationPrincipal UserDetails p) throws IOException {
+        return service.create(p.getUsername(), doc, id, name, file, "1".equals(keep));
+    }
+
+    /** A portal user's quotes, invoices, receipts, POs and work orders from Empire, to download and print. */
+    @GetMapping("/api/portal/empire-documents")
+    public List<Map<String, Object>> mine(@AuthenticationPrincipal UserDetails p) {
+        return service.mine(service.user(p.getUsername()));
+    }
+
+    @GetMapping("/api/portal/empire-documents/{id}/file")
+    public ResponseEntity<byte[]> mineFile(@PathVariable Long id, @RequestParam(required = false, defaultValue = "0") String download,
+                                           @AuthenticationPrincipal UserDetails p) throws IOException {
+        DocLink d = service.mineFile(service.user(p.getUsername()), id);
+        return pdf(d, service.file(d.getToken()), "1".equals(download));
     }
 
     /** Anyone with the link. preview=1: a staff member checking it (not counted). */
@@ -38,9 +53,11 @@ public class DocViewController {
 
     @GetMapping("/api/public/doc/{token}/file")
     public ResponseEntity<byte[]> file(@PathVariable String token, @RequestParam(required = false, defaultValue = "0") String download) throws IOException {
-        DocLink d = service.find(token);
-        byte[] bytes = service.file(token);
-        ContentDisposition cd = ("1".equals(download) ? ContentDisposition.attachment() : ContentDisposition.inline())
+        return pdf(service.find(token), service.file(token), "1".equals(download));
+    }
+
+    private static ResponseEntity<byte[]> pdf(DocLink d, byte[] bytes, boolean download) {
+        ContentDisposition cd = (download ? ContentDisposition.attachment() : ContentDisposition.inline())
                 .filename(d.getFileName() == null ? d.getRecordKey() + ".pdf" : d.getFileName(), StandardCharsets.UTF_8).build();
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)

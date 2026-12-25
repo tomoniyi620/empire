@@ -73,6 +73,13 @@ public class Notifier {
         return out;
     }
 
+    /** Active super admins. */
+    public Set<String> superAdmins() {
+        Set<String> out = new LinkedHashSet<>();
+        for (User u : users.findAll()) if (u.isActive() && u.getRole() == User.Role.SUPER_ADMIN) out.add(u.getUsername());
+        return out;
+    }
+
     /** Who approves payments, reversals and power-on overrides: admins, Finance staff and managers. */
     public Set<String> approvers() {
         Set<String> out = staffOf(List.of(User.Department.FINANCE), true);

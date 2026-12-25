@@ -11,6 +11,9 @@ const n = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(2))
  * Issue stock to a work order. Serialised items (panels, inverters, batteries with serial numbers): tick the units.
  * Other items (cable, breakers ...): type the quantity; a Stock Movement "Issue to WO" is recorded.
  */
+/** One line per item and size (a 63A and a 125A breaker are different lines). */
+const lineKey = (l: WoStockLine) => `${l.item_code}|${l.size || ''}`
+
 export default function WoStock({ woNo, dirty }: Readonly<{ woNo: string; dirty: boolean }>) {
   const qc = useQueryClient()
   const { data, isLoading, refetch } = useQuery({ queryKey: ['wo-stock', woNo], queryFn: () => getWoStock(woNo), staleTime: 0 })
@@ -26,7 +29,7 @@ export default function WoStock({ woNo, dirty }: Readonly<{ woNo: string; dirty:
     const q: Record<string, string> = {}
     for (const l of data.lines) {
       if (l.serialised) u.push(...l.available_units.slice(0, Math.max(0, Math.ceil(l.to_issue))).map((x) => x.key))
-      else if (l.to_issue > 0 && l.in_stock > 0) q[l.item_code] = n(Math.min(l.to_issue, l.in_stock))
+      else if (l.to_issue > 0 && l.in_stock > 0) q[lineKey(l)] = n(Math.min(l.to_issue, l.in_stock))
     }
     setUnits(u)
     setQty(q)
@@ -41,7 +44,7 @@ export default function WoStock({ woNo, dirty }: Readonly<{ woNo: string; dirty:
   }
 
   async function issue() {
-    const lines = Object.entries(qty).map(([item_code, v]) => ({ item_code, qty: Number(v) })).filter((l) => l.qty > 0)
+    const lines = Object.entries(qty).map(([k, v]) => { const [item_code, size] = k.split('|'); return { item_code, size: size || undefined, qty: Number(v) } }).filter((l) => l.qty > 0)
     if (!units.length && !lines.length) { toast.error('Tick serial numbers or type quantities to issue'); return }
     setBusy(true)
     try {
@@ -93,9 +96,9 @@ export default function WoStock({ woNo, dirty }: Readonly<{ woNo: string; dirty:
       {dirty && <p className="px-3 pt-2 text-[11px] text-amber-700">Save your line changes first: stock is issued against the saved lines.</p>}
       <ul className="divide-y divide-gray-100">
         {data.lines.map((l: WoStockLine) => {
-          const short = !l.serialised && Number(qty[l.item_code] || 0) > l.in_stock
+          const short = !l.serialised && Number(qty[lineKey(l)] || 0) > l.in_stock
           return (
-            <li key={l.item_code} className="px-3 py-2.5 space-y-1.5">
+            <li key={lineKey(l)} className="px-3 py-2.5 space-y-1.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-gray-800">
@@ -152,8 +155,8 @@ export default function WoStock({ woNo, dirty }: Readonly<{ woNo: string; dirty:
                   {data.canIssue && (
                     <div className="flex items-center gap-2">
                       <span className="text-[11px] text-gray-500">{l.to_issue > 0 ? 'Issue' : 'Issue more / return (−)'}</span>
-                      <input inputMode="decimal" value={qty[l.item_code] ?? ''} placeholder="0"
-                        onChange={(e) => setQty((x) => ({ ...x, [l.item_code]: e.target.value.replace(/[^0-9.\-]/g, '') }))}
+                      <input inputMode="decimal" value={qty[lineKey(l)] ?? ''} placeholder="0"
+                        onChange={(e) => setQty((x) => ({ ...x, [lineKey(l)]: e.target.value.replace(/[^0-9.\-]/g, '') }))}
                         className={`${field} w-20`} />
                       {short && <span className="text-[11px] text-red-700">More than in stock</span>}
                     </div>

@@ -75,6 +75,169 @@ public class OpsStartupRunner implements ApplicationRunner {
         missionVisionOnce();
         companyPictureOnce();
         constructionPictureOnce();
+        buildRulesOnce();
+        mercyViewItemsOnce();
+    }
+
+    /**
+     * Items from the Mercy View price list (once, asked for by the owner on 2026-12-25): the 200A knife changeover switch
+     * described as 200A, the 100A one there, the Aiko 650W and Solar Plus 640W panels (the 620W Aiko and Solar Plus rows
+     * set to not in use: Mercy View does not sell those), cable locks, cable ties, cello tape and flashband, and build rules
+     * that use them. Each change is made only while the item is still as it was, so nothing typed in since is overwritten.
+     */
+    private void mercyViewItemsOnce() {
+        String name = "mercy-view-items-2026-12-25";
+        String by = "app (Mercy View items)";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            java.util.Map<String, java.util.Map<String, Object>> items = new java.util.HashMap<>();
+            for (java.util.Map<String, Object> it : service.computedAll().getOrDefault("Items", List.of()))
+                items.putIfAbsent(OpsCalculator.str(it, "item_code").toLowerCase(java.util.Locale.ROOT), it);
+            java.util.function.Function<String, java.util.Map<String, Object>> item = c -> items.get(c.toLowerCase(java.util.Locale.ROOT));
+            int n = 0;
+            String src = "Mercy View Price Provided";
+
+            // knife changeover switches
+            java.util.Map<String, Object> cs200 = item.apply("ACC-CS200m");
+            if (cs200 != null && OpsCalculator.str(cs200, "description").contains("100A")) {
+                service.systemUpdate("Items", OpsCalculator.str(cs200, "_key"), java.util.Map.of("description", "Knife Changeover Switch- 200A"), by);
+                n++;
+            }
+            n += newItem(items, "ACC-CS100m", "Knife Changeover Switch- 100A", "Accessory", null, "Knife changeover 100A", null, "pc", 7000, src, by);
+
+            // panels: Mercy View sells the Aiko as 650W and the Solar Plus as 640W
+            java.util.Map<String, Object> aiko = item.apply("PV-620Am"), plus = item.apply("PV-620Sm");
+            n += newItem(items, "PV-650Am", "650W bifacial solar panel, anti-shading (Grade A)", "Panel", "Aiko", "650W bifacial anti-shading", 650, "pc", 126500, src, by, aiko);
+            n += newItem(items, "PV-640Sm", "640W bifacial solar panel (Grade A)", "Panel", "Solar Plus", "640W bifacial", 640, "pc", 122500, src, by, plus);
+            for (Object[] old : new Object[][]{{aiko, "Aiko", "PV-650Am"}, {plus, "Solar Plus", "PV-640Sm"}}) {
+                @SuppressWarnings("unchecked") java.util.Map<String, Object> o = (java.util.Map<String, Object>) old[0];
+                if (o == null || OpsCalculator.num(o, "capacity_w_kva_kwh") != 620 || "No".equalsIgnoreCase(OpsCalculator.str(o, "active"))) continue;
+                service.systemUpdate("Items", OpsCalculator.str(o, "_key"), java.util.Map.of("active", "No",
+                        "notes_source", (OpsCalculator.str(o, "notes_source") + " Not in use: Mercy View sells the " + old[1] + " panel as " + old[2] + ".").trim()), by);
+                n++;
+            }
+
+            // other accessories (Mercy View's price as listed; check the pack size)
+            String pack = src + " (price as listed: check the pack size)";
+            n += newItem(items, "ACC-CL16m", "Cable locks 16mm", "Accessory", null, "Cable lock 16mm", null, "pc", 11000, pack, by);
+            n += newItem(items, "ACC-CL25m", "Cable locks 25mm", "Accessory", null, "Cable lock 25mm", null, "pc", 15000, pack, by);
+            n += newItem(items, "ACC-CTm", "Cable ties", "Accessory", null, "Cable ties", null, "pc", 5500, pack, by);
+            n += newItem(items, "ACC-CTPm", "Cello tape", "Accessory", null, "Cello tape", null, "pc", 450, pack, by);
+            n += newItem(items, "ACC-FBm", "Flashband (roof sealing tape)", "Accessory", null, "Flashband", null, "pc", 10500, pack, by);
+
+            // build rules that use them (added to the package lines; starting numbers for the technician to check)
+            List<java.util.Map<String, Object>> rules = service.computedAll().getOrDefault("Build_Rules", List.of());
+            String adds = "Adds to it";
+            Object[][] start = {
+                    {"ACC-PVCBL", "Any", "ACC-CL16m", 1, "Cable locks for the PV cable"},
+                    {"ACC-BATCBL", "Any", "ACC-CL25m", 1, "Cable locks for the battery cables"},
+                    {"ACC-CONS", "Any", "ACC-CTm", 1, "Cable ties"},
+                    {"ACC-CONS", "Any", "ACC-CTPm", 2, "Cello tape"},
+                    {"ACC-RAIL", "Long-span aluminium", "ACC-FBm", 1, "Flashband to seal the roof where fixings and cables go through"},
+                    {"ACC-RAIL", "Stone-coated", "ACC-FBm", 1, "Flashband to seal the roof where fixings and cables go through"},
+                    {"ACC-RAIL", "Asbestos", "ACC-FBm", 1, "Flashband to seal the roof where fixings and cables go through"},
+            };
+            for (Object[] r : start) {
+                String line = (String) r[0], roof = (String) r[1], part = (String) r[2];
+                if (item.apply(line) == null || (item.apply(part) == null && !createdNow.contains(part.toLowerCase(java.util.Locale.ROOT)))) continue;
+                boolean have = rules.stream().anyMatch(x -> line.equalsIgnoreCase(OpsCalculator.str(x, "package_line")) && part.equalsIgnoreCase(OpsCalculator.str(x, "part"))
+                        && roof.equalsIgnoreCase(OpsCalculator.str(x, "roof_type").isEmpty() ? "Any" : OpsCalculator.str(x, "roof_type")));
+                if (have) continue;
+                java.util.Map<String, Object> v = new java.util.LinkedHashMap<>();
+                v.put("package_line", line); v.put("roof_type", roof); v.put("mode", adds); v.put("part", part);
+                v.put("qty", r[3]); v.put("per", "system"); v.put("active", "Yes");
+                v.put("notes", r[4] + ". Starting number: check with the technician before relying on it");
+                service.systemCreate("Build_Rules", v, by);
+                n++;
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Staff app: Mercy View items and build rules: {} change(s)", n);
+        } catch (Exception e) {
+            log.error("Staff app: could not add the Mercy View items", e);
+        }
+    }
+
+    private final java.util.Set<String> createdNow = new java.util.HashSet<>();
+
+    private int newItem(java.util.Map<String, java.util.Map<String, Object>> items, String code, String desc, String cat, String make, String spec,
+                        Integer cap, String unit, double cost, String src, String by) {
+        return newItem(items, code, desc, cat, make, spec, cap, unit, cost, src, by, null);
+    }
+
+    /** Adds an item unless its code is already in Items (warranty, reorder level and supplier copied from a like item). */
+    private int newItem(java.util.Map<String, java.util.Map<String, Object>> items, String code, String desc, String cat, String make, String spec,
+                        Integer cap, String unit, double cost, String src, String by, java.util.Map<String, Object> like) {
+        if (items.containsKey(code.toLowerCase(java.util.Locale.ROOT))) return 0;
+        java.util.Map<String, Object> v = new java.util.LinkedHashMap<>();
+        v.put("item_code", code); v.put("description", desc); v.put("category", cat);
+        if (make != null) v.put("make", make);
+        v.put("model_spec", spec);
+        if (cap != null) v.put("capacity_w_kva_kwh", cap);
+        v.put("unit", unit);
+        v.put("serialised", "Panel".equals(cat) ? "Yes" : "No");
+        v.put("standard_unit_cost", cost);
+        for (String k : List.of("warranty_months", "reorder_level_set_yours", "preferred_supplier"))
+            if (like != null && !OpsCalculator.str(like, k).isEmpty()) v.put(k, like.get(k));
+        // consumables (cable ties, tape ...) carry no warranty; a switch has the usual 12 months
+        if (!v.containsKey("warranty_months")) v.put("warranty_months", "Panel".equals(cat) || src.contains("pack size") ? 0 : 12);
+        v.put("active", "Yes");
+        v.put("notes_source", src);
+        service.systemCreate("Items", v, by);
+        createdNow.add(code.toLowerCase(java.util.Locale.ROOT));
+        return 1;
+    }
+
+    /**
+     * Starting build rules (once, only while the Build rules tab is empty): rails, clamps and bolts per panel, DC wire for the
+     * cable run measured on site (else the package's PV cable metres), AC wire per inverter. Starting numbers only, marked for the technician to check; a rule whose items
+     * are not in Items is left out.
+     */
+    private void buildRulesOnce() {
+        String name = "build-rules-start-2026-12-25";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = 0;
+            if (repo.findBySheetOrderByRowNoAsc("Build_Rules").isEmpty()) {
+                java.util.Set<String> codes = new java.util.HashSet<>();
+                for (java.util.Map<String, Object> it : service.computedAll().getOrDefault("Items", List.of())) {
+                    String c = OpsCalculator.str(it, "item_code");
+                    if (!c.isEmpty()) codes.add(c.toLowerCase(java.util.Locale.ROOT));
+                }
+                String replace = "Replaces the package line", adds = "Adds to it";
+                Object[][] start = {
+                        {"ACC-RAIL", replace, "ACC-PRm", 1, "panel"},
+                        {"ACC-RAIL", replace, "ACC-EC", 1, "panel"},
+                        {"ACC-RAIL", replace, "ACC- BN-FMm", 1, "panel"},
+                        {"ACC-RAIL", replace, "ACC- BN-Bm", 4, "panel"},
+                        {"ACC-PVCBL", replace, "ACC-DCW-10m", 1, "metre of cable run", "The cable run measured on the site assessment; with none measured, the package's PV cable metres (30, 40, 50, 60, 70 m from Starter to Heavy 5 bed). Set by the owner"},
+                        {"ACC-DB", adds, "ACC-ACW-4m", 10, "inverter"},
+                };
+                for (Object[] r : start) {
+                    if (!codes.contains(String.valueOf(r[0]).toLowerCase(java.util.Locale.ROOT)) || !codes.contains(String.valueOf(r[2]).toLowerCase(java.util.Locale.ROOT))) continue;
+                    java.util.Map<String, Object> v = new java.util.LinkedHashMap<>();
+                    v.put("package_line", r[0]);
+                    v.put("roof_type", "Any");
+                    v.put("mode", r[1]);
+                    v.put("part", r[2]);
+                    v.put("qty", r[3]);
+                    v.put("per", r[4]);
+                    v.put("active", "Yes");
+                    v.put("notes", r.length > 5 ? r[5] : "Starting number: check with the technician before relying on it");
+                    service.systemCreate("Build_Rules", v, "app (starting build rules)");
+                    n++;
+                }
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Staff app: {} starting build rules added", n);
+        } catch (Exception e) {
+            log.error("Staff app: could not add the starting build rules", e);
+        }
     }
 
     /** The Construction page shows a copy of the Company page's buildings (Shelter) photo (once; changeable in Site Settings). */

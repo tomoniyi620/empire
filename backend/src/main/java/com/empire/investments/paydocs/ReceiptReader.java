@@ -27,12 +27,17 @@ public final class ReceiptReader {
     static final Pattern EMPIRE = Pattern.compile("(?i)\\bempire\\b");
 
     public static String pdfText(byte[] bytes) {
+        return pdfText(bytes, 5);
+    }
+
+    /** The text of the first pages of a PDF (blank if it has none, e.g. a scan). */
+    public static String pdfText(byte[] bytes, int maxPages) {
         try {
             PdfReader reader = new PdfReader(bytes);
             try {
                 PdfTextExtractor ex = new PdfTextExtractor(reader);
                 StringBuilder sb = new StringBuilder();
-                for (int i = 1; i <= Math.min(5, reader.getNumberOfPages()); i++) sb.append(ex.getTextFromPage(i)).append('\n');
+                for (int i = 1; i <= Math.min(maxPages, reader.getNumberOfPages()); i++) sb.append(ex.getTextFromPage(i)).append('\n');
                 return sb.toString();
             } finally {
                 reader.close();

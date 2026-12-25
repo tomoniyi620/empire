@@ -99,6 +99,101 @@ public class OpsService {
         return current;
     }
 
+    // ------------------------------------------------------------------ discount limits
+
+    static final double DISCOUNT_MANAGER = 300_000, DISCOUNT_ADMIN = 500_000;
+
+    /**
+     * Who may give a discount, and how much. A manager up to ₦300,000 and an admin up to ₦500,000 on the most
+     * expensive package, in proportion for a cheaper job (its price before the discount over that package's price,
+     * never more than the full amount); a super admin any amount that still leaves a profit (not below cost). Other
+     * staff cannot give a discount: a manager or an admin enters it. Settings discountLimitManager and
+     * discountLimitAdmin change the amounts. Checked when a sale's discount or a quotation's Discount line changes.
+     */
+    private void checkDiscountLimit(String sheet, String key, Map<String, Object> before, Map<String, Object> after, User user) {
+        boolean sale = sheet.equals("Sales");
+        if (!sale && !(sheet.equals("Quotation_Lines") && OpsCalculator.isDiscountLine(after))) return;
+        List<String> keys = sale ? List.of("discount", "package", "price_override_excl_vat", "quote_no")
+                : List.of("unit_price_excl_vat", "discount_percent", "qty", "item_code_optional", "description_overrides_item_name", "quote_no");
+        boolean changed = false;
+        for (String k : keys) if (!Objects.equals(OpsCalculator.str(before, k), OpsCalculator.str(after, k))) changed = true;
+        if (!changed) return;
+        ObjectNode set = settings();
+        Map<String, List<Map<String, Object>>> data = new LinkedHashMap<>(computedAll());
+        if (!sale) {  // the quotation with this line as it will be saved
+            List<Map<String, Object>> lines = new ArrayList<>(data.getOrDefault("Quotation_Lines", List.of()));
+            lines.removeIf(l -> key != null && key.equals(OpsCalculator.str(l, "_key")));
+            Map<String, Object> me = new LinkedHashMap<>(after);
+            me.put("_key", key == null ? "(new line)" : key);
+            lines.add(me);
+            data.put("Quotation_Lines", lines);
+        }
+        OpsCalculator c = new OpsCalculator(data, set, schema.packages(), LocalDate.now(LAGOS));
+        c.run();
+        Map<String, Map<String, Object>> items = new HashMap<>();
+        for (Map<String, Object> it : data.getOrDefault("Items", List.of())) items.put(OpsCalculator.str(it, "item_code").toLowerCase(Locale.ROOT), it);
+        double discount = 0, value = 0, cost = 0;
+        String quoteNo = OpsCalculator.str(after, "quote_no"), pkg;
+        if (sale) {
+            discount = OpsCalculator.num(after, "discount");
+            pkg = OpsCalculator.str(after, "package");
+            boolean override = OpsCalculator.has(after, "price_override_excl_vat");
+            value = override ? OpsCalculator.num(after, "price_override_excl_vat") : c.packagePrices().getOrDefault(pkg, 0d);
+            if (!override && c.packageCosts().containsKey(pkg)) cost = c.packageCosts().get(pkg);
+            else cost = quoteCost(data, items, quoteNo, false);
+        } else {
+            Map<String, Object> q = data.getOrDefault("Quotations", List.of()).stream()
+                    .filter(x -> quoteNo.equalsIgnoreCase(OpsCalculator.str(x, "quote_no"))).findFirst().orElse(Map.of());
+            pkg = OpsCalculator.str(q, "package");
+            boolean standard = !pkg.isEmpty() && !"Custom".equalsIgnoreCase(pkg);
+            value = standard ? c.packagePrices().getOrDefault(pkg, 0d) : 0;
+            cost = standard ? c.packageCosts().getOrDefault(pkg, 0d) : 0;
+            for (Map<String, Object> l : data.getOrDefault("Quotation_Lines", List.of())) {
+                if (!quoteNo.equalsIgnoreCase(OpsCalculator.str(l, "quote_no")) || OpsCalculator.has(l, "warranty_plan") || OpsCalculator.has(l, "extended_warranty_no_optional")) continue;
+                if (OpsCalculator.isDiscountLine(l)) discount -= OpsCalculator.num(l, "line_total_excl_vat");
+                else value += OpsCalculator.num(l, "line_total_excl_vat");
+            }
+            cost += quoteCost(data, items, quoteNo, true);
+        }
+        if (discount < 1) return;
+        String what = sale ? "this sale" : "quote " + quoteNo;
+        if (user.getRole() == User.Role.SUPER_ADMIN) {
+            if (cost > 0 && value - discount < cost - 1)
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A discount of " + money(discount) + " would sell " + what + " below cost ("
+                        + money(cost) + " before VAT). The most it can be is " + money(Math.max(0, value - cost)) + ", the whole profit.");
+            return;
+        }
+        double top = c.packagePrices().values().stream().mapToDouble(Double::doubleValue).max().orElse(0);
+        String topName = c.packagePrices().entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse("most expensive");
+        double share = top > 0 && value > 0 ? Math.min(1, value / top) : 1;
+        double cap;
+        String who, ask;
+        if (user.getRole() == User.Role.ADMIN) { cap = set.path("discountLimitAdmin").asDouble(DISCOUNT_ADMIN); who = "an admin"; ask = "the super admin"; }
+        else if (user.manages()) { cap = set.path("discountLimitManager").asDouble(DISCOUNT_MANAGER); who = "a manager"; ask = "an admin"; }
+        else throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a manager or an admin can give a discount. Ask one of them to enter it.");
+        double allowed = Math.floor(cap * share);
+        if (discount > allowed + 1)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The most " + who + " can take off " + what + " is " + money(allowed)
+                    + (share < 1 ? " (" + money(cap) + " on the " + topName + " package, in proportion to " + money(value) + " before VAT)" : "")
+                    + ". Ask " + ask + " for more.");
+        com.empire.investments.audit.Audit.note("Gave a discount", sheet + " " + (sale ? OpsCalculator.str(after, "sale_id") : quoteNo),
+                money(discount) + " off " + money(value) + " by " + user.getUsername() + " (" + who + ", limit " + money(allowed) + ")");
+    }
+
+    /** What a quotation's lines cost the company: items at standard cost, lines with no item (installation, fees) at their price. */
+    private static double quoteCost(Map<String, List<Map<String, Object>>> data, Map<String, Map<String, Object>> items, String quoteNo, boolean skipExtras) {
+        if (quoteNo.isEmpty()) return 0;
+        double cost = 0;
+        for (Map<String, Object> l : data.getOrDefault("Quotation_Lines", List.of())) {
+            if (!quoteNo.equalsIgnoreCase(OpsCalculator.str(l, "quote_no")) || OpsCalculator.isDiscountLine(l)) continue;
+            if (skipExtras && (OpsCalculator.has(l, "warranty_plan") || OpsCalculator.has(l, "extended_warranty_no_optional"))) continue;
+            Map<String, Object> it = items.get(OpsCalculator.str(l, "item_code_optional").toLowerCase(Locale.ROOT));
+            cost += it != null && OpsCalculator.num(it, "standard_unit_cost") > 0
+                    ? OpsCalculator.num(l, "qty") * OpsCalculator.num(it, "standard_unit_cost") : OpsCalculator.num(l, "line_total_excl_vat");
+        }
+        return cost;
+    }
+
     // ------------------------------------------------------------------ minimum markup
 
     /**
@@ -436,6 +531,7 @@ public class OpsService {
             Map<String, Object> row = read(r.getDataJson());
             row.put("_key", r.getRecordKey());
             row.put("_row", r.getRowNo());
+            row.put("_createdBy", r.getCreatedBy());
             row.put("_updatedBy", r.getUpdatedBy());
             row.put("_updatedAt", r.getUpdatedAt() == null ? null : r.getUpdatedAt().toString());
             data.get(r.getSheet()).add(row);
@@ -495,6 +591,8 @@ public class OpsService {
         checkVatMonth(sheet, Map.of(), clean);
         rollComplianceDue(sheet, Map.of(), clean);
         String[] lostProfit = checkMinimumMarkup(sheet, Map.of(), clean, user);
+        checkDiscountLimit(sheet, null, Map.of(), clean, user);
+        checkInstallAuthorised(sheet, Map.of(), clean, user);
         String trigger = schema.trigger(sheet);
         if (trigger != null && OpsCalculator.str(clean, trigger).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fill in " + label(sheet, trigger) + " first");
@@ -574,6 +672,8 @@ public class OpsService {
         checkVatMonth(sheet, before, current);
         rollComplianceDue(sheet, before, current);
         String[] lostProfit = checkMinimumMarkup(sheet, before, current, user);
+        checkDiscountLimit(sheet, key, before, current, user);
+        checkInstallAuthorised(sheet, before, current, user);
         com.empire.investments.audit.Audit.note("Changed a row in " + title(sheet), sheet + " " + key,
                 com.empire.investments.audit.Audit.diff(read(r.getDataJson()), current));
         r.setDataJson(write(current));
@@ -585,6 +685,23 @@ public class OpsService {
         workflow.afterSave(sheet, key, before, current, user.getUsername());
         int attached = attachPoLines(sheet, key, values, user);
         return attached > 0 ? Map.of("key", key, "linesAttached", attached) : Map.of("key", key);
+    }
+
+    /**
+     * A financed sale goes to Operations (purchase order and work order) once the deposit is paid and a super admin has
+     * authorised the installation. Only a super admin sets or changes it; who and when is stamped by the app.
+     */
+    private void checkInstallAuthorised(String sheet, Map<String, Object> before, Map<String, Object> after, User user) {
+        if (!"Sales".equals(sheet)) return;
+        String was = OpsCalculator.str(before, "install_authorised"), now = OpsCalculator.str(after, "install_authorised");
+        if (before.containsKey("install_authorised_by")) after.put("install_authorised_by", before.get("install_authorised_by"));
+        else after.remove("install_authorised_by");
+        if (was.equalsIgnoreCase(now)) return;
+        if (user.getRole() != User.Role.SUPER_ADMIN)
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a super admin authorises the installation of a financed sale.");
+        after.put("install_authorised_by", user.getUsername() + ", " + java.time.LocalDateTime.now(ZoneId.of("Africa/Lagos")).format(STAMP));
+        com.empire.investments.audit.Audit.note("Yes".equalsIgnoreCase(now) ? "Authorised a financed installation" : "Withdrew an installation authorisation",
+                "Sales " + OpsCalculator.str(after, "sale_id"), user.getUsername());
     }
 
     static final java.time.format.DateTimeFormatter STAMP = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -626,12 +743,23 @@ public class OpsService {
             case "Pending" -> List.of("Pending", "Confirmed", "Rejected").contains(st);
             // a super admin may also take a confirmed payment back to Pending or Rejected (e.g. a test payment)
             case "Confirmed" -> "Reversed".equals(st) || (user.getRole() == User.Role.SUPER_ADMIN && List.of("Pending", "Rejected").contains(st));
+            // a rejected payment the customer has since proved (e.g. a fuller bank statement): reopened or accepted by an approver
+            case "Rejected" -> List.of("Pending", "Confirmed").contains(st);
             default -> false;
         };
+        if ("Rejected".equalsIgnoreCase(was) && ok) {
+            if (!paymentApprover(user))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Finance, a manager or an admin can reopen a rejected payment.");
+            if (OpsCalculator.str(after, "status_reason").equals(OpsCalculator.str(before, "status_reason")))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Say why the rejected payment is now " + st.toLowerCase(Locale.ROOT)
+                        + " (e.g. the customer sent their bank statement): write it in the reason.");
+            com.empire.investments.audit.Audit.note("Reopened a rejected payment", "Payments " + OpsCalculator.str(after, "payment_id"),
+                    "Rejected to " + st + " by " + user.getUsername() + ". Reason: " + OpsCalculator.str(after, "status_reason"));
+        }
         if ("Confirmed".equalsIgnoreCase(was) && !"Reversed".equals(st) && !reason)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give the reason the confirmed payment is now " + st.toLowerCase(Locale.ROOT));
         if (!ok) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, (was.isEmpty() ? "A new payment" : "A " + was.toLowerCase(Locale.ROOT) + " payment")
-                + " cannot be set to " + st + ". Pending payments are Confirmed or Rejected; a confirmed payment that was wrong is Reversed.");
+                + " cannot be set to " + st + ". Pending payments are Confirmed or Rejected; a rejected one the customer has since proved goes back to Pending or Confirmed; a confirmed payment that was wrong is Reversed.");
         if (("Rejected".equals(st) || "Reversed".equals(st)) && !reason)
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Give the reason it is " + st.toLowerCase(Locale.ROOT));
         boolean needsApprover = "Cash".equalsIgnoreCase(method) || "Bank transfer".equalsIgnoreCase(method) || "Reversed".equals(st);
@@ -639,7 +767,7 @@ public class OpsService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Finance, a manager or an admin can " + ("Confirmed".equals(st) ? "confirm" : "Rejected".equals(st) ? "reject" : "reverse")
                     + " a " + ("Reversed".equals(st) ? "" : method.toLowerCase(Locale.ROOT) + " ") + "payment. Save it as Pending; they are told.");
         if (!"Pending".equals(st)) { after.put("confirmed_by", user.getUsername()); after.put("confirmed_at", now); }
-        else if ("Confirmed".equalsIgnoreCase(was)) { after.remove("confirmed_by"); after.remove("confirmed_at"); }
+        else if ("Confirmed".equalsIgnoreCase(was) || "Rejected".equalsIgnoreCase(was)) { after.remove("confirmed_by"); after.remove("confirmed_at"); }
         if ("Confirmed".equalsIgnoreCase(was))
             com.empire.investments.audit.Audit.note("Changed a confirmed payment", "Payments " + OpsCalculator.str(after, "payment_id"),
                     "Confirmed to " + st + " by " + user.getUsername() + ". Reason: " + OpsCalculator.str(after, "status_reason"));
@@ -781,6 +909,18 @@ public class OpsService {
             case "Payments" -> {
                 // a cash or UBA payment waiting to be checked: Finance, managers and admins confirm or reject it
                 String m = OpsCalculator.str(now, "method"), ps = OpsCalculator.str(now, "payment_status");
+                if ("Rejected".equalsIgnoreCase(ps) && !"Rejected".equalsIgnoreCase(OpsCalculator.str(before, "payment_status"))) {
+                    // the customer is told why, and that they can send more proof from their portal
+                    String sale = OpsCalculator.str(now, "sale_id");
+                    String customer = computedAll().getOrDefault("Sales", List.of()).stream().filter(x -> sale.equals(OpsCalculator.str(x, "sale_id")))
+                            .map(x -> OpsCalculator.str(x, "customer")).findFirst().orElse("");
+                    if (!customer.isEmpty())
+                        notifier.send(notifier.portalOf(User.Role.CUSTOMER, customer), by, "We could not confirm your payment",
+                                String.format(Locale.ROOT, "Your payment of ₦%,.0f was not accepted: %s. If you have more proof (e.g. your bank statement or the bank's"
+                                        + " transfer receipt), send it from your portal under that payment, or call us on 09066059936.", OpsCalculator.num(now, "amount"),
+                                        OpsCalculator.str(now, "status_reason")), "/portal/payments/");
+                    return;
+                }
                 if (!"Pending".equalsIgnoreCase(ps) || "Pending".equalsIgnoreCase(OpsCalculator.str(before, "payment_status"))) return;
                 if (!"Cash".equalsIgnoreCase(m) && !"Bank transfer".equalsIgnoreCase(m)) return;
                 notifier.send(notifier.approvers(), by,

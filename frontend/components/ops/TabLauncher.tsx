@@ -44,7 +44,7 @@ Object.assign(LOOK, {
 Object.assign(LOOK, {
   'portal-proof': [Receipt, '#f97316'], 'portal-messages': [MessageCircle, '#0ea5e9'], 'portal-problem': [AlertTriangle, '#ef4444'],
   'portal-feedback': [Star, '#f5a623'], 'portal-todo': [ClipboardList, '#6366f1'], 'portal-service': [Wrench, '#e11d48'],
-  'portal-install': [Zap, '#eab308'], 'portal-pay': [CreditCard, '#2563eb'], 'portal-docs': [FolderOpen, '#a16207'],
+  'portal-install': [Zap, '#eab308'], 'portal-pay': [CreditCard, '#2563eb'], 'portal-docs': [FolderOpen, '#a16207'], 'portal-empire-docs': [FileText, '#1d4ed8'],
   'portal-agreement': [FileText, '#64748b'], 'portal-account': [Users, '#14b8a6'], 'portal-invite': [Megaphone, '#ec4899'],
   'portal-cars': [Car, '#0284c7'], 'portal-simulator': [Calculator, '#f59e0b'], 'portal-statements': [FileBarChart, '#0891b2'], 'portal-commission': [Coins, '#ca8a04'],
   'portal-marketing': [Clapperboard, '#9333ea'], 'marketing-materials': [Clapperboard, '#9333ea'], 'marketer-payouts': [HandCoins, '#16a34a'], 'technician-bonus': [Star, '#f59e0b'], talk: [Radio, '#dc2626'], 'site-photos': [Camera, '#0891b2'], 'portal-site-photos': [Camera, '#0891b2'], 'talk-log': [Radio, '#7c3aed'], Technician_Bonuses: [Star, '#d97706'],

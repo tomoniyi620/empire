@@ -25,6 +25,41 @@ public final class TestAccounts {
     /** Sheets whose rows are found by a customer's name in a plain (not linked) column. */
     static final String[] NAME_COLUMNS = {"customer", "customer_name"};
 
+    /**
+     * What still hangs off a customer or client (sales, quotes, invoices, payments, work orders ...), counted by tab;
+     * its own lead is not counted. Used to stop a real customer being deleted from under their jobs.
+     */
+    public static Map<String, Integer> jobsOf(Map<String, List<Map<String, Object>>> d, OpsSchema schema, String sheet, Map<String, Object> row) {
+        Set<String> names = new HashSet<>();
+        if ("Customers".equals(sheet) && !OpsCalculator.str(row, "full_name").isEmpty()) names.add(OpsCalculator.str(row, "full_name").toLowerCase(Locale.ROOT));
+        Map<String, List<Map<String, Object>>> seeds = new LinkedHashMap<>();
+        seeds.put(sheet, new ArrayList<>(List.of(row)));
+        Map<String, Integer> out = new LinkedHashMap<>();
+        linked(d, schema, seeds, names).forEach((s, rows) -> {
+            int n = (int) rows.stream().filter(r -> r != row).count();
+            if (n > 0 && !s.equals(sheet) && !s.equals("Leads") && !s.equals("Auto_Leads")) out.put(s, n);
+        });
+        return out;
+    }
+
+    /** Everything linked to one customer or client, real or test, with the row itself (for a super admin's delete). */
+    public static Map<String, List<Map<String, Object>>> allLinkedTo(Map<String, List<Map<String, Object>>> d, OpsSchema schema, String sheet, Map<String, Object> row) {
+        Set<String> names = new HashSet<>();
+        if ("Customers".equals(sheet) && !OpsCalculator.str(row, "full_name").isEmpty()) names.add(OpsCalculator.str(row, "full_name").toLowerCase(Locale.ROOT));
+        Map<String, List<Map<String, Object>>> seeds = new LinkedHashMap<>();
+        seeds.put(sheet, new ArrayList<>(List.of(row)));
+        Map<String, Set<Map<String, Object>>> found = linked(d, schema, seeds, names);
+        Map<String, List<Map<String, Object>>> out = new LinkedHashMap<>();
+        out.put(sheet, new ArrayList<>(List.of(row)));
+        for (Map.Entry<String, List<Map<String, Object>>> e : d.entrySet()) {
+            Set<Map<String, Object>> x = found.getOrDefault(e.getKey(), Set.of());
+            for (Map<String, Object> r : e.getValue()) if (r != row && x.contains(r)) out.computeIfAbsent(e.getKey(), k -> new ArrayList<>()).add(r);
+        }
+        return out;
+    }
+
+    public static boolean isOwner(String sheet) { return Arrays.asList(OWNERS).contains(sheet); }
+
     public static boolean isTest(Map<String, Object> customer) {
         return "yes".equalsIgnoreCase(OpsCalculator.str(customer, "test_account"));
     }

@@ -85,6 +85,13 @@ export interface RecordProof { business: Business; multi: boolean; canUpload: bo
 export const docsForRecord = (sheet: string, key: string) =>
   api.get<RecordProof>('/payment-docs/for', { params: { sheet, key } }).then((r) => r.data)
 
+/** Links every unmatched document that has one sure payment record; the rest are counted. */
+export const autoMatchDocs = (business?: string) =>
+  api.post<{ linked: { doc: number; key: string; why: string }[]; unsure: number; noRecord: number }>('/payment-docs/auto-match', null, { params: { business } }).then((r) => r.data)
+
+/** A customer payment to record from a document: its details, and the payer's open sale and payment type when known. */
+export const newPaymentFor = (id: number) => api.get<Record<string, any>>(`/payment-docs/${id}/new-payment`).then((r) => r.data)
+
 export const unlinkPayDoc = (id: number) => api.post<PayDoc>(`/payment-docs/${id}/unlink`).then((r) => r.data)
 export const deletePayDoc = (id: number) => api.delete(`/payment-docs/${id}`)
 export const getMissing = (month: string, business?: string) =>

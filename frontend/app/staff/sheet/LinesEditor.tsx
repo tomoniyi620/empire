@@ -1,5 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
+import MoneyInput from '@/components/MoneyInput'
 import { useQueries } from '@tanstack/react-query'
 import { ChevronDown, Plus, Trash2, Undo2 } from 'lucide-react'
 import { ALWAYS_VAT, createRow, deleteRow, errorMessage, fmtValue, getRows, updateRow, vatSuspendedOn, type OpsColumn, type OpsMeta, type OpsRow, type OpsSheet } from '@/lib/ops'
@@ -39,6 +40,10 @@ export interface LineDraft {
 
 let seq = 0
 const str = (v: any) => (v === null || v === undefined ? '' : String(v))
+/** A quotation discount line: item DISC, or no item and a description starting "Discount". It always takes money off. */
+const isDiscount = (cfg: LineCfg, v: Record<string, string>) => cfg.noun === 'quotation' && (v.item_code_optional?.trim()
+  ? v.item_code_optional.trim().toUpperCase() === 'DISC' : /^\s*discount/i.test(v.description_overrides_item_name || ''))
+const pctOf = (v: string) => { const p = Math.abs(Number(String(v || '').replace('%', '')) || 0); return Math.min(1, p > 1 ? p / 100 : p) }
 
 export function lineInputs(cfg: LineCfg, sheet: OpsSheet): OpsColumn[] {
   return sheet.columns.filter((c) => c.input && !c.hidden && c.key !== cfg.parentKey)
@@ -75,9 +80,12 @@ export function checkLines(cfg: LineCfg, drafts: LineDraft[], items?: OpsRow[]):
     if (d.deleted || (!d.key && isBlank(cfg, d)) || isPlanLine(d)) continue
     const n = `Line ${i + 1}`
     if ((cfg.noun === 'purchase order' || cfg.noun === 'work order') && !d.values[cfg.item!]?.trim()) return `${n}: choose the item`
+    if ((cfg.noun === 'purchase order' || cfg.noun === 'work order') && sizesFor(d.values[cfg.item!]).length > 0 && !d.values.size?.trim()) return `${n}: choose the size (e.g. 63A or 9-way)`
     if (cfg.noun === 'invoice' && !d.values.description?.trim() && !d.values.extended_warranty_no_optional?.trim()) return `${n}: type a description`
     if (cfg.noun === 'invoice' && !d.values.unit_price_excl_vat?.trim() && !d.values.extended_warranty_no_optional?.trim()) return `${n}: type the unit price`
-    if (cfg.noun === 'quotation' && !d.values.item_code_optional?.trim() && !d.values.extended_warranty_no_optional?.trim()) {
+    if (isDiscount(cfg, d.values)) {
+      if (!d.values.unit_price_excl_vat?.trim() && !d.values.discount_percent?.trim()) return `${n}: type the amount off or the discount %`
+    } else if (cfg.noun === 'quotation' && !d.values.item_code_optional?.trim() && !d.values.extended_warranty_no_optional?.trim()) {
       if (!d.values.description_overrides_item_name?.trim()) return `${n}: choose an item or type a description`
       if (!d.values.unit_price_excl_vat?.trim()) return `${n}: type the unit price (it has no item to price from)`
     }
@@ -121,11 +129,19 @@ export async function saveLines(cfg: LineCfg, sheet: OpsSheet, drafts: LineDraft
 
 const money = (v: any) => fmtValue({ key: 'm', label: '', type: 'money' } as any, v)
 
+/** Items ordered and stocked by size (the same list as the server's BuildList.sizesFor). */
+const SIZES: Record<string, string[]> = {
+  'ACC-DCBRK': ['63A', '100A', '125A', '125A MCCB', 'over 125A'],
+  'ACC-ACBRK': ['63A', 'over 63A'],
+  'ACC-DB': ['4-way', '6-way', '9-way', '12-way'],
+}
+export const sizesFor = (code?: string) => SIZES[String(code || '').trim().toUpperCase()] || []
+
 export default function LinesEditor({
   meta, cfg, sheet, drafts, setDrafts, editable, loading, extra, seed, docDate,
 }: Readonly<{
   /** Fills an empty document from a standard list, e.g. a work order from its package */
-  seed?: { label: string; lines: { item: string; qty: number }[] }
+  seed?: { label: string; lines: { item: string; qty: number; size?: string; why?: string }[] }
   /** Added to the lines for the document's total, e.g. a quote's package (incl. VAT) */
   extra?: { label: string; amount: number }
   docDate?: string
@@ -181,6 +197,17 @@ export default function LinesEditor({
     }
     const v = d.values
     const it = cfg.item ? item(v[cfg.item] || '') : undefined
+    if (isDiscount(cfg, v)) {
+      // % of the other lines here (the package, if any, is added when saved); else the amount, always taken off
+      const pct = pctOf(v.discount_percent)
+      const base = pct > 0 ? drafts.filter((o) => o !== d && !o.deleted && !isPlanLine(o) && !isDiscount(cfg, o.values) && !o.values.extended_warranty_no_optional)
+        .reduce((sum, o) => { const q = Number(o.values[cfg.qty] || 0); const oi = cfg.item ? item(o.values[cfg.item] || '') : undefined
+          const u = o.values[cfg.price!]?.trim() ? Number(o.values[cfg.price!]) : oi ? Math.round(Number(oi.standard_unit_cost || 0) * (1 + markup)) : 0
+          return sum + q * u }, 0) : 0
+      const line = pct > 0 ? -Math.round(base * pct) : -Math.abs(Number(v[cfg.qty] || 1) * Number(v[cfg.price] || 0))
+      const vatD = v.vat_override?.trim() ? Number(v.vat_override) : (v[cfg.vat!] || '').toLowerCase() === 'yes' ? line * (suspended ? 0 : vatRate) : 0
+      return { unit: line, total: line + vatD }
+    }
     let unit = Number(v[cfg.price] || 0)
     if (!v[cfg.price]?.trim() && it) unit = cfg.noun === 'quotation' ? Math.round(Number(it.standard_unit_cost || 0) * (1 + markup)) : Number(it.standard_unit_cost || 0)
     const line = Number(v[cfg.qty] || 0) * unit
@@ -201,6 +228,9 @@ export default function LinesEditor({
       const b = blankLine(cfg, sheet)
       if (cfg.item) b.values[cfg.item] = l.item
       b.values[cfg.qty] = String(l.qty)
+      // a breaker or box comes with its size; a part from a build rule says how its quantity was worked out
+      if (l.size && sheet.columns.some((c) => c.key === 'size')) b.values.size = l.size
+      if (l.why && sheet.columns.some((c) => c.key === 'notes')) b.values.notes = l.why
       b.dirty = true
       return b
     })
@@ -242,7 +272,8 @@ export default function LinesEditor({
       return <input inputMode="decimal" list={QTY_LIST} value={v} placeholder={ph} disabled={ro} className={field} autoComplete="off"
         onChange={(e) => on(e.target.value.replace(/[^0-9.]/g, ''))} />
     }
-    if (c.type === 'money' || c.type === 'number') {
+    if (c.type === 'money') return <MoneyInput value={v} onChange={on} placeholder={ph} disabled={ro} className={field} />
+    if (c.type === 'number') {
       return <input inputMode="decimal" value={v} placeholder={ph} disabled={ro} className={field}
         onChange={(e) => on(e.target.value.replace(/[^0-9.\-]/g, ''))} />
     }
@@ -250,7 +281,7 @@ export default function LinesEditor({
   }
 
   const colOf = (k?: string) => (k ? cols.find((c) => c.key === k) : undefined)
-  const main = [cfg.item, cfg.desc, cfg.qty, cfg.price, cfg.vat, cfg.qty2, 'warranty_plan', 'warranty_years']
+  const main = [cfg.item, cfg.desc, cfg.qty, cfg.price, cfg.vat, cfg.qty2, 'warranty_plan', 'warranty_years', 'discount_percent', 'size']
   const more = cols.filter((c) => !main.includes(c.key))
 
   return (
@@ -273,6 +304,22 @@ export default function LinesEditor({
           <p className="mt-1 text-[11px] text-gray-500">Then change any item, e.g. another make of panel, inverter or battery: tap the item and pick from the list.</p>
         </div>
       )}
+      {/* a purchase order: one switch for the supplier's VAT on every line; each line can still be changed on its own */}
+      {cfg.noun === 'purchase order' && cfg.vat && editable && !loading && drafts.some((d) => !d.deleted) && (() => {
+        const lines = drafts.filter((d) => !d.deleted)
+        const on = lines.filter((d) => (d.values[cfg.vat!] || '').toLowerCase() === 'yes').length
+        const setAll = (v: 'Yes' | 'No') => setDrafts((ds) => ds.map((d) => (d.deleted || d.values[cfg.vat!] === v ? d : { ...d, values: { ...d.values, [cfg.vat!]: v }, dirty: true })))
+        return (
+          <div className="border-b border-gray-100 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs text-gray-700">Supplier VAT on all lines
+              <span className="block text-[11px] text-gray-500">{on === lines.length ? 'On for every line' : on === 0 ? 'Off for every line' : `On for ${on} of ${lines.length} lines`}</span></span>
+            <span className="inline-flex rounded-md border border-gray-200 overflow-hidden text-xs">
+              <button type="button" onClick={() => setAll('Yes')} className={`px-3 py-1.5 ${on === lines.length ? 'bg-empire-navy text-white' : 'bg-white text-gray-700'}`}>VAT on</button>
+              <button type="button" onClick={() => setAll('No')} className={`px-3 py-1.5 border-l ${on === 0 ? 'bg-empire-navy text-white' : 'bg-white text-gray-700'}`}>VAT off</button>
+            </span>
+          </div>
+        )
+      })()}
       {loading ? (
         <p className="px-3 py-2.5 text-xs text-gray-500">Loading lines…</p>
       ) : drafts.length === 0 ? (
@@ -285,6 +332,7 @@ export default function LinesEditor({
             const est = estimate(d)
             const it = cfg.item ? item(d.values[cfg.item] || '') : undefined
             const descCol = colOf(cfg.desc), priceCol = colOf(cfg.price)
+            const disc = isDiscount(cfg, d.values), pctCol = colOf('discount_percent')
             return (
               <li key={d.id} className={`px-3 py-2.5 space-y-2 ${d.deleted ? 'opacity-50' : ''}`}>
                 <div className="flex items-start gap-2">
@@ -298,6 +346,17 @@ export default function LinesEditor({
                     ) : (
                       <>
                         {cfg.item && colOf(cfg.item) && input(d, colOf(cfg.item)!, ro, cfg.noun === 'quotation' ? 'Item (optional): search code or name' : 'Item: search code or name')}
+                        {/* breakers and breaker boxes are ordered and stocked by size */}
+                        {colOf('size') && (sizesFor(d.values[cfg.item!]).length > 0 || d.values.size) && (
+                          <label className="block">
+                            <span className="block text-[10px] text-gray-500">Size</span>
+                            <select value={d.values.size || ''} onChange={(e) => set(d.id, 'size', e.target.value)} disabled={ro} className={field}>
+                              <option value="">Choose the size…</option>
+                              {[...sizesFor(d.values[cfg.item!]), ...(d.values.size && !sizesFor(d.values[cfg.item!]).includes(d.values.size) ? [d.values.size] : [])]
+                                .map((o) => <option key={o} value={o}>{o}</option>)}
+                            </select>
+                          </label>
+                        )}
                         {descCol && input(d, descCol, ro,
                           cfg.noun === 'quotation' ? (it ? `Blank = "${it.description}"` : 'Description (when there is no item)')
                           : cfg.noun === 'purchase order' ? (it ? `Brand / model (blank = ${[it.make, it.model_spec].filter(Boolean).join(' ') || 'as in Items'})` : 'Brand / model ordered')
@@ -309,9 +368,15 @@ export default function LinesEditor({
                           </label>
                           {priceCol && (
                             <label className="block">
-                              <span className="block text-[10px] text-gray-500">{cfg.noun === 'purchase order' ? 'Unit cost' : 'Unit price'} ex VAT</span>
+                              <span className="block text-[10px] text-gray-500">{disc ? 'Amount off (₦)' : `${cfg.noun === 'purchase order' ? 'Unit cost' : 'Unit price'} ex VAT`}</span>
                               {input(d, priceCol, ro, it && String(it.item_code).toUpperCase() === 'SVC-INST' && !(Number(it.standard_unit_cost) > 0) ? 'Installation fee'
                                 : it ? String(est && !d.values[cfg.price!] ? est.unit : '') || 'From Items' : '')}
+                            </label>
+                          )}
+                          {disc && pctCol && (
+                            <label className="block">
+                              <span className="block text-[10px] text-gray-500">or % off</span>
+                              {input(d, pctCol, ro, 'e.g. 10')}
                             </label>
                           )}
                           {cfg.vat && colOf(cfg.vat) && (

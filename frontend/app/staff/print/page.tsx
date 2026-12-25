@@ -2,7 +2,7 @@
 import { Suspense, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Download, Loader2, Mail, MessageCircle, Printer, Send, Share2, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { canShareFile, downloadFile, makePdf, shareFile, waNumber } from '@/lib/docPdf'
@@ -48,6 +48,8 @@ const DOC_NAME: Record<string, string> = { assessment: 'Site assessment', quote:
   auto_quote: 'Quotation', auto_invoice: 'Invoice', auto_receipt: 'Receipt', auto_voucher: 'Payment voucher', auto_statement: 'Statement' }
 /** Documents sent with a "view online" link (opening it is reported back to staff). */
 const LINKED_DOCS = ['quote', 'invoice', 'receipt', 'auto_quote', 'auto_invoice', 'auto_receipt']
+/** Documents filed in the person's portal (to download and print) whenever staff print, save or send them. */
+const FILED_DOCS = [...LINKED_DOCS, 'po', 'wo']
 const BACK: Record<string, string> = { assessment: 'Site_Assessments', quote: 'Quotations', invoice: 'Invoices', receipt: 'Payments', po: 'Purchase_Orders', wo: 'Work_Orders',
   auto_quote: 'Auto_Quotations', auto_invoice: 'Auto_Invoices', auto_receipt: 'Auto_Buyer_Payments' }
 
@@ -83,6 +85,7 @@ function PrintView() {
   const id = sp.get('id') || ''
   const { data, isLoading, isError } = useQuery({ queryKey: ['ops-print', doc, id], queryFn: () => load(doc), enabled: !!NEEDS[doc] })
   const paper = useRef<HTMLDivElement>(null)
+  const qc = useQueryClient()
   const [busy, setBusy] = useState<'' | 'save' | 'send'>('')
   const [pdf, setPdf] = useState<File | null>(null)
   const [sendOpen, setSendOpen] = useState(false)
@@ -132,11 +135,29 @@ function PrintView() {
       return null
     }
   }
+  // a copy goes to the customer's (supplier's, technician's) portal, replacing the one filed before
+  async function fileForPortal(f: File | null) {
+    if (!f || !FILED_DOCS.includes(doc)) return
+    try {
+      const fd = new FormData()
+      fd.append('file', f)
+      fd.append('doc', doc)
+      fd.append('id', id)
+      fd.append('name', DOC_NAME[doc])
+      fd.append('keep', '1')
+      await api.post('/doc-links', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
+    } catch { /* printing or saving works either way */ }
+  }
   async function savePdf() {
     setBusy('save')
     const f = await getPdf()
     if (f) { downloadFile(f); toast.success(`Saved ${f.name}`) }
     setBusy('')
+    fileForPortal(f)
+  }
+  async function printIt() {
+    window.print()
+    if (FILED_DOCS.includes(doc)) fileForPortal(await getPdf())
   }
   async function openSend() {
     setBusy('send')
@@ -151,12 +172,16 @@ function PrintView() {
         fd.append('name', DOC_NAME[doc])
         const r = await api.post<{ path: string }>('/doc-links', fd, { headers: { 'Content-Type': 'multipart/form-data' } })
         setViewLink(`${shareOrigin()}${r.data.path}`)
+        // a quote sent becomes Sent (and the customer sees it in their portal): show that in the tabs
+        qc.invalidateQueries({ queryKey: ['ops-rows'] })
       } catch {
         toast('Sent without the view link (it could not be made just now).', { icon: 'ℹ️' })
       }
     }
     setBusy('')
     if (f) setSendOpen(true)
+    // sent as a link already for quotes, invoices and receipts; a PO or work order is filed for the portal here
+    if (f && !LINKED_DOCS.includes(doc)) fileForPortal(f)
   }
   const message = [
     `Good day${to.name ? ` ${to.name}` : ''},`,
@@ -173,7 +198,7 @@ function PrintView() {
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link href={back} className="flex items-center gap-1 text-sm text-empire-navy"><ArrowLeft size={16} /> Back</Link>
         <div className="flex flex-wrap gap-2">
-          <button onClick={() => window.print()} className="flex items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-empire-navy">
+          <button onClick={printIt} className="flex items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-empire-navy">
             <Printer size={16} /> Print
           </button>
           <button onClick={savePdf} disabled={!!busy} className="flex items-center gap-1.5 rounded-full border border-gray-300 bg-white px-4 py-2 text-sm text-empire-navy">
@@ -675,7 +700,9 @@ function Receipt({ s, d, id }: P) {
   const inv = p.invoice_no ? find(d.Invoices, 'invoice_no', p.invoice_no) : undefined
   const sale = find(d.Sales, 'sale_id', p.sale_id)
   const totalDue = p.invoice_no ? inv?.total : sale?.total_payable_by_customer_incl_vat
-  const upTo = pays.filter((x) => (p.invoice_no ? eq(x.invoice_no, p.invoice_no) : eq(x.sale_id, p.sale_id)) && x._row <= p._row)
+  // only money actually received counts: a rejected, reversed or still-pending payment is not paid
+  const upTo = pays.filter((x) => (p.invoice_no ? eq(x.invoice_no, p.invoice_no) : eq(x.sale_id, p.sale_id)) && x._row <= p._row
+    && (x === p || paymentConfirmed(x)))
   const paidSoFar = upTo.reduce((t, x) => t + Number(x.amount || 0), 0)
   return (
     <>
@@ -693,8 +720,9 @@ function Receipt({ s, d, id }: P) {
           ['BALANCE REMAINING', fmtMoney(Number(totalDue) - paidSoFar), true]]} />
       )}
       <p className="mb-6"><span className="text-gray-500">Note: </span>This receipt confirms the payment shown above. It is not an invoice. Please keep it as proof of payment.</p>
-      <p>Signature: ____________________</p>
-      <p className="mb-4">Toye Omoniyi</p>
+      <div className="mb-4">
+        <SignLine l={{ label: 'Signature', user: p.confirmed_by, when: p.confirmed_at || p.date, name: p.confirmed_by ? undefined : 'Toye Omoniyi' }} />
+      </div>
       <p className="font-medium">Thank you for your payment.</p>
     </>
   )
@@ -719,15 +747,44 @@ function PurchaseOrder({ s, d, id }: P) {
       <Totals items={[['Subtotal excl. VAT', fmtMoney(po.subtotal_excl_vat)], ['VAT', fmtMoney(po.vat)], ['TOTAL', fmtMoney(po.total_incl_vat), true]]} />
       <Fields items={[['Payment terms', `${dep}% on release of the goods, balance within ${s.supplierCreditDays ?? 30} days of delivery`],
         ['Notes', 'Goods must be new, genuine and in original packaging, with the serial number of every panel, inverter and battery on the delivery note.']]} />
-      <Signatures lines={['Authorised by (Empire)', 'Accepted by (Supplier)']} />
+      <Signatures lines={[{ label: 'Authorised by (Empire)', user: /draft|cancel/i.test(String(po.order_state || '')) ? '' : po._createdBy, when: po.po_date },
+        'Accepted by (Supplier)']} />
     </>
   )
 }
 
-function Signatures({ lines }: { lines: string[] }) {
+/** Who signed a line, once they have done it: a login (e.g. who confirmed the payment) or a technician by name. */
+type Signer = { label: string; user?: any; tech?: any; when?: any; name?: string }
+
+/** A signed line: their saved signature (drawn once in My account), full name and date; with no signature saved,
+ *  their full name and date. Not done yet: a blank line to sign on paper. */
+function SignLine({ l }: { l: Signer | string }) {
+  const x: Signer = typeof l === 'string' ? { label: l } : l
+  const user = String(x.user || '').trim(), tech = String(x.tech || '').trim()
+  const { data } = useQuery({
+    queryKey: ['signature', user, tech],
+    queryFn: () => api.get<Record<string, { name: string; image?: string }>>('/signatures', { params: { users: user || undefined, techs: tech || undefined } }).then((r) => r.data),
+    enabled: !!(user || tech), staleTime: 300_000,
+  })
+  const sig = data?.[user] || data?.['tech:' + tech]
+  const name = sig?.name || x.name
+  const when = x.when ? fmtDate(String(x.when).slice(0, 10)) : ''
+  if (!name) return <p>{x.label}: ____________________    Date: ____________</p>
+  return (
+    <div className="break-inside-avoid">
+      <p className="mb-0.5">{x.label}:</p>
+      {sig?.image
+        ? <img src={sig.image} alt={`Signature of ${name}`} className="h-12 max-w-[60mm] object-contain object-left" />
+        : <p className="italic text-gray-500 text-[11px]">Signed electronically</p>}
+      <p className="border-t border-gray-400 inline-block min-w-[60mm] pt-0.5">{name}{when ? `    Date: ${when}` : ''}</p>
+    </div>
+  )
+}
+
+function Signatures({ lines }: { lines: (Signer | string)[] }) {
   return (
     <div className="mt-8 space-y-6">
-      {lines.map((l) => <p key={l}>{l}: ____________________    Date: ____________</p>)}
+      {lines.map((l) => <SignLine key={typeof l === 'string' ? l : l.label} l={l} />)}
     </div>
   )
 }
@@ -769,7 +826,11 @@ function WorkOrder({ s, d, id, meta }: P) {
       <Lines head={['Date', 'Description', 'Item code', 'Type', 'Qty out', 'Qty in']}
         rows={moves.map((m) => [fmtDate(m.date), m.description || '', m.item_code || '', m.type || '', m.qty_out ?? '', m.qty_in ?? ''])} right={[4, 5]} />
       <Fields items={[['Job notes', wo.notes], ['QC result', wo.qc_result_qc_01], ['Schedule C signed?', wo.schedule_c_signed]]} />
-      <Signatures lines={['Technician', 'Customer (accepted the installation)', 'Authorised by (Empire)']} />
+      <Signatures lines={[
+        // the technician signs once the job is done (their signature from their portal)
+        { label: 'Technician', tech: /complet|qc passed|closed/i.test(String(wo.status || '')) ? wo.technician : '', when: wo.actual_completion },
+        'Customer (accepted the installation)',
+        { label: 'Authorised by (Empire)', user: wo._createdBy, when: wo.date_issued }]} />
     </>
   )
 }
@@ -809,7 +870,7 @@ function Assessment({ s, d, id }: P) {
       <p className="font-semibold text-empire-navy mb-1">OUR RECOMMENDATION</p>
       <Fields items={[['Inverter', a.suggested_inverter], ['Battery', a.suggested_battery], ['Solar panels', a.suggested_panels], ['Notes', a.notes]]} />
       <p className="text-gray-600 mb-4">This assessment is free and places you under no obligation. Your quotation{a.quote_no ? ` (${a.quote_no})` : ''} is priced from it.</p>
-      <Signatures lines={['Assessed by (Empire)', 'Customer']} />
+      <Signatures lines={[{ label: 'Assessed by (Empire)', user: /done/i.test(String(a.status || '')) ? a._createdBy : '', when: a.date_done }, 'Customer']} />
     </>
   )
 }
@@ -957,7 +1018,7 @@ function BehalfVoucher({ s, d, id }: P) {
       <p className="mb-2">This amount will be recovered from your car&apos;s monthly earnings as shown above, or you may pay it back directly to the account below.</p>
       <Bank s={s} />
       {l.notes && <p className="mb-2"><span className="text-gray-500">Notes: </span>{l.notes}</p>}
-      <Signatures lines={['Prepared by', 'Approved by', 'Acknowledged by (client)']} />
+      <Signatures lines={[{ label: 'Prepared by', user: l._createdBy, when: l.date_given }, 'Approved by', 'Acknowledged by (client)']} />
     </>
   )
 }
@@ -994,7 +1055,7 @@ function SupplierClientVoucher({ s, d, id }: P) {
           ['PAID NOW', fmtMoney(amount), true], ['Still owed for the month', fmtMoney(p.still_owed_for_month)]]} />
       )}
       {p.notes && <p className="mb-2"><span className="text-gray-500">Notes: </span>{p.notes}</p>}
-      <Signatures lines={['Prepared by', 'Approved by', 'Received by (payee)']} />
+      <Signatures lines={[{ label: 'Prepared by', user: p._createdBy, when: p.date_paid || p.payment_date }, 'Approved by', 'Received by (payee)']} />
     </>
   )
 }
@@ -1049,7 +1110,7 @@ function AutoStatement({ s, d, id }: P) {
       {rest.map((b, i) => <StatementBlock key={i} b={b} />)}
       <Bank s={s} />
       <p className="mb-2">Please check this statement and tell us within 14 days if anything is not right. Thank you for trusting us with your car.</p>
-      <Signatures lines={['Prepared by']} />
+      <Signatures lines={[{ label: 'Prepared by', user: st?._createdBy }]} />
     </>
   )
 }

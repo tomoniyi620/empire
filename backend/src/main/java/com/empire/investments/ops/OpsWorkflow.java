@@ -79,6 +79,9 @@ public class OpsWorkflow {
             case "Sales" -> {
                 if (!str(now, "referred_by_marketer").equals(str(before, "referred_by_marketer")) || !st.equals(was))
                     referralPayouts.syncAfterCommit(by);
+                // a super admin authorised a financed installation: it goes to Operations if the deposit is in
+                if ("Yes".equalsIgnoreCase(str(now, "install_authorised")) && !"Yes".equalsIgnoreCase(str(before, "install_authorised")))
+                    paymentIn(key, "authorised by " + by, by);
             }
             // ---- automobile
             case "Auto_Marketer_Referrals" -> {
@@ -112,6 +115,36 @@ public class OpsWorkflow {
      * (found, or added from the lead), and on Automobile the lead's phone too.
      */
     public void prefill(String sheet, Map<String, Object> row, String by) {
+        if (sheet.equals("Sales")) {
+            // whoever referred the customer (marketer or employee) follows them onto a sale typed in by hand
+            // new sales only: an older sale is never given a referrer (and a commission) by being edited
+            if (has(row, "sale_id") || (has(row, "referred_by_marketer") && has(row, "referred_by_employee"))) return;
+            Map<String, List<Map<String, Object>>> all = service.computedAll();
+            Map<String, Object> c = find(all, "Customers", "full_name", str(row, "customer")).orElse(null);
+            if (c == null) return;
+            Map<String, Object> lead = find(all, "Leads", "lead_id", str(c, "lead_id_if_from_a_lead")).orElse(Map.of());
+            String m = has(c, "referred_by_marketer") ? str(c, "referred_by_marketer") : str(lead, "marketer");
+            String e = has(c, "referred_by_employee") ? str(c, "referred_by_employee") : str(lead, "referring_employee");
+            if (!has(row, "referred_by_marketer") && !m.isEmpty() && find(all, "Marketers", "name", m).isPresent()) row.put("referred_by_marketer", m);
+            if (!has(row, "referred_by_employee") && !e.isEmpty()) row.put("referred_by_employee", e);
+            return;
+        }
+        if (sheet.equals("Payments") && !has(row, "payment_id") && !has(row, "payment_type") && has(row, "sale_id") && num(row, "amount") > 0) {
+            // a new payment with no type: full payment, deposit + VAT, VAT, deposit or instalment, from the sale
+            find(service.computedAll(), "Sales", "sale_id", str(row, "sale_id")).ifPresent(s -> {
+                String kind = PaymentKind.guess(s, num(row, "amount"));
+                if (!kind.isEmpty()) row.put("payment_type", kind);
+            });
+            return;
+        }
+        if (sheet.equals("Customers") && has(row, "lead_id_if_from_a_lead") && !has(row, "customer_id")) {
+            // a customer from a lead keeps who referred them
+            find(service.computedAll(), "Leads", "lead_id", str(row, "lead_id_if_from_a_lead")).ifPresent(l -> {
+                if (!has(row, "referred_by_marketer") && has(l, "marketer")) row.put("referred_by_marketer", l.get("marketer"));
+                if (!has(row, "referred_by_employee") && has(l, "referring_employee")) row.put("referred_by_employee", l.get("referring_employee"));
+            });
+            return;
+        }
         if (sheet.equals("Site_Assessments")) {
             // booked from a lead: the customer's name, phone and address come from it; a new booking starts as Booked
             if (!has(row, "status")) row.put("status", "Booked");
@@ -209,6 +242,7 @@ public class OpsWorkflow {
         c.put("email", lead.get("email"));
         c.put("address_with_landmark", lead.get("location_address"));
         c.put("referred_by_marketer", lead.get("marketer"));
+        c.put("referred_by_employee", lead.get("referring_employee"));
         c.put("date_added", today());
         c.put("lead_id_if_from_a_lead", leadId);
         c.put("notes", "Added from lead " + leadId);
@@ -305,6 +339,10 @@ public class OpsWorkflow {
             if (find(all, "Marketers", "name", ref).isPresent()) marketer = ref;
         }
         if (!marketer.isEmpty()) s.put("referred_by_marketer", marketer);
+        // the employee who referred them follows too, so their referral bonus counts
+        String employee = lead == null ? "" : str(lead, "referring_employee");
+        if (employee.isEmpty()) employee = find(all, "Customers", "full_name", customer).map(c -> str(c, "referred_by_employee")).orElse("");
+        if (!employee.isEmpty()) s.put("referred_by_employee", employee);
         if (has(quote, "prepared_by")) s.put("sales_employee_override", quote.get("prepared_by"));
         s.put("status", "Pending installation");
         s.put("notes", "From accepted quote " + quoteNo);
@@ -380,13 +418,36 @@ public class OpsWorkflow {
         Map<String, Object> sale = find(all, "Sales", "sale_id", saleId).orElse(null);
         if (sale == null || "Cancelled".equalsIgnoreCase(str(sale, "status"))) return;
         if (all.getOrDefault("Work_Orders", List.of()).stream().anyMatch(w -> saleId.equalsIgnoreCase(str(w, "sale_id")))) return;
-        double required = num(sale, "deposit_excl_vat") + num(sale, "vat");
-        if (required <= 0 || num(sale, "paid_to_date") < required - 1) return;
+        // money actually received: confirmed payments (pending ones are not in yet), not maintenance fees or charges
+        double paid = 0;
+        for (Map<String, Object> p : all.getOrDefault("Payments", List.of())) {
+            if (!saleId.equalsIgnoreCase(str(p, "sale_id")) || OpsCalculator.voided(p)) continue;
+            String ps = str(p, "payment_status"), t = str(p, "payment_type");
+            if (!ps.isEmpty() && !"Confirmed".equalsIgnoreCase(ps)) continue;
+            if ("Maintenance fee".equalsIgnoreCase(t) || "Default charge".equalsIgnoreCase(t)) continue;
+            paid += num(p, "amount");
+        }
+        boolean financed = "Financed".equalsIgnoreCase(str(sale, "sale_type"));
+        double deposit = num(sale, "deposit_excl_vat") + num(sale, "vat"), total = num(sale, "total_payable_by_customer_incl_vat");
+        if (financed) {
+            // instalments: the deposit in, then a super admin authorises the installation
+            if (deposit <= 0 || paid < deposit - 1) return;
+            if (!"Yes".equalsIgnoreCase(str(sale, "install_authorised"))) {
+                if (!paymentId.startsWith("authorised"))
+                    notifier.send(notifier.superAdmins(), by, "Authorise installation: " + str(sale, "customer"),
+                            "The deposit on financed sale " + saleId + " (" + str(sale, "package") + ") is in. Open the sale and set Installation authorised to Yes"
+                                    + " to send it to Operations for the purchase order and work order.", "/staff/sheet/?s=Sales&k=" + saleId);
+                return;
+            }
+        } else if (total <= 0 || paid < total - 1) {
+            return; // cash sale: the full payment first
+        }
         Map<String, Object> wo = new LinkedHashMap<>();
         wo.put("date_issued", today());
         wo.put("sale_id", saleId);
         wo.put("status", "Planned");
-        String notes = "Opened when the deposit was received (" + paymentId + "). Assign a technician and dates.";
+        String notes = (financed ? "Opened when the deposit was in and the installation authorised (" : "Opened when the full payment was received (")
+                + paymentId + "). Raise a purchase order for any parts not in stock, then assign a technician and dates.";
         // a custom quote made from a site assessment: the site details go to the technician with the job
         Map<String, Object> quote = find(all, "Quotations", "quote_no", str(sale, "quote_no")).orElse(null);
         Map<String, Object> sa = quote == null || !has(quote, "assessment_id") ? null
@@ -397,13 +458,14 @@ public class OpsWorkflow {
         }
         wo.put("notes", notes);
         String woNo = service.systemCreate("Work_Orders", wo, by);
-        Audit.note("Opened a work order after the deposit was paid", "Work_Orders " + woNo, saleId + " / " + paymentId);
+        Audit.note(financed ? "Opened a work order: deposit in, installation authorised" : "Opened a work order: paid in full", "Work_Orders " + woNo, saleId + " / " + paymentId);
         // the parts to install: the quotation's parts list or the package list, adjustable on the work order
         int parts = woStock.fillAsSystem(woNo, saleId, by);
         if (parts > 0) Audit.note("Added the parts list to a work order", "Work_Orders " + woNo, parts + " line(s)");
         notifier.send(notifier.staffOf(List.of(User.Department.OPERATIONS), true), by,
-                "Work order " + woNo + " ready to assign",
-                str(sale, "customer") + " (" + saleId + ", " + str(sale, "package") + ") has paid the deposit. Assign a technician and dates.",
+                "Ready to install: raise the PO and assign work order " + woNo,
+                str(sale, "customer") + " (" + saleId + ", " + str(sale, "package") + ") " + (financed ? "has paid the deposit and the installation is authorised." : "has paid in full.")
+                        + " Raise a purchase order for any parts not in stock, then assign a technician and dates on the work order.",
                 "/staff/sheet/?s=Work_Orders&k=" + woNo);
     }
 

@@ -2,6 +2,7 @@
 // Marketers owed money (commission, override and bonuses): pay each one and upload the transfer receipt, which the
 // marketer then sees in their portal. Admins also award bonuses here (e.g. ₦10,000 to every eligible marketer).
 import { useState } from 'react'
+import MoneyInput from '@/components/MoneyInput'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { Gift, Upload } from 'lucide-react'
@@ -128,7 +129,7 @@ function PayRow({ r, canPay }: { r: Row; canPay: boolean }) {
         <div className="mt-2 rounded border bg-gray-50 p-2 space-y-2">
           <input type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block w-full text-xs" />
           <div className="flex flex-wrap gap-2">
-            <label className="text-xs">Amount paid (₦)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="block w-32 rounded border px-2 py-1 text-sm" /></label>
+            <label className="text-xs">Amount paid (₦)<MoneyInput value={amount} onChange={setAmount} className="block w-32 rounded border px-2 py-1 text-sm" /></label>
             <label className="text-xs">Date paid<input type="date" value={date} onChange={(e) => setDate(e.target.value)} className="block rounded border px-2 py-1 text-sm" /></label>
             <label className="text-xs">Transfer reference (optional)<input value={ref} onChange={(e) => setRef(e.target.value)} className="block w-44 rounded border px-2 py-1 text-sm" /></label>
           </div>
@@ -180,7 +181,7 @@ function AwardBonus() {
       <h2 className="font-semibold text-empire-navy">Award a bonus</h2>
       <p className="text-xs text-gray-500">Eligible: active marketers who have signed in to the portal and have bank details on file{includePaid ? '' : ', freelance only'}. Approve any waiting profile forms first so their bank details are on file.</p>
       <div className="flex flex-wrap gap-3">
-        <label>Amount (₦)<input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} className="block w-32 rounded border px-2 py-1" /></label>
+        <label>Amount (₦)<MoneyInput value={amount} onChange={setAmount} className="block w-32 rounded border px-2 py-1" /></label>
         <label>Due<input type="date" value={due} onChange={(e) => setDue(e.target.value)} className="block rounded border px-2 py-1" /></label>
         <label className="flex-1 min-w-[16rem]">What it is for (marketers see this)<input value={reason} maxLength={120} onChange={(e) => setReason(e.target.value)} className="block w-full rounded border px-2 py-1" /></label>
       </div>

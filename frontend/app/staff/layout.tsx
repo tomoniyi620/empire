@@ -91,6 +91,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
               {(admin || worksInAuto(user)) && <Link href="/auto/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Automobile</Link>}
               {hasPortal(user) && <Link href="/portal/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
               <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+              <Link href="/staff/account/" title="My account: password and signature" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My account</Link>
             </div>
             <SiteShare withDocs />
             <TalkIcon base="/staff" />
@@ -105,6 +106,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
           {(admin || worksInAuto(user)) && <Link href="/auto/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Automobile</Link>}
           {hasPortal(user) && <Link href="/portal/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
           <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+          <Link href="/staff/account/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My account</Link>
         </div>
       </header>
 

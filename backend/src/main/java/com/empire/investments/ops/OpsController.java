@@ -242,9 +242,14 @@ public class OpsController {
     }
 
     @DeleteMapping("/sheets/{sheet}/{key}")
-    public ResponseEntity<Void> delete(@PathVariable String sheet, @PathVariable String key,
-                                       @AuthenticationPrincipal UserDetails principal) {
-        service.delete(sheet, key, service.user(principal.getUsername()));
+    public ResponseEntity<?> delete(@PathVariable String sheet, @PathVariable String key,
+                                    @AuthenticationPrincipal UserDetails principal) {
+        User u = service.user(principal.getUsername());
+        if (!access.canDelete(u, sheet)) throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Only an admin can delete rows");
+        // a customer or client: a test one goes with everything linked to it, a real one is kept while it has jobs
+        Map<String, Object> cascade = testCleanup.deleteFromTab(sheet, key, u);
+        if (cascade != null) return ResponseEntity.ok(cascade);
+        service.delete(sheet, key, u);
         return ResponseEntity.noContent().build();
     }
 

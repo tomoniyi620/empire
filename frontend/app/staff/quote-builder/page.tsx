@@ -51,7 +51,8 @@ export default function QuoteBuilderPage() {
   const [installFee, setInstallFee] = useState('')
 
   useEffect(() => {
-    if (!panel && panels.length) setPanel(String(panels[0].item_code))
+    // suggested panel counts are built on 620 W panels
+    if (!panel && panels.length) setPanel(String((panels.find((p) => String(p.item_code) === 'PV-620') || panels.find((p) => Number(p.capacity_w_kva_kwh) === 620) || panels[0]).item_code))
   }, [panels, panel])
 
   const input = useMemo(() => ({

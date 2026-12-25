@@ -65,6 +65,18 @@ public class PaymentDocController {
     }
 
     /** The proof of payment linked to one record, or {} when there is none. */
+    /** The customer payment to record from this document, filled in. */
+    @GetMapping("/{id}/new-payment")
+    public Map<String, Object> newPayment(@PathVariable Long id, @AuthenticationPrincipal UserDetails p) {
+        return service.newPayment(user(p), id);
+    }
+
+    /** Links every unmatched document that has one sure payment record. */
+    @PostMapping("/auto-match")
+    public Map<String, Object> autoMatch(@RequestParam(required = false) String business, @AuthenticationPrincipal UserDetails p) {
+        return service.autoMatch(user(p), business);
+    }
+
     @GetMapping("/for")
     public Map<String, Object> forRecord(@RequestParam String sheet, @RequestParam String key, @AuthenticationPrincipal UserDetails p) {
         return service.forRecord(user(p), sheet, key);

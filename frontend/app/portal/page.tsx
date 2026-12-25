@@ -184,7 +184,11 @@ function PortalLauncher({ o }: { o: Overview }) {
   const unread = Number(o.unreadMessages || 0)
   const quick: App[] = []
   if (PAYING_ROLES.includes(o.role)) quick.push({ key: 'portal-proof', href: '/portal/payments/', title: 'Send proof of payment' })
+  // quotes, invoices, receipts, purchase orders and work orders from Empire, to download and print
+  if (['CUSTOMER', 'SUPPLIER', 'TECHNICIAN', 'AUTO_CUSTOMER', 'AUTO_CLIENT', 'AUTO_VENDOR'].includes(o.role))
+    quick.push({ key: 'portal-empire-docs', href: '/portal/documents/', title: 'Your documents' })
   quick.push({ key: 'portal-messages', href: '/portal/messages/', title: 'Message Empire', badge: unread || undefined, note: unread ? `${unread} unread` : undefined })
+  if (o.role === 'CUSTOMER') quick.push({ key: 'portal-quotes', href: '/portal/quotes/', title: 'Your quotations' })
   if (o.role === 'CUSTOMER') quick.push({ key: 'portal-problem', href: formHref('ISSUE_REPORT'), title: 'Report a problem' })
   if (o.role === 'MARKETER') quick.push({ key: 'portal-simulator', href: '/portal/solar-needs/', title: 'Solar energy audit' })
   quick.push({ key: 'portal-feedback', href: formHref('FEEDBACK'), title: 'Give feedback' })
@@ -312,8 +316,10 @@ function Customer({ o }: { o: Overview }) {
             {(o.payments as any[]).slice().reverse().map((p) => (
               <li key={p.payment_id} className="flex justify-between px-3 py-2 text-sm">
                 <span>{fmtDate(p.date)} <span className="text-[11px] text-gray-500">· {p.payment_type}</span>
-                  {p.payment_status && p.payment_status !== 'Confirmed' && <span className="ml-1 text-[11px] text-amber-700">· being confirmed</span>}</span>
-                <span className="text-empire-navy">{fmtMoney(p.amount)}</span>
+                  {/^(Rejected|Reversed)$/i.test(p.payment_status || '')
+                    ? <span className="ml-1 text-[11px] text-red-700">· not accepted, not counted (see Proof of payment)</span>
+                    : p.payment_status && p.payment_status !== 'Confirmed' && <span className="ml-1 text-[11px] text-amber-700">· being confirmed</span>}</span>
+                <span className={/^(Rejected|Reversed)$/i.test(p.payment_status || '') ? 'text-gray-400 line-through' : 'text-empire-navy'}>{fmtMoney(p.amount)}</span>
               </li>
             ))}
           </ul>

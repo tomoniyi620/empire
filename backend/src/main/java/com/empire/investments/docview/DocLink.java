@@ -55,6 +55,13 @@ public class DocLink {
     @Column(name = "last_notified_at")
     private LocalDateTime lastNotifiedAt;
 
+    /** "keep": filed for the person's portal when staff printed or saved it; blank: sent as a link. */
+    @Column(length = 10)
+    private String purpose;
+
+    public String getPurpose() { return purpose; }
+    public void setPurpose(String v) { purpose = v; }
+
     public Long getId() { return id; }
     public String getToken() { return token; }
     public void setToken(String token) { this.token = token; }

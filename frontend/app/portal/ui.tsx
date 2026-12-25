@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
 import { FileText, Paperclip, Trash2 } from 'lucide-react'
+import ClearDate from '@/components/ClearDate'
 import { errorMessage } from '@/lib/ops'
 import { markPasswordChanged } from '@/lib/auth'
 import { changePassword, deleteDoc, openDoc, uploadDoc, STATUS_LABEL, STATUS_TONE, type PortalDoc, type Submission } from '@/lib/portal'
@@ -49,6 +50,11 @@ export function Field({ label, name, values, set, disabled, required, type = 'te
         </select>
       ) : type === 'textarea' ? (
         <textarea rows={2} value={v} onChange={(e) => set(name, e.target.value)} disabled={disabled} className={inputCls} placeholder={placeholder} />
+      ) : type === 'date' ? (
+        <span className="flex items-stretch gap-1">
+          <input type="date" value={v} onChange={(e) => set(name, e.target.value)} disabled={disabled} className={inputCls} />
+          {!required && <ClearDate value={v} onClear={() => set(name, '')} disabled={disabled} />}
+        </span>
       ) : (
         <input type={type === 'number' ? 'text' : type} inputMode={type === 'number' ? 'decimal' : type === 'tel' ? 'tel' : undefined}
           value={v} onChange={(e) => set(name, e.target.value)} disabled={disabled} className={inputCls} placeholder={placeholder} />

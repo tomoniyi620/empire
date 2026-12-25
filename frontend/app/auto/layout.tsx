@@ -87,6 +87,7 @@ export default function AutoLayout({ children }: { children: React.ReactNode }) 
               {(admin || worksInSolar(user)) && <Link href="/auto/" aria-current="page" className="tap text-xs font-semibold text-empire-gold px-1.5 py-1">Automobile</Link>}
               {hasPortal(user) && <Link href="/portal/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
               <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+              <Link href="/staff/account/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My account</Link>
             </div>
             <SiteShare withDocs />
             <TalkIcon base="/auto" />
@@ -100,6 +101,7 @@ export default function AutoLayout({ children }: { children: React.ReactNode }) 
           {(admin || worksInSolar(user)) && <Link href="/auto/" aria-current="page" className="tap text-xs font-semibold text-empire-gold px-1.5 py-1">Automobile</Link>}
           {hasPortal(user) && <Link href="/portal/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
           <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+              <Link href="/staff/account/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My account</Link>
         </div>
       </header>
 
