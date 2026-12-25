@@ -132,4 +132,72 @@ class PricingAndCheckInTest {
         a.setStatus(200);
         return a;
     }
+
+    @Test
+    void partsEmpireMakesOrTheTechnicianBuysAreNotOrdered() {
+        assertTrue(WorkOrderStock.notBought(row("category", "Shut-off device", "not_ordered", "Made by Empire"), "SD-CTRL"));
+        assertTrue(WorkOrderStock.notBought(row("category", "Accessory", "not_ordered", "Technician buys locally"), "ACC-CONS"));
+        assertTrue(WorkOrderStock.notBought(row("category", "Service"), "SVC-INSTALL"));
+        assertFalse(WorkOrderStock.notBought(row("category", "Accessory"), "ACC-DB"));
+    }
+
+    @Test
+    void purchaseOrdersUseMercyViewPricesAndCarryAnEstimatedLogisticsLine() throws Exception {
+        JsonNode schema = res("ops/ops-schema.json");
+        ObjectNode settings = (ObjectNode) schema.get("settings").deepCopy();
+        Map<String, List<Map<String, Object>>> d = seed(schema);
+        d.get("Items").add(row("item_code", "FX-T1", "description", "(training) Extinguisher", "category", "Accessory", "standard_unit_cost", 20_000));
+        d.get("Items").add(row("item_code", "FX-T1m", "description", "(training) Extinguisher", "category", "Accessory", "standard_unit_cost", 14_000));
+        d.get("Items").add(row("item_code", "PV-T1", "description", "(training) Panel", "category", "Panel", "make", "Longi", "standard_unit_cost", 130_000));
+        d.get("Items").add(row("item_code", "PV-T1Lm", "description", "(training) LONGi panel", "category", "Panel", "make", "Longi", "standard_unit_cost", 126_000));
+        d.get("Items").add(row("item_code", "PV-T1Am", "description", "(training) Aiko panel", "category", "Panel", "make", "Aiko", "standard_unit_cost", 126_500));
+        d.get("Items").add(row("item_code", OpsCalculator.LOGISTICS_CODE, "description", "Logistics and delivery", "category", "Service", "standard_unit_cost", 25_000));
+        d.get("Suppliers").add(row("supplier_name", "Mercy View Energy (training)"));
+        d.get("Suppliers").add(row("supplier_name", "(training) Test Supplier", "prices_from", "Mercy View Energy (training)"));
+        d.get("Suppliers").add(row("supplier_name", "(training) Other Supplier"));
+        for (String[] po : new String[][]{{"PO-9001", "(training) Test Supplier"}, {"PO-9002", "(training) Other Supplier"}}) {
+            d.get("Purchase_Orders").add(row("po_no", po[0], "supplier", po[1], "order_state", "Sent"));
+            d.get("PO_Lines").add(row("po_no", po[0], "item_code", "FX-T1", "qty_ordered", 2));
+            d.get("PO_Lines").add(row("po_no", po[0], "item_code", "PV-T1", "qty_ordered", 8));
+            d.get("PO_Lines").add(row("po_no", po[0], "item_code", OpsCalculator.LOGISTICS_CODE, "qty_ordered", 1));
+        }
+        d.get("PO_Lines").add(row("po_no", "PO-9001", "item_code", OpsCalculator.LOGISTICS_CODE, "qty_ordered", 1, "unit_cost_override", 18_000, "_tag", "actual"));
+        new OpsCalculator(d, settings, schema.get("packages"), TODAY).run();
+        Map<String, Double> unit = new HashMap<>();
+        Map<String, Double> out = new HashMap<>();
+        for (Map<String, Object> l : d.get("PO_Lines")) {
+            String k = OpsCalculator.str(l, "po_no") + "|" + OpsCalculator.str(l, "item_code") + (l.containsKey("_tag") ? "|actual" : "");
+            unit.put(k, OpsCalculator.num(l, "unit_cost_used"));
+            out.put(k, OpsCalculator.num(l, "qty_outstanding"));
+        }
+        assertEquals(14_000, unit.get("PO-9001|FX-T1"), 0.5, "priced from Mercy View: the Items cost of the code with m");
+        assertEquals(126_000, unit.get("PO-9001|PV-T1"), 0.5, "a panel at Mercy View's LONGi price");
+        assertEquals(20_000, unit.get("PO-9002|FX-T1"), 0.5, "another supplier: the Items cost");
+        assertEquals(130_000, unit.get("PO-9002|PV-T1"), 0.5);
+        assertEquals(25_000, unit.get("PO-9001|" + OpsCalculator.LOGISTICS_CODE), 0.5, "logistics: the estimate");
+        assertEquals(18_000, unit.get("PO-9001|" + OpsCalculator.LOGISTICS_CODE + "|actual"), 0.5, "logistics: the actual cost once typed");
+        assertEquals(0, out.get("PO-9001|" + OpsCalculator.LOGISTICS_CODE), 0.5, "logistics is never waiting to be received");
+        assertEquals(8, out.get("PO-9001|PV-T1"), 0.5);
+        // the customer's price is untouched: Items still holds 130,000 for the panel
+        Map<String, Object> panel = d.get("Items").stream().filter(r -> "PV-T1".equals(r.get("item_code"))).findFirst().orElseThrow();
+        assertEquals(130_000, OpsCalculator.num(panel, "standard_unit_cost"), 0.5);
+    }
+
+    @Test
+    void preTaskCheckSaysWhetherTheTaskMayStart() {
+        Map<String, List<Map<String, Object>>> d = new HashMap<>();
+        d.put("Pre_Task_Assessments", new ArrayList<>(List.of(
+                row("task", "Panel mounting on a roof"),
+                row("task", "Panel mounting on a roof", "checks_done", "✓ Ladder inspected"),
+                row("task", "Panel mounting on a roof", "checks_done", "✓ Ladder inspected", "safe_to_start", "Yes"),
+                row("task", "Panel mounting on a roof", "checks_done", "✓ Ladder inspected", "safe_to_start", "No"),
+                row("task", "Other", "checks_done", "✓ PPE", "safe_to_start", "Yes", "other_hazards", "Dog on site"))));
+        new SafetyCalculator(d, null, TODAY).run();
+        List<String> st = d.get("Pre_Task_Assessments").stream().map(r -> OpsCalculator.str(r, "status")).toList();
+        assertEquals("Do the checklist", st.get(0));
+        assertEquals("Answer: safe to start?", st.get(1));
+        assertEquals("Safe to start", st.get(2));
+        assertTrue(st.get(3).startsWith("STOP"), st.get(3));
+        assertEquals("Add the controls for the other hazards", st.get(4));
+    }
 }

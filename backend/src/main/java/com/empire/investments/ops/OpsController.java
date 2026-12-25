@@ -437,7 +437,7 @@ public class OpsController {
         }
         if (admin || depts.contains("SAFETY")) {
             Map<String, Object> s = new LinkedHashMap<>();
-            long incidents = 0, actions = 0, stopWork = 0, permits = 0, permitsLate = 0, ppe = 0, equipment = 0, talks = 0;
+            long incidents = 0, actions = 0, stopWork = 0, permits = 0, permitsLate = 0, ppe = 0, equipment = 0, talks = 0, preTasks = 0, notSafe = 0;
             for (Map<String, Object> r : d.get("HSE_Incidents"))
                 if (!"Closed".equals(OpsCalculator.str(r, "incident_status")) && OpsCalculator.has(r, "description")) incidents++;
             for (Map<String, Object> r : d.get("Safety_Inspections")) {
@@ -467,7 +467,14 @@ public class OpsController {
             s.put("permitsExpired", permitsLate);
             s.put("ppeToReplace", ppe);
             s.put("equipmentDue", equipment);
+            for (Map<String, Object> r : d.getOrDefault("Pre_Task_Assessments", List.of())) {
+                LocalDate dt = OpsCalculator.date(r, "date");
+                if (dt != null && dt.getYear() == today.getYear() && dt.getMonth() == today.getMonth()) preTasks++;
+                if (OpsCalculator.str(r, "status").startsWith("STOP") && dt != null && !dt.isBefore(today.minusDays(7))) notSafe++;
+            }
             s.put("toolboxTalksThisMonth", talks);
+            s.put("preTasksThisMonth", preTasks);
+            s.put("preTasksNotSafe", notSafe);
             out.put("SAFETY", s);
         }
         if (admin || depts.contains("ACCOUNTS")) {

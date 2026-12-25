@@ -5922,6 +5922,18 @@
      "adminOnly": true
     },
     {
+     "key": "prices_from",
+     "label": "Price POs from this supplier's price list (blank: its own)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "ref": {
+      "sheet": "Suppliers",
+      "col": "B"
+     },
+     "type": "ref"
+    },
+    {
      "key": "notes",
      "label": "Notes",
      "col": "O",
@@ -6566,6 +6578,19 @@
      "col": "N",
      "input": true,
      "type": "text"
+    },
+    {
+     "key": "not_ordered",
+     "label": "Not ordered on POs (left off automatic purchase orders; can still be added by hand)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Made by Empire",
+      "Technician buys locally",
+      "Not needed (built into another part)"
+     ]
     }
    ],
    "keyCol": "item_code"

@@ -19,6 +19,7 @@ import CheckInMessage from './CheckInMessage'
 import AssessmentMessage from './AssessmentMessage'
 import PoReceive from './PoReceive'
 import BoxLink from './BoxLink'
+import { PreTaskChecklist, ToolboxTalkMaterial } from '@/components/hse/SafetyMaterial'
 import { whereAmI } from '@/components/LabelPhoto'
 import ClearDate from '@/components/ClearDate'
 import { getAuthUser } from '@/lib/auth'
@@ -214,7 +215,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
 
   // HSE forms at a job: choosing the work order fills Location with the job's address (the work order's site address,
   // else the customer's address) and the business; "Use where I am" puts in the phone's GPS position instead
-  const isHse = ['Safety_Inspections', 'Permits_To_Work', 'Toolbox_Talks', 'HSE_Incidents'].includes(sheet.name)
+  const isHse = ['Safety_Inspections', 'Permits_To_Work', 'Toolbox_Talks', 'Pre_Task_Assessments', 'HSE_Incidents'].includes(sheet.name)
   const hseWo = isHse && editable ? String(values.work_order || '') : ''
   const hseWoQ = useQuery({ queryKey: ['ops-rows', 'Work_Orders'], queryFn: () => getRows('Work_Orders'), staleTime: 60_000, enabled: !!hseWo })
   const hseCustQ = useQuery({ queryKey: ['ops-rows', 'Customers'], queryFn: () => getRows('Customers'), staleTime: 60_000, enabled: !!hseWo, retry: false })
@@ -728,6 +729,11 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
             </div>
           )}
 
+          {sheet.name === 'Toolbox_Talks' && <ToolboxTalkMaterial topic={values.topic} base={base} />}
+          {sheet.name === 'Pre_Task_Assessments' && (
+            <PreTaskChecklist task={values.task} checksDone={values.checks_done} editable={editable} base={base}
+              onChange={(t) => setValues((p) => ({ ...p, checks_done: t }))} />
+          )}
           {isWo && !isNew && row?.wo_no && <WoStock woNo={String(row.wo_no)} dirty={linesDirty} />}
           {isWo && !isNew && row?.customer && <CheckInMessage meta={meta} customer={String(row.customer)} completedOn={row.actual_completion ? String(row.actual_completion) : undefined} />}
           {isPo && !isNew && row?.po_no && <PoReceive poNo={String(row.po_no)} dirty={linesDirty} />}

@@ -56,10 +56,11 @@ function reached(s: Saved, field: string, ...to: string[]) {
   return s.isNew !== false ? true : v(s.before?.[field]) !== now
 }
 
-/** Safety for a job on site: the permit to work, the toolbox talk and the site inspection, tied to the work order. */
+/** Safety for a job on site: the permit to work, the toolbox talk, the pre-task check and the site inspection, tied to the work order. */
 const safetyForJob = (base: string, wo: string, site: string, team: string): Step[] => [
   { label: 'Permit to work (HSE)', note: 'Roof, electrical isolation or battery work', href: newRow(base, 'Permits_To_Work', { date: today(), business: 'Solar', work_order: wo, location: site, team, work_type: 'Roof work / working at height' }) },
   { label: 'Toolbox talk before starting (HSE)', href: newRow(base, 'Toolbox_Talks', { date: today(), business: 'Solar', work_order: wo, location: site, led_by: team, topic: 'Working at height and ladders' }) },
+  { label: 'Pre-task check before each task (HSE)', note: 'A short checklist: safe to start?', href: newRow(base, 'Pre_Task_Assessments', { date: today(), business: 'Solar', work_order: wo, location: site, done_by: team, task: 'Panel mounting on a roof' }) },
   { label: 'Site safety inspection (HSE)', href: newRow(base, 'Safety_Inspections', { date: today(), business: 'Solar', work_order: wo, location: site, inspection_type: 'Roof / site before installation' }) },
 ]
 

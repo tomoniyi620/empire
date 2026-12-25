@@ -22,6 +22,12 @@ public class OpsCalculator {
 
     /** Cash price, maintenance fee and BOM column key for each package name. */
     private final Map<String, Double> packagePrice = new HashMap<>();
+    /** The logistics and delivery line every purchase order carries: an estimate until the actual cost is typed. */
+    static final String LOGISTICS_CODE = "SVC-PODEL";
+
+    static boolean isMercyView(String supplier) {
+        return supplier != null && supplier.toLowerCase(Locale.ROOT).replace(" ", "").contains("mercyview");
+    }
     /** Cost plus the markup, before rounding and before any approved price change. */
     private final Map<String, Double> basePrice = new HashMap<>();
     private final Map<Long, Double> factorCache = new HashMap<>();
@@ -865,6 +871,24 @@ public class OpsCalculator {
 
         // Purchase order lines and purchase orders
         Map<String, Map<String, Object>> poById = index("Purchase_Orders", "po_no");
+        Map<String, Map<String, Object>> priceSuppliers = index("Suppliers", "supplier_name");
+        Map<String, Map<String, Object>> likeIndex = new HashMap<>();
+        java.util.function.Function<Map<String, Object>, String> likeKey = it -> {
+            String make = str(it, "make").trim().toLowerCase(Locale.ROOT);
+            // a make like "Longi / Aiko / Solar Plus" is no one make
+            if (make.isEmpty() || make.contains("/") || num(it, "capacity_w_kva_kwh") <= 0) return null;
+            return str(it, "category").toLowerCase(Locale.ROOT) + "|" + make + "|" + num(it, "capacity_w_kva_kwh");
+        };
+        for (Map<String, Object> sp : supplierPrice.values()) {
+            Map<String, Object> it = items.get(str(sp, "item_code"));
+            String k = it == null ? null : likeKey.apply(it);
+            if (k != null) likeIndex.putIfAbsent(str(sp, "supplier").toLowerCase(Locale.ROOT) + "|" + k, sp);
+        }
+        java.util.function.BiFunction<String, String, Map<String, Object>> likePrice = (sup, code) -> {
+            Map<String, Object> it = items.get(code);
+            String k = it == null || sup.isEmpty() ? null : likeKey.apply(it);
+            return k == null ? null : likeIndex.get(sup.toLowerCase(Locale.ROOT) + "|" + k);
+        };
         for (Map<String, Object> r : rows("PO_Lines")) {
             String code = str(r, "item_code");
             if (code.isEmpty()) continue;
@@ -873,9 +897,31 @@ public class OpsCalculator {
             // the cost: typed on the line, else the PO supplier's latest price list (for a sized line: its price for the
             // item in that size), else Items (the item in that size, else the general item)
             String supplier = lookupStr(poById, str(r, "po_no"), "supplier");
-            Map<String, Object> sp = asSized.isEmpty() ? supplierPrice.get(supplier + "|" + code) : supplierPrice.get(supplier + "|" + asSized);
+            String priced = asSized.isEmpty() ? code : asSized;
+            Map<String, Object> sp = supplierPrice.get(supplier + "|" + priced);
+            // a supplier priced from another's list (e.g. the test supplier from Mercy View's)
+            String from = lookupStr(priceSuppliers, supplier, "prices_from");
+            if (sp == null && !from.isEmpty() && !from.equalsIgnoreCase(supplier)) sp = supplierPrice.get(from + "|" + priced);
+            // no price for this code: the supplier's price for the same part under another of our codes (same make,
+            // category and size, e.g. the package's PV-620 LONGi panel at Mercy View's LONGi price for PV-620Lm)
+            if (sp == null) sp = likePrice.apply(supplier, priced);
+            if (sp == null && !from.isEmpty()) sp = likePrice.apply(from, priced);
+            boolean logistics = LOGISTICS_CODE.equalsIgnoreCase(code);
+            // Mercy View's price is kept in Items under the code with "m" on the end (FX-BB -> FX-BBm, ACC-VREG ->
+            // ACC-VREGm; a panel: its LONGi one, PV-620 -> PV-620Lm). Used for Mercy View and suppliers priced from it.
+            String mercyCode = null;
+            if (sp == null && !logistics && (isMercyView(supplier) || isMercyView(from))) {
+                for (String c : new String[]{priced + "m", priced + "Lm"})
+                    if (!c.equalsIgnoreCase(priced) && num(items.getOrDefault(c, Map.of()), "standard_unit_cost") > 0
+                            && (c.endsWith("Lm") ? "Panel".equalsIgnoreCase(lookupStr(items, code, "category")) : true)) { mercyCode = c; break; }
+            }
             double unit;
-            if (has(r, "unit_cost_override")) { unit = num(r, "unit_cost_override"); put(r, "cost_from", "Typed on the line"); }
+            if (logistics) {
+                // an estimate until the real cost is typed on the line
+                if (has(r, "unit_cost_override")) { unit = num(r, "unit_cost_override"); put(r, "cost_from", "Actual cost (typed on the line)"); }
+                else { unit = num(items.getOrDefault(code, Map.of()), "standard_unit_cost"); put(r, "cost_from", "ESTIMATE (Items cost of " + LOGISTICS_CODE + "): type the actual cost when it is known"); }
+            }
+            else if (has(r, "unit_cost_override")) { unit = num(r, "unit_cost_override"); put(r, "cost_from", "Typed on the line"); }
             else if (sp != null) {
                 unit = num(sp, "unit_cost_excl_vat");
                 LocalDate d = date(sp, "price_list_date");
@@ -886,6 +932,9 @@ public class OpsCalculator {
                 // the supplier sells it by the yard: say how many yards the metres are
                 if (yards && num(r, "qty_ordered") > 0)
                     put(r, "description", str(r, "description") + String.format(Locale.ROOT, " (%s m = order %d yards)", BuildList.fmt(num(r, "qty_ordered")), (long) Math.ceil(num(r, "qty_ordered") / YARD_M - 1e-9)));
+            } else if (mercyCode != null) {
+                unit = num(items.getOrDefault(mercyCode, Map.of()), "standard_unit_cost");
+                put(r, "cost_from", "Mercy View price (Items " + items.get(mercyCode).get("item_code") + ")");
             } else if (!asSized.isEmpty()) { unit = num(items.getOrDefault(asSized, Map.of()), "standard_unit_cost"); put(r, "cost_from", "Items cost of " + asSized); }
             else if (!size.isEmpty() && !BuildList.sizesFor(code).isEmpty()) {
                 unit = num(items.getOrDefault(code, Map.of()), "standard_unit_cost");
@@ -899,7 +948,9 @@ public class OpsCalculator {
             put(r, "line_total_incl_vat", line + lv);
             String state = lookupStr(poById, str(r, "po_no"), "order_state");
             put(r, "po_state", state);
-            put(r, "qty_outstanding", "Cancelled".equalsIgnoreCase(state) ? 0 : Math.max(0, num(r, "qty_ordered") - num(r, "qty_received")));
+            // a service (logistics and delivery) is paid, not received into stock
+            boolean service = logistics || "Service".equalsIgnoreCase(lookupStr(items, code, "category"));
+            put(r, "qty_outstanding", "Cancelled".equalsIgnoreCase(state) || service ? 0 : Math.max(0, num(r, "qty_ordered") - num(r, "qty_received")));
         }
         Map<String, List<Map<String, Object>>> poLines = group("PO_Lines", "po_no");
         Map<String, Map<String, Object>> suppliersByName = index("Suppliers", "supplier_name");
@@ -909,8 +960,11 @@ public class OpsCalculator {
             List<Map<String, Object>> l = poLines.get(str(r, "po_no"));
             put(r, "supplier_id", lookupStr(suppliersByName, str(r, "supplier"), "supplier_id"));
             double sub = sum(l, "line_total_excl_vat"), pv = sum(l, "vat"), total = sub + pv;
-            double qo = sum(l, "qty_ordered");
-            double qr = has(r, "qty_received") ? num(r, "qty_received") : sum(l, "qty_received");
+            // goods only: a logistics and delivery line is never "received"
+            List<Map<String, Object>> goods = l == null ? null : l.stream()
+                    .filter(x -> !LOGISTICS_CODE.equalsIgnoreCase(str(x, "item_code")) && !"Service".equalsIgnoreCase(lookupStr(items, str(x, "item_code"), "category"))).toList();
+            double qo = sum(goods, "qty_ordered");
+            double qr = has(r, "qty_received") ? num(r, "qty_received") : sum(goods, "qty_received");
             put(r, "subtotal_excl_vat", sub);
             put(r, "vat", pv);
             put(r, "total_incl_vat", total);

@@ -39,6 +39,7 @@ public class SafetyCalculator {
     public void run() {
         inspections();
         permits();
+        preTask();
         ppe();
         equipment();
     }
@@ -66,6 +67,19 @@ public class SafetyCalculator {
             else if (!has(r, "controls")) st = "Add the controls before work starts";
             else if (until != null && until.isBefore(today)) st = "Expired: close or renew";
             else st = "Open";
+            r.put("status", st);
+        }
+    }
+
+    /** A pre-task check: the checklist done and "Safe to start" answered; No means stop until it is fixed. */
+    private void preTask() {
+        for (Map<String, Object> r : rows("Pre_Task_Assessments")) {
+            String safe = str(r, "safe_to_start"), st;
+            if ("no".equalsIgnoreCase(safe)) st = "STOP: not safe to start" + (has(r, "stop_reason") ? "" : " (say what must be fixed)");
+            else if (!has(r, "checks_done")) st = "Do the checklist";
+            else if (safe.isEmpty()) st = "Answer: safe to start?";
+            else if (has(r, "other_hazards") && !has(r, "controls")) st = "Add the controls for the other hazards";
+            else st = "Safe to start";
             r.put("status", st);
         }
     }

@@ -39,6 +39,15 @@ public class WorkOrderStock {
 
     // ------------------------------------------------------------------ parts list
 
+    /**
+     * Never put on a purchase order by the app: services (installation, discounts) and parts Empire makes itself
+     * (Items "Not ordered on POs": made by Empire, e.g. the SD-CTRL control switch, or bought locally by the technician, e.g. ACC-CONS consumables). They can still be typed onto a PO by hand.
+     */
+    static boolean notBought(Map<String, Object> item, String code) {
+        return "Service".equalsIgnoreCase(str(item, "category")) || code.toUpperCase(Locale.ROOT).startsWith("SVC-")
+                || has(item, "not_ordered");
+    }
+
     /** The parts a work order for this sale should carry (item code, qty), and where they come from. */
     public static Map<String, Object> partsFor(Map<String, List<Map<String, Object>>> all, JsonNode packages, String saleId) {
         Map<String, Object> sale = find(all, "Sales", "sale_id", saleId);
@@ -232,7 +241,7 @@ public class WorkOrderStock {
         for (Map<String, Object> l : all.getOrDefault("WO_Lines", List.of())) {
             if (!woNo.equalsIgnoreCase(str(l, "wo_no")) || !has(l, "item_code")) continue;
             String code = str(l, "item_code");
-            if ("Service".equalsIgnoreCase(str(items.getOrDefault(code.toLowerCase(Locale.ROOT), Map.of()), "category"))) continue;  // installation, discounts: not bought
+            if (notBought(items.getOrDefault(code.toLowerCase(Locale.ROOT), Map.of()), code)) continue;  // installation, discounts, made by Empire: not bought
             need.merge(code + "|" + str(l, "size"), Math.max(0, num(l, "qty_required") - num(l, "qty_issued")), Double::sum);
         }
         Map<String, Double> order = new LinkedHashMap<>();

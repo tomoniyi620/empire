@@ -71,6 +71,8 @@ public class OpsWorkflow {
             }
             case "Extended_Warranty" -> warrantyRegister.syncAfterCommit(by);  // bought after installation: added to the register
             case "Purchase_Orders" -> {
+                // every purchase order carries a logistics and delivery line: an estimate until the actual cost is typed
+                if (before.isEmpty()) logisticsLine(key, by);
                 // set to Confirmed by hand: everything still to come is received into stock
                 String os = str(now, "order_state");
                 if ("Confirmed".equalsIgnoreCase(os) && !"Confirmed".equalsIgnoreCase(str(before, "order_state")) && !before.isEmpty())
@@ -693,5 +695,21 @@ public class OpsWorkflow {
         if (after > 0.5 || after + num(pay, "amount_received") <= 0.5) return;   // not this payment that cleared it
         notifier.send(autoStaff(), by, "Fully paid: " + car + " (" + str(sale, "buyer_name") + ")",
                 str(sale, "vehicle") + " is paid in full. Release the car and its papers.", AUTO + "Auto_Sales&k=" + car);
+    }
+
+    /** Adds the logistics and delivery line to a new purchase order (once; the estimate is the Items cost of SVC-PODEL). */
+    void logisticsLine(String poNo, String by) {
+        try {
+            for (Map<String, Object> l : service.computedAll().getOrDefault("PO_Lines", List.of()))
+                if (poNo.equalsIgnoreCase(str(l, "po_no")) && OpsCalculator.LOGISTICS_CODE.equalsIgnoreCase(str(l, "item_code"))) return;
+            Map<String, Object> v = new LinkedHashMap<>();
+            v.put("po_no", poNo);
+            v.put("item_code", OpsCalculator.LOGISTICS_CODE);
+            v.put("qty_ordered", 1);
+            v.put("notes", "Estimated cost: update when the actual cost is known");
+            service.systemCreate("PO_Lines", v, by);
+        } catch (Exception e) {
+            org.slf4j.LoggerFactory.getLogger(OpsWorkflow.class).warn("Could not add the logistics line to {}: {}", poNo, e.getMessage());
+        }
     }
 }

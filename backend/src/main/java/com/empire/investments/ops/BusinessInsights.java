@@ -377,8 +377,8 @@ final class BusinessInsights {
         PACKAGES.put("starter_1_bed", "Starter (1 bed)"); PACKAGES.put("standard_2_bed", "Standard (2 bed)"); PACKAGES.put("premium_3_bed", "Premium (3 bed)");
         PACKAGES.put("heavy_4_bed", "Heavy (4 bed)"); PACKAGES.put("heavy_5_bed", "Heavy (5 bed)");
     }
-    /** Item categories bought abroad, priced in dollars. */
-    private static final Set<String> IMPORTED = Set.of("panel", "inverter", "battery", "monitoring", "shut-off device");
+    /** Item categories bought abroad, priced in dollars (the shut-off control switch is made by Empire). */
+    private static final Set<String> IMPORTED = Set.of("panel", "inverter", "battery", "monitoring");
 
     /** The newest row with a value for k, and the newest one at least 3 months older (for the change). */
     private static Map<String, Object>[] latestAnd3m(List<Map<String, Object>> rows, String k) {
@@ -466,7 +466,7 @@ final class BusinessInsights {
                     col("pb_petrol", "Pays back vs a petrol generator (months)", "number"),
                     col("pb_diesel", "Pays back vs a diesel generator (months)", "number")), pk, null),
                     "A generator running " + fmt(hours) + " hours a day: petrol " + fmt(petrolLph) + " litre/hour, diesel " + fmt(dieselLph)
-                            + " litres/hour (Settings). Imported parts: panels, inverters, batteries, monitoring and shut-off devices."));
+                            + " litres/hour (Settings). Imported parts: panels, inverters, batteries and monitoring."));
 
             if (!Double.isNaN(fxMove) && Math.abs(fxMove) >= 0.02) {
                 boolean weaker = fxMove > 0;

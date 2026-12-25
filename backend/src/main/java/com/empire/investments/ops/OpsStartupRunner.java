@@ -77,6 +77,65 @@ public class OpsStartupRunner implements ApplicationRunner {
         constructionPictureOnce();
         buildRulesOnce();
         mercyViewItemsOnce();
+        notOrderedAndLongiOnce();
+    }
+
+    /**
+     * Once (asked for by the owner on 2026-12-25): SD-CTRL is made by Empire, ACC-CONS consumables are bought locally
+     * by the technician and ACC-BMS is built into the batteries, so none goes onto a purchase order by itself; quotes always use LONGi panels, so the
+     * package panel PV-620 is LONGi and the LONGi item says so in its name; test suppliers price their purchase orders
+     * from Mercy View's price list. Only rows still as they were are changed.
+     */
+    private void notOrderedAndLongiOnce() {
+        String name = "not-ordered-longi-2026-12-25";
+        String by = "app (owner's item rules)";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = 0;
+            for (java.util.Map<String, Object> it : service.computedAll().getOrDefault("Items", List.of())) {
+                String code = OpsCalculator.str(it, "item_code"), key = OpsCalculator.str(it, "_key");
+                java.util.Map<String, Object> v = new java.util.LinkedHashMap<>();
+                if (code.toUpperCase(java.util.Locale.ROOT).startsWith("SD-CTRL") && !OpsCalculator.has(it, "not_ordered")) v.put("not_ordered", "Made by Empire");
+                if (code.equalsIgnoreCase("ACC-CONS") && !OpsCalculator.has(it, "not_ordered")) v.put("not_ordered", "Technician buys locally");
+                // batteries ship with their BMS built in
+                if (code.equalsIgnoreCase("ACC-BMS") && !OpsCalculator.has(it, "not_ordered")) v.put("not_ordered", "Not needed (built into another part)");
+                String make = OpsCalculator.str(it, "make"), desc = OpsCalculator.str(it, "description");
+                boolean pkgPanel = code.equalsIgnoreCase("PV-620") && "Panel".equalsIgnoreCase(OpsCalculator.str(it, "category"));
+                if (pkgPanel && !make.equalsIgnoreCase("Longi")) v.put("make", "Longi");
+                if ((pkgPanel || (make.equalsIgnoreCase("Longi") && "Panel".equalsIgnoreCase(OpsCalculator.str(it, "category"))))
+                        && !desc.toLowerCase(java.util.Locale.ROOT).contains("longi") && !desc.isEmpty())
+                    v.put("description", "LONGi " + desc);
+                if (v.isEmpty()) continue;
+                service.systemUpdate("Items", key, v, by);
+                n++;
+            }
+            // the logistics and delivery line on every purchase order: its Items cost is the estimate
+            java.util.Map<String, java.util.Map<String, Object>> byCode = new java.util.HashMap<>();
+            for (java.util.Map<String, Object> it : service.computedAll().getOrDefault("Items", List.of()))
+                byCode.putIfAbsent(OpsCalculator.str(it, "item_code").toLowerCase(java.util.Locale.ROOT), it);
+            n += newItem(byCode, OpsCalculator.LOGISTICS_CODE, "Logistics and delivery (estimated cost: update when the actual cost is known)", "Service", null,
+                    "Logistics", null, "trip", 20000, "Estimate for each purchase order: set your usual figure here", by);
+            // test suppliers price their POs from Mercy View's price list (purchase orders only; customer prices never change)
+            List<java.util.Map<String, Object>> sups = service.computedAll().getOrDefault("Suppliers", List.of());
+            String mercy = "";
+            for (java.util.Map<String, Object> x : sups)
+                if (OpsCalculator.str(x, "supplier_name").toLowerCase(java.util.Locale.ROOT).contains("mercy view") && !"Yes".equalsIgnoreCase(OpsCalculator.str(x, "test_account"))) {
+                    mercy = OpsCalculator.str(x, "supplier_name");
+                    break;
+                }
+            if (!mercy.isEmpty()) for (java.util.Map<String, Object> x : sups)
+                if ("Yes".equalsIgnoreCase(OpsCalculator.str(x, "test_account")) && !OpsCalculator.has(x, "prices_from")) {
+                    service.systemUpdate("Suppliers", OpsCalculator.str(x, "_key"), java.util.Map.of("prices_from", mercy), by);
+                    n++;
+                }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Item rules (not ordered on POs, LONGi panels, test suppliers priced from {}): {} change(s)", mercy.isEmpty() ? "no Mercy View supplier" : mercy, n);
+        } catch (Exception e) {
+            log.warn("Item rules (not ordered, LONGi) failed: {}", e.getMessage());
+        }
     }
 
     /**

@@ -29,7 +29,7 @@ final class PricingAdvisor {
     /** A piece of advice for the Advice table: rank (1 = most urgent), priority, area, text. */
     record Tip(int rank, String priority, String area, String text) {}
 
-    private static final Set<String> IMPORTED = Set.of("panel", "inverter", "battery", "monitoring", "shut-off device");
+    private static final Set<String> IMPORTED = Set.of("panel", "inverter", "battery", "monitoring");
 
     /** The real cost of each item: the latest supplier price (excl. VAT, cheapest that day), else the Items cost. */
     static Map<String, Double> realUnitCosts(Ctx c) {

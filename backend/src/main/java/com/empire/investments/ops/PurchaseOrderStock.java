@@ -44,7 +44,23 @@ public class PurchaseOrderStock {
         User u = service.user(principal.getUsername());
         if (!access.canView(u, "PO_Lines") || !access.canView(u, "Quotations"))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot see quotations and PO lines");
-        return WorkOrderStock.partsForQuote(service.computedAll(), schema.packages(), quote.trim());
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> parts = new LinkedHashMap<>(WorkOrderStock.partsForQuote(all, schema.packages(), quote.trim()));
+        // what Empire makes itself (and services) is left off: add it by hand if a supplier is to make it
+        Map<String, Map<String, Object>> items = new HashMap<>();
+        for (Map<String, Object> it : all.getOrDefault("Items", List.of())) items.putIfAbsent(str(it, "item_code").toLowerCase(Locale.ROOT), it);
+        if (parts.get("lines") instanceof List<?> lines) {
+            List<Object> keep = new ArrayList<>();
+            List<String> left = new ArrayList<>();
+            for (Object o : lines) {
+                String code = o instanceof Map<?, ?> m ? String.valueOf(m.get("item_code")) : "";
+                if (WorkOrderStock.notBought(items.getOrDefault(code.toLowerCase(Locale.ROOT), Map.of()), code)) left.add(code);
+                else keep.add(o);
+            }
+            parts.put("lines", keep);
+            if (!left.isEmpty()) parts.put("leftOff", left);
+        }
+        return parts;
     }
 
     /**
@@ -69,7 +85,7 @@ public class PurchaseOrderStock {
         for (Map<String, Object> it : all.getOrDefault("Items", List.of())) {
             String code = str(it, "item_code"), cat = str(it, "category");
             double level = num(it, "reorder_level_set_yours");
-            if (code.isEmpty() || level <= 0 || "No".equalsIgnoreCase(str(it, "active")) || "Service".equalsIgnoreCase(cat) || code.toUpperCase(Locale.ROOT).startsWith("SVC-")) continue;
+            if (code.isEmpty() || level <= 0 || "No".equalsIgnoreCase(str(it, "active")) || WorkOrderStock.notBought(it, code)) continue;
             withLevel++;
             if (!supplier.isEmpty() && has(it, "preferred_supplier") && !supplier.equalsIgnoreCase(str(it, "preferred_supplier"))) continue;
             boolean serial = "Yes".equalsIgnoreCase(str(it, "serialised"));
@@ -191,6 +207,8 @@ public class PurchaseOrderStock {
         for (Map<String, Object> l : all.getOrDefault("PO_Lines", List.of())) {
             if (!poNo.equalsIgnoreCase(str(l, "po_no")) || !has(l, "item_code")) continue;
             Map<String, Object> it = items.getOrDefault(str(l, "item_code").toLowerCase(Locale.ROOT), Map.of());
+            // logistics and delivery (a service) is not goods to receive
+            if (OpsCalculator.LOGISTICS_CODE.equalsIgnoreCase(str(l, "item_code")) || "Service".equalsIgnoreCase(str(it, "category"))) continue;
             double ordered = num(l, "qty_ordered"), received = num(l, "qty_received");
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("line_key", str(l, "_key"));

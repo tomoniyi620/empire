@@ -55,6 +55,8 @@ const KPIS: Record<string, Kpi[]> = {
     { label: 'PPE to replace', key: 'ppeToReplace', alert: true, sheet: 'PPE_Register' },
     { label: 'Fire and safety kit due or faulty', key: 'equipmentDue', alert: true, sheet: 'Safety_Equipment' },
     { label: 'Toolbox talks this month', key: 'toolboxTalksThisMonth', sheet: 'Toolbox_Talks' },
+    { label: 'Pre-task checks this month', key: 'preTasksThisMonth', sheet: 'Pre_Task_Assessments' },
+    { label: 'Not safe to start (last 7 days)', key: 'preTasksNotSafe', alert: true, sheet: 'Pre_Task_Assessments' },
   ],
   COMPANY: [
     { label: 'Solar operation loans owed', key: 'loansOwed', money: true, sheet: 'Loans' },
@@ -99,6 +101,11 @@ export default function StaffHome() {
             })}
           </div>
           {d === 'LEGAL_HR' && <LegalChecks />}
+          {d === 'SAFETY' && (
+            <Link href="/staff/toolbox-talks/" className="mt-2 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+              <span>Toolbox talk material and pre-task checklists (read or print)</span><ChevronRight size={16} />
+            </Link>
+          )}
           {d === 'COMPANY' && dash?.COMPANY?.nextLoanRepayment && (
             <p className="mt-2 text-xs text-gray-600">Next loan repayment due {fmtDate(dash.COMPANY.nextLoanRepayment)}</p>
           )}

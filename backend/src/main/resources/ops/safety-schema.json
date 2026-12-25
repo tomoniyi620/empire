@@ -10,6 +10,7 @@
     "Safety_Inspections",
     "Permits_To_Work",
     "Toolbox_Talks",
+    "Pre_Task_Assessments",
     "PPE_Register",
     "Safety_Equipment",
     "HSE_Incidents"
@@ -18,6 +19,7 @@
     "Safety_Inspections",
     "Permits_To_Work",
     "Toolbox_Talks",
+    "Pre_Task_Assessments",
     "PPE_Register",
     "Safety_Equipment",
     "HSE_Incidents",
@@ -366,6 +368,9 @@
       "Safe driving",
       "Housekeeping",
       "Harassment and respect at work",
+      "Solar panels and DC wiring",
+      "Generators, fuel and fumes",
+      "Hand and power tools",
       "Other"
      ],
      "col": "D"
@@ -425,6 +430,160 @@
     "date",
     "topic",
     "attendee_count"
+   ]
+  },
+  {
+   "name": "Pre_Task_Assessments",
+   "title": "Pre-task checks (before each task)",
+   "prefix": "PTA-",
+   "digits": 4,
+   "trigger": "task",
+   "columns": [
+    {
+     "key": "record_no",
+     "label": "Record No.",
+     "input": false,
+     "type": "text",
+     "id": true,
+     "col": "A"
+    },
+    {
+     "key": "date",
+     "label": "Date",
+     "input": true,
+     "type": "date",
+     "col": "B"
+    },
+    {
+     "key": "business",
+     "label": "Business",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Solar",
+      "Automobile",
+      "Whole company"
+     ],
+     "col": "C"
+    },
+    {
+     "key": "task",
+     "label": "Task about to start",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Panel mounting on a roof",
+      "DC string wiring and connection",
+      "Inverter and battery installation",
+      "AC wiring, changeover and distribution board",
+      "Cable run and trenching",
+      "Commissioning and testing",
+      "Maintenance, cleaning and fault finding",
+      "Vehicle repair (lifting / under a vehicle)",
+      "Loading, delivery and unloading",
+      "Other"
+     ],
+     "col": "D"
+    },
+    {
+     "key": "work_order",
+     "label": "Work order (if at a job)",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Work_Orders",
+      "col": "A"
+     },
+     "col": "E"
+    },
+    {
+     "key": "location",
+     "label": "Location / site",
+     "input": true,
+     "type": "text",
+     "col": "F"
+    },
+    {
+     "key": "done_by",
+     "label": "Checked by (team leader)",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     },
+     "col": "G"
+    },
+    {
+     "key": "team",
+     "label": "Team doing the task",
+     "input": true,
+     "type": "text",
+     "col": "H"
+    },
+    {
+     "key": "checks_done",
+     "label": "Checks done (tick them in the checklist)",
+     "input": true,
+     "type": "text",
+     "col": "I"
+    },
+    {
+     "key": "other_hazards",
+     "label": "Other hazards found at this site",
+     "input": true,
+     "type": "text",
+     "col": "J"
+    },
+    {
+     "key": "controls",
+     "label": "Controls for those hazards",
+     "input": true,
+     "type": "text",
+     "col": "K"
+    },
+    {
+     "key": "permit",
+     "label": "Permit to work (if the task needs one)",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Permits_To_Work",
+      "col": "A"
+     },
+     "col": "L"
+    },
+    {
+     "key": "safe_to_start",
+     "label": "Safe to start? (Yes/No)",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ],
+     "col": "M"
+    },
+    {
+     "key": "stop_reason",
+     "label": "If No: what must be fixed first",
+     "input": true,
+     "type": "text",
+     "col": "N"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "input": false,
+     "type": "text",
+     "col": "O"
+    }
+   ],
+   "cards": [
+    "date",
+    "task",
+    "location",
+    "status"
    ]
   },
   {

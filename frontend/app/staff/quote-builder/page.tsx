@@ -26,7 +26,13 @@ export default function QuoteBuilderPage() {
   const { data: assessments = [] } = useQuery({ queryKey: ['ops-rows', 'Site_Assessments'], queryFn: () => getRows('Site_Assessments'), retry: false })
 
   const byCat = (cat: string) => items.filter((i) => i.category === cat && String(i.active ?? '') !== 'No')
-  const inverters = byCat('Inverter'), batteries = byCat('Battery'), panels = byCat('Panel')
+  const inverters = byCat('Inverter'), batteries = byCat('Battery')
+  // quotes always use LONGi panels (Items make); every panel only if no LONGi item is set up
+  const allPanels = byCat('Panel'), longi = allPanels.filter((p) => /longi/i.test(String(p.make ?? '')))
+  const panels = longi.length ? longi : allPanels
+  const defaultPanel = () => String((panels.find((p) => String(p.item_code) === 'PV-620') || panels.find((p) => Number(p.capacity_w_kva_kwh) === 620) || panels[0])?.item_code ?? '')
+  /** A panel from an assessment or the simulator: kept if it is LONGi, else the LONGi panel. */
+  const longiPanel = (code: string) => panels.some((p) => String(p.item_code) === code) ? code : defaultPanel()
 
   // the system (blue cells in the workbook)
   const [inv, setInv] = useState('')
@@ -52,7 +58,7 @@ export default function QuoteBuilderPage() {
 
   useEffect(() => {
     // suggested panel counts are built on 620 W panels
-    if (!panel && panels.length) setPanel(String((panels.find((p) => String(p.item_code) === 'PV-620') || panels.find((p) => Number(p.capacity_w_kva_kwh) === 620) || panels[0]).item_code))
+    if ((!panel || !panels.some((p) => String(p.item_code) === panel)) && panels.length) setPanel(defaultPanel())
   }, [panels, panel])
 
   const input = useMemo(() => ({
@@ -99,7 +105,7 @@ export default function QuoteBuilderPage() {
     if (a.s_inv_code) { setInv(String(a.s_inv_code)); setNInv(String(a.s_inv_n || 1)) }
     if (a.s_bat_code) { setBat(String(a.s_bat_code)); setNBat(String(a.s_bat_n || 1)) }
     setOwnInv(!!a.own_inv_code); setOwnBat(!!a.own_bat_code)
-    if (a.s_panel_code) { setSolar('Yes'); setPanel(String(a.s_panel_code)); setNPanels(String(a.s_panel_n || '')); setOwnPanels(a.own_panels === 'Yes') }
+    if (a.s_panel_code) { setSolar('Yes'); setPanel(longiPanel(String(a.s_panel_code))); setNPanels(String(a.s_panel_n || '')); setOwnPanels(a.own_panels === 'Yes') }
   }
   const [fromLink, setFromLink] = useState(false)
   useEffect(() => {
@@ -118,7 +124,7 @@ export default function QuoteBuilderPage() {
       if (c.inverter) { setInv(String(c.inverter)); setNInv(String(c.inverters || 1)) }
       if (c.battery) { setBat(String(c.battery)); setNBat(String(c.batteries || 1)) }
       setSolar(c.solar === 'No' ? 'No' : 'Yes')
-      if (c.panel) { setPanel(String(c.panel)); setNPanels(String(c.panels || '')) }
+      if (c.panel) { setPanel(longiPanel(String(c.panel))); setNPanels(String(c.panels || '')) }
       setOwnInv(!!c.ownInverter); setOwnBat(!!c.ownBattery); setOwnPanels(!!c.ownPanels)
     } catch { /* a broken link: start empty */ }
     const lead = new URLSearchParams(window.location.search).get('lead')
