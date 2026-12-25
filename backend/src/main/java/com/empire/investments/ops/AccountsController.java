@@ -150,10 +150,18 @@ public class AccountsController {
         inMonth += sumIn(d, "Payments", "date", "amount", thisMonth);
         inMonth += sumIn(d, "Auto_Buyer_Payments", "payment_date", "amount_received", thisMonth);
         inMonth += sumIn(d, "Auto_Vendor_Payments", "date_received", "amount_received", thisMonth);
-        outMonth += sumIn(d, "Expenses", "date", "total_incl_vat", thisMonth);
-        outMonth += sumIn(d, "Misc_Costs", "date", "total_incl_vat", thisMonth);
-        outMonth += sumIn(d, "Auto_Expenses", "date", "amount", thisMonth);
-        outMonth += sumIn(d, "Auto_Supplier_Payments", "payment_date", "amount", thisMonth);
+        // fleet clients paying back directly (repayments taken from their monthly share are not cash coming in)
+        inMonth += sumIn(d, "Auto_Client_Loan_Repayments", "date_paid", "amount", thisMonth);
+        // company-level income (interest received, other income)
+        for (Map<String, Object> r : rows(d, "Company_Entries"))
+            if (str(r, "type").toLowerCase(Locale.ROOT).contains("income") && in(date(r, "date"), thisMonth)) inMonth += num(r, "total_incl_vat");
+        // every payment out (marketers, technician fees and bonuses, staff pay, suppliers, expenses, job costs, fleet
+        // clients, lenders, tax), added up exactly as the Who we paid report does, so the two always agree
+        boolean seePayroll = access.isAdmin(u) || (access.isAccounts(u) && access.accountsPayroll());
+        boolean seeTechFees = access.isAdmin(u) || access.isAccounts(u);
+        OpsReports.Ctx paidCtx = new OpsReports.Ctx(d, settings, today);
+        outMonth = PaymentsOutReport.total(paidCtx, thisMonth.toString(), seePayroll, seeTechFees);
+        List<Map<String, Object>> spentByType = PaymentsOutReport.byType(paidCtx, thisMonth.toString(), seePayroll, seeTechFees);
         for (Map<String, Object> r : rows(d, "Invoices")) {
             unpaid += Math.max(0, num(r, "balance"));
             if (str(r, "status").contains("verdue")) overdue++;
@@ -167,6 +175,8 @@ public class AccountsController {
         money.put("revenueThisYear", revYear);
         money.put("receivedThisMonth", inMonth);
         money.put("spentThisMonth", outMonth);
+        money.put("spentByType", spentByType);
+        money.put("spentIncludesPayroll", seePayroll);
         money.put("invoicesUnpaid", unpaid);
         money.put("invoicesOverdue", overdue);
         out.put("money", money);

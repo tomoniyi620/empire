@@ -5,7 +5,8 @@
 import { useMemo, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { ArrowDown, ArrowUp, Award, Upload } from 'lucide-react'
+import Link from 'next/link'
+import { ArrowDown, ArrowUp, Award, Copy, Pencil, Upload } from 'lucide-react'
 import api from '@/lib/api'
 import BackButton from '@/components/BackButton'
 import { errorMessage, fmtDate, fmtMoney } from '@/lib/ops'
@@ -16,8 +17,9 @@ type Tech = {
   on_time: number; timed: number; rating: number | null; ratings: number; callbacks: number; score: number | null
   bonuses_in_period: number; work_orders: string[]; suggested: boolean
 }
-type Owed = { bonus_no: string; technician: string; reason: string; details?: string; wo_no_optional?: string; date_awarded: string; date_due: string; amount_awarded: number; amount_paid?: number; still_owed: number; status: string; proof: boolean }
-type Data = { from: string; to: string; technicians: Tech[]; owed: Owed[]; owedTotal: number; canAward: boolean; canPay: boolean }
+type Owed = { bonus_no: string; technician: string; reason: string; details?: string; wo_no_optional?: string; date_awarded: string; date_due: string; amount_awarded: number; amount_paid?: number; still_owed: number; status: string; proof: boolean
+  technician_id?: string; bank_name: string; account_name: string; account_no: string; bank_ok: boolean }
+type Data = { from: string; to: string; technicians: Tech[]; owed: Owed[]; owedTotal: number; canAward: boolean; canPay: boolean; canEditBank: boolean }
 
 const REASONS = ['Excellent QC result', 'Top customer rating', 'Finished on time', 'No callbacks', 'Safety', 'Training others', 'Other']
 const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
@@ -57,7 +59,7 @@ export default function TechnicianBonusPage() {
   const d = q.data
   const head = (k: keyof Tech, label: string, right = true) => (
     <th className={`px-2 py-2 font-medium whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}>
-      <button type="button" onClick={() => setSort((s) => s.k === k ? { k, dir: (s.dir * -1) as 1 | -1 } : { k, dir: right ? -1 : 1 })} className="inline-flex items-center gap-0.5">
+      <button type="button" onClick={() => setSort((s) => s.k === k ? { k, dir: (s.dir * -1) as 1 | -1 } : { k, dir: right ? -1 : 1 })} className="tap inline-flex items-center gap-0.5">
         {label}{sort.k === k && (sort.dir === 1 ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
       </button>
     </th>
@@ -143,7 +145,7 @@ export default function TechnicianBonusPage() {
         <h2 className="font-semibold text-empire-navy">Bonuses still to pay</h2>
         {d.owed.length === 0 && <p className="text-sm text-gray-500">No technician bonus is waiting to be paid.</p>}
         <ul className="bg-white rounded-lg border divide-y">
-          {d.owed.map((o) => <PayRow key={o.bonus_no} o={o} canPay={d.canPay} />)}
+          {d.owed.map((o) => <PayRow key={o.bonus_no} o={o} canPay={d.canPay} canEditBank={d.canEditBank} />)}
         </ul>
       </section>
     </div>
@@ -209,7 +211,8 @@ function AwardBox({ pick, techs, done }: { pick: string[]; techs: Tech[]; done: 
   )
 }
 
-function PayRow({ o, canPay }: { o: Owed; canPay: boolean }) {
+function PayRow({ o, canPay, canEditBank }: { o: Owed; canPay: boolean; canEditBank: boolean }) {
+  const [editing, setEditing] = useState(false)
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const [file, setFile] = useState<File | null>(null)
@@ -247,12 +250,15 @@ function PayRow({ o, canPay }: { o: Owed; canPay: boolean }) {
           <div className="font-medium text-empire-navy">{o.technician}</div>
           <div className="text-gray-700">{o.reason}{o.details ? `: ${o.details}` : ''}{o.wo_no_optional ? ` (${o.wo_no_optional})` : ''}</div>
           <div className="text-xs text-gray-500">{o.bonus_no} · awarded {fmtDate(o.date_awarded)} · pay by {fmtDate(o.date_due)} · {o.status}{o.proof ? ' · receipt attached' : ''}</div>
+          <BankLine o={o} canPay={canPay} />
         </div>
         <div className="flex items-center gap-2">
           <span className="font-semibold">{fmtMoney(o.still_owed)}</span>
-          {canPay && !open && <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1 rounded-lg bg-empire-gold text-empire-navy font-semibold px-3 py-1.5 text-xs"><Upload size={14} /> Paid + proof</button>}
+          {(canPay || (canEditBank && o.technician_id)) && !open && !editing && <button onClick={() => setEditing(true)} className="inline-flex items-center gap-1 rounded-lg border px-3 py-1.5 text-xs"><Pencil size={14} /> Edit</button>}
+          {canPay && !open && !editing && <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1 rounded-lg bg-empire-gold text-empire-navy font-semibold px-3 py-1.5 text-xs"><Upload size={14} /> Paid + proof</button>}
         </div>
       </div>
+      {editing && <EditBox o={o} canPay={canPay} canEditBank={canEditBank} close={() => setEditing(false)} />}
       {open && (
         <div className="mt-2 rounded border bg-gray-50 p-2 space-y-2">
           <input type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} className="block w-full text-xs" />
@@ -268,5 +274,108 @@ function PayRow({ o, canPay }: { o: Owed; canPay: boolean }) {
         </div>
       )}
     </li>
+  )
+}
+
+/** Where to send the bonus: the technician's bank details from the Technicians tab. */
+function BankLine({ o, canPay }: { o: Owed; canPay: boolean }) {
+  const edit = `/staff/sheet/?s=Technicians${o.technician_id ? `&k=${encodeURIComponent(o.technician_id)}` : ''}`
+  if (!o.bank_ok) return (
+    <div className="mt-1 text-xs rounded border border-amber-300 bg-amber-50 text-amber-800 px-2 py-1">
+      {o.bank_name || o.account_no ? 'Bank details look incomplete (the account number must be 10 digits).' : 'No bank details on file for this technician.'}{' '}
+      {o.technician_id ? 'Tap Edit to add them, or ' : ''}<Link href={edit} className="underline font-medium">{o.technician_id ? 'open the technician' : 'Add them in Technicians'}</Link>
+    </div>
+  )
+  return (
+    <div className="mt-1 text-xs rounded border bg-empire-cream/60 px-2 py-1 inline-flex flex-wrap items-center gap-x-2">
+      <span className="font-medium text-empire-navy">Pay to:</span>
+      <span>{o.bank_name}</span>
+      <span>{o.account_name || 'No account name'}</span>
+      <span className="font-mono">{o.account_no}</span>
+      {canPay && <button type="button" onClick={() => { navigator.clipboard?.writeText(o.account_no); toast.success('Account number copied') }} className="inline-flex items-center gap-0.5 underline"><Copy size={12} /> Copy</button>}
+      {canPay && <Link href={edit} className="underline text-gray-500">Change</Link>}
+    </div>
+  )
+}
+
+/**
+ * Edit a bonus still to pay: the technician's bank details (saved on their Technicians record) and the bonus itself
+ * (amount, reason, details, pay-by date; saved on the Technician Bonuses row). Each part shows only to whoever may edit
+ * that tab.
+ */
+function EditBox({ o, canPay, canEditBank, close }: { o: Owed; canPay: boolean; canEditBank: boolean; close: () => void }) {
+  const qc = useQueryClient()
+  const bankHere = canEditBank && !!o.technician_id
+  // someone who cannot pay sees the account number masked, so they type it fresh
+  const [bank, setBank] = useState({ bank_name: o.bank_name || '', account_name: o.account_name || '', account_no: o.account_no?.includes('•') ? '' : (o.account_no || '') })
+  const [b, setB] = useState({ amount: String(o.amount_awarded ?? ''), reason: o.reason || REASONS[0], details: o.details || '', date_due: o.date_due || '' })
+  const [busy, setBusy] = useState(false)
+  const paid = Number(o.amount_paid || 0)
+
+  async function save() {
+    const bankChanged = bankHere && (bank.bank_name !== (o.bank_name || '') || bank.account_name !== (o.account_name || '')
+      || (bank.account_no !== '' && bank.account_no !== o.account_no))
+    if (bankChanged) {
+      const no = bank.account_no.replace(/\s/g, '')
+      if (!bank.bank_name.trim() || !bank.account_name.trim()) return toast.error('Give the bank and the account name')
+      if (!/^\d{10}$/.test(no)) return toast.error('The account number must be 10 digits')
+    }
+    const amt = Number(b.amount)
+    const bonusChanged = canPay && (amt !== Number(o.amount_awarded) || b.reason !== o.reason || b.details !== (o.details || '') || b.date_due !== (o.date_due || ''))
+    if (bonusChanged) {
+      if (!(amt >= 1)) return toast.error('Give the bonus amount')
+      if (amt < paid) return toast.error(`The bonus cannot be less than what was already paid (${fmtMoney(paid)})`)
+      if (b.reason === 'Other' && !b.details.trim()) return toast.error('Say what the bonus is for')
+      if (!b.date_due) return toast.error('Give the pay-by date')
+    }
+    if (!bankChanged && !bonusChanged) { close(); return }
+    setBusy(true)
+    try {
+      if (bankChanged) await api.put(`/ops/sheets/Technicians/${encodeURIComponent(o.technician_id!)}`, {
+        bank_name: bank.bank_name.trim(), account_name: bank.account_name.trim(), account_no: bank.account_no.replace(/\s/g, ''),
+      })
+      if (bonusChanged) await api.put(`/ops/sheets/Technician_Bonuses/${encodeURIComponent(o.bonus_no)}`, {
+        amount_awarded: amt, reason: b.reason, details: b.details.trim(), date_due: b.date_due,
+      })
+      toast.success('Saved')
+      close()
+      qc.invalidateQueries({ queryKey: ['technician-performance'] })
+    } catch (e) { toast.error(errorMessage(e, 'Could not save')) } finally { setBusy(false) }
+  }
+
+  const input = 'block w-full rounded border px-2 py-1 text-sm'
+  return (
+    <div className="mt-2 rounded border bg-gray-50 p-3 space-y-3 text-xs">
+      {bankHere && (
+        <fieldset className="space-y-2">
+          <legend className="font-semibold text-empire-navy">Bank details for {o.technician}</legend>
+          <div className="grid sm:grid-cols-3 gap-2">
+            <label>Bank<input value={bank.bank_name} onChange={(e) => setBank({ ...bank, bank_name: e.target.value })} placeholder="e.g. First Bank of Nigeria" className={input} /></label>
+            <label>Account name<input value={bank.account_name} onChange={(e) => setBank({ ...bank, account_name: e.target.value })} className={input} /></label>
+            <label>Account number (10 digits)<input inputMode="numeric" maxLength={14} value={bank.account_no} onChange={(e) => setBank({ ...bank, account_no: e.target.value })}
+              placeholder={o.account_no?.includes('•') ? `Now ${o.account_no}; type the new one to change it` : ''} className={`${input} font-mono`} /></label>
+          </div>
+          <p className="text-[11px] text-gray-500">Saved on the technician&apos;s record, so it is used for all their bonuses and fees.</p>
+        </fieldset>
+      )}
+      {canPay && (
+        <fieldset className="space-y-2">
+          <legend className="font-semibold text-empire-navy">The bonus ({o.bonus_no})</legend>
+          <div className="grid sm:grid-cols-3 gap-2">
+            <label>Amount (₦)<input inputMode="decimal" value={b.amount} onChange={(e) => setB({ ...b, amount: e.target.value })} className={input} /></label>
+            <label>What it is for
+              <select value={b.reason} onChange={(e) => setB({ ...b, reason: e.target.value })} className={`${input} bg-white`}>{REASONS.map((r) => <option key={r}>{r}</option>)}</select>
+            </label>
+            <label>Pay by<input type="date" value={b.date_due} onChange={(e) => setB({ ...b, date_due: e.target.value })} className={input} /></label>
+          </div>
+          <label className="block">Details (the technician sees this)<input value={b.details} maxLength={300} onChange={(e) => setB({ ...b, details: e.target.value })} className={input} /></label>
+          {paid > 0 && <p className="text-[11px] text-gray-500">{fmtMoney(paid)} already paid; the amount cannot go below that.</p>}
+        </fieldset>
+      )}
+      <div className="flex gap-2">
+        <button onClick={save} disabled={busy} className="rounded bg-empire-navy text-white px-3 py-1.5 disabled:opacity-50">{busy ? 'Saving…' : 'Save changes'}</button>
+        <button onClick={close} disabled={busy} className="rounded border px-3 py-1.5">Cancel</button>
+      </div>
+    </div>
   )
 }

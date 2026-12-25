@@ -118,7 +118,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
           </Link>
           <div className="flex items-center">
             {o?.staffApp && <Link href={homeFor(user)} className="text-xs text-gray-300 px-2 py-1 hover:text-empire-gold">Staff app</Link>}
-            <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+            <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
             <SiteShare />
             <TalkIcon base="/portal" />
             <NotificationBell home="/portal/" />

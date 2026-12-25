@@ -197,10 +197,27 @@ export default function AccountsPanel({ admin }: { admin: boolean }) {
         <Stat label="Revenue this month (excl. VAT)" value={m.revenueThisMonth} money />
         <Stat label="Revenue this year (excl. VAT)" value={m.revenueThisYear} money />
         <Stat label="Money received this month" value={m.receivedThisMonth} money />
-        <Stat label="Spent this month (expenses, costs, car purchases)" value={m.spentThisMonth} money />
+        <Stat label="Spent this month (every payment out)" value={m.spentThisMonth} money
+          href={`/staff/report/?r=payments_out&period=${new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }).slice(0, 7)}`} />
         <Stat label="Unpaid on invoices (solar and cars)" value={m.invoicesUnpaid} money />
         <Stat label="Overdue invoices" value={m.invoicesOverdue} alert />
       </div>
+
+      {Array.isArray(m.spentByType) && m.spentByType.length > 0 && (
+        <div className="bg-white rounded-lg border border-gray-100 p-3 text-xs">
+          <div className="font-semibold text-empire-navy mb-1">Spent this month, by type</div>
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-0.5">
+            {m.spentByType.map((t: { type: string; total: number }) => (
+              <li key={t.type} className="flex justify-between gap-2"><span className="text-gray-600">{t.type}</span><span className="font-medium">{fmtMoney(t.total)}</span></li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-[11px] text-gray-500">
+            Marketers, technician fees and bonuses, {m.spentIncludesPayroll ? 'staff pay, ' : ''}suppliers, expenses (both businesses and company level), job costs, fleet client shares and payments on their behalf, assets bought, loan repayments and tax.
+            {m.spentIncludesPayroll ? '' : ' Staff pay is left out because payroll is not open to you.'}{' '}
+            <Link href={`/staff/report/?r=payments_out&period=${new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Lagos' }).slice(0, 7)}`} className="underline">See every payment</Link>
+          </p>
+        </div>
+      )}
 
       <div className="bg-white rounded-lg border border-gray-100 divide-y divide-gray-100">
         <div className="p-3 flex items-start gap-2">

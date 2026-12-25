@@ -6,7 +6,8 @@ import { useAppBase } from '@/lib/appBase'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, FileText, Lock, MessageCircle } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { errorMessage, fmtDate } from '@/lib/ops'
+import { errorMessage, fmtDate, getRows } from '@/lib/ops'
+import NextStep, { type Saved } from '../../sheet/NextStep'
 import { getAuthUser } from '@/lib/auth'
 import { approveForm, deleteForm, getReview, openDoc, rejectForm, FORM_TITLES, ROLE_LABEL, STATUS_LABEL, STATUS_TONE, type NewLogin } from '@/lib/portal'
 import checklist from '@/lib/qaqc-checklist.json'
@@ -166,6 +167,8 @@ function Review() {
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [newLogin, setNewLogin] = useState<NewLogin | null>(null)
+  // QA/QC approved: the job's next steps (warranty register, first maintenance, feedback)
+  const [next, setNext] = useState<Saved | null>(null)
 
   if (isLoading) return <p className="text-sm text-gray-500">Loading…</p>
   if (isError || !s) return <p className="text-sm text-red-600">{errorMessage(error, 'Could not open this form')}</p>
@@ -184,6 +187,13 @@ function Review() {
       await qc.invalidateQueries({ queryKey: ['ops-rows'] })
       await qc.invalidateQueries({ queryKey: ['ops-dashboard'] })
       refetch()
+      if (kind === 'approve' && s!.type === 'QAQC' && s!.refKey && String(s!.data?.result || '') !== 'Rejected') {
+        try {
+          const ref = s!.refKey.toLowerCase()
+          const wo = (await getRows('Work_Orders')).find((r) => String(r.wo_no || r._key).toLowerCase() === ref)
+          if (wo) setNext({ sheet: 'Work_Orders', key: wo._key, values: { ...wo, status: 'QC passed' }, isNew: false, before: { status: 'Completed' } })
+        } catch { /* the approval is saved; the steps are only a shortcut */ }
+      }
       if (kind === 'reject') router.push(`${base}/portal/`)
     } catch (err) {
       toast.error(errorMessage(err, 'Could not save'))
@@ -300,6 +310,8 @@ function Review() {
           </div>
         </section>
       )}
+
+      {next && <NextStep base={base} saved={next} onClose={() => setNext(null)} />}
 
       {superAdmin && (
         <button onClick={remove} disabled={busy} className="w-full border border-red-200 text-red-700 bg-white rounded-md py-2 text-sm">

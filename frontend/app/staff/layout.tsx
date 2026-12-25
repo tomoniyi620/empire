@@ -18,6 +18,7 @@ import type { AuthUser } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useSiteImages } from '@/lib/siteImages'
 import Tagline from '@/components/Tagline'
+import { appWidth } from '@/lib/screen'
 
 const DEPT_LABEL: Record<string, string> = { SALES: 'Sales', FINANCE: 'Finance', OPERATIONS: 'Operations', LEGAL_HR: 'Legal, HR and Compliance', AUTOMOBILE: 'Automobile (all)', AUTO_SALES: 'Automobile Sales', AUTO_FINANCE: 'Automobile Finance', AUTO_OPERATIONS: 'Automobile Operations', ACCOUNTS: 'Accounts and Audit', SAFETY: 'Health, Safety and Environment' }
 
@@ -70,7 +71,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen bg-empire-cream pb-20 print:bg-white print:pb-0" style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom))' }}>
       <header className="sticky top-0 z-30 bg-empire-navy text-white print:hidden" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 h-14">
+        <div className={cn(appWidth(pathname), 'mx-auto flex items-center justify-between px-4 h-14')}>
           <Link href="/staff/" className="flex items-center gap-2 min-w-0">
             <span className="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden">
               <img src={img('emblem')} alt="" className="w-8 h-8 object-contain" />
@@ -82,12 +83,15 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
               </span>
             </span>
           </Link>
+          {/* on a phone the switch links get their own row, so the header never runs off the screen */}
           <div className="flex items-center gap-0.5 shrink-0">
-            {admin && <Link href="/admin" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Admin</Link>}
-            {(admin || worksInAuto(user)) && <Link href="/staff/" aria-current="page" className="text-xs font-semibold text-empire-gold px-1.5 py-1">Solar</Link>}
-            {(admin || worksInAuto(user)) && <Link href="/auto/" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Automobile</Link>}
-            {hasPortal(user) && <Link href="/portal/" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
-            <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+            <div className="hidden sm:flex items-center gap-0.5">
+              {admin && <Link href="/admin" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Admin</Link>}
+              {(admin || worksInAuto(user)) && <Link href="/staff/" aria-current="page" className="tap text-xs font-semibold text-empire-gold px-1.5 py-1">Solar</Link>}
+              {(admin || worksInAuto(user)) && <Link href="/auto/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Automobile</Link>}
+              {hasPortal(user) && <Link href="/portal/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
+              <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+            </div>
             <SiteShare withDocs />
             <TalkIcon base="/staff" />
             <MessagesIcon />
@@ -95,13 +99,20 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
             <button onClick={handleLogout} aria-label="Sign out" className="p-2 text-gray-300 hover:text-empire-gold"><LogOut size={18} /></button>
           </div>
         </div>
+        <div className="sm:hidden flex items-center gap-1 overflow-x-auto px-3 pb-1 -mt-1">
+          {admin && <Link href="/admin" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Admin</Link>}
+          {(admin || worksInAuto(user)) && <Link href="/staff/" aria-current="page" className="tap text-xs font-semibold text-empire-gold px-1.5 py-1">Solar</Link>}
+          {(admin || worksInAuto(user)) && <Link href="/auto/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Automobile</Link>}
+          {hasPortal(user) && <Link href="/portal/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
+          <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+        </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-3 py-4 print:max-w-none print:p-0"><InstallAppCard who="your work" />{children}<Tagline variant="app" className="pt-8 pb-2" /></main>
+      <main className={cn(appWidth(pathname), 'mx-auto px-3 py-4 print:max-w-none print:p-0')}><InstallAppCard who="your work" />{children}<Tagline variant="app" className="pt-8 pb-2" /></main>
       <StaffAssistant />
 
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="max-w-3xl mx-auto flex">
+        <div className={cn(appWidth(pathname), 'mx-auto flex')}>
           {tabs.map(({ href, label, icon: Icon, match }) => (
             <Link key={href} href={href}
               className={cn('flex-1 flex flex-col items-center gap-0.5 py-2 text-[11px]',

@@ -106,7 +106,7 @@ export function Tiles({ groups }: { groups: Group[] }) {
             <h2 className="shrink-0 text-xs font-bold uppercase tracking-wider text-empire-navy">{g.label}</h2>
             <span className="h-px flex-1 bg-gray-200" />
           </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6">
             {g.apps.map((a) => {
               const [Icon, color] = lookOf(a.key)
               return (
@@ -287,7 +287,7 @@ function Launcher({ groups, name, compact, id }: { groups: Group[]; name: string
         })}
       </div>
       <p className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{current.label}</p>
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 2xl:grid-cols-8">
         {current.apps.map((a) => {
           const [Icon, color] = lookOf(a.key)
           return (

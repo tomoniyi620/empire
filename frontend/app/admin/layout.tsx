@@ -8,7 +8,7 @@ import {
   Radio,
   Lightbulb,
   LayoutDashboard, FileText, ImageIcon, BarChart2, Users,
-  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard, Megaphone, Camera } from 'lucide-react'
+  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard, Megaphone, Camera, HardHat } from 'lucide-react'
 import { getAuthUser, clearAuth, isSuperAdmin, needsWelcome } from '@/lib/auth'
 import { logout } from '@/lib/api'
 import type { AuthUser } from '@/lib/types'
@@ -20,27 +20,30 @@ import { getAdminAlerts } from '@/lib/ops'
 import Tagline from '@/components/Tagline'
 
 const NAV = [
+  // in the order the owner works through them; everything else follows
   { href: '/admin',           label: 'Dashboard',     icon: LayoutDashboard },
-  { href: '/admin/content',   label: 'Content Editor', icon: FileText },
-  { href: '/admin/portfolio', label: 'Portfolio',      icon: Briefcase },
-  { href: '/admin/media',     label: 'Media Library',  icon: ImageIcon },
-  { href: '/admin/social-video', label: 'Social Video Maker', icon: Clapperboard },
-  { href: '/staff/marketing', label: 'Marketing materials', icon: Megaphone },
-  { href: '/admin/broadcast', label: 'Broadcasts & greetings', icon: Bell },
-  { href: '/staff/talk', label: 'Walkie-talkie', icon: Radio },
-  { href: '/admin/talk-log', label: 'Walkie-talkie log & report', icon: Radio },
-  { href: '/admin/label-log', label: 'Label reader log (GPS photos)', icon: Camera },
-  { href: '/staff/marketer-payouts', label: 'Marketers owed money', icon: Wallet },
-  { href: '/staff/technician-bonus', label: 'Technician performance & bonuses', icon: Award },
   { href: '/admin/analytics', label: 'Analytics',      icon: BarChart2 },
   { href: '/admin/performance', label: 'Company Performance', icon: TrendingUp },
-  { href: '/admin/insights', label: 'Business Insights & Projections', icon: Lightbulb },
   { href: '/staff/',          label: 'Solar Operations', icon: Sun },
   { href: '/auto/', label: 'Automobile',     icon: Car },
+  { href: '/admin/construction', label: 'Construction (coming)', icon: HardHat },
   { href: '/admin/payment-documents', label: 'Payment Documents', icon: FolderOpen },
+  { href: '/admin/social-video', label: 'Social Video Maker', icon: Clapperboard },
+  { href: '/admin/broadcast', label: 'Broadcasts & greetings', icon: Bell },
+  { href: '/staff/talk', label: 'Walkie-talkie', icon: Radio },
+  { href: '/admin/label-log', label: 'Label reader log (GPS photos)', icon: Camera },
+  { href: '/admin/delete-test-data', label: 'Delete Test Data', icon: Trash2 },
+  { href: '/admin/content',   label: 'Content Editor', icon: FileText },
+  { href: '/staff/marketer-payouts', label: 'Marketers owed money', icon: Wallet },
+  { href: '/staff/technician-bonus', label: 'Technician performance & bonuses', icon: Award },
+  // the others
+  { href: '/admin/insights', label: 'Business Insights & Projections', icon: Lightbulb },
+  { href: '/admin/portfolio', label: 'Portfolio',      icon: Briefcase },
+  { href: '/admin/media',     label: 'Media Library',  icon: ImageIcon },
+  { href: '/staff/marketing', label: 'Marketing materials', icon: Megaphone },
+  { href: '/admin/talk-log', label: 'Walkie-talkie log & report', icon: Radio },
   { href: '/staff/report/?r=payroll', label: 'Payroll', icon: Wallet },
   { href: '/admin/settings',  label: 'Site Settings',  icon: Settings },
-  { href: '/admin/delete-test-data', label: 'Delete Test Data', icon: Trash2 },
   { href: '/admin/audit',     label: 'Audit Log',      icon: ScrollText, superAdminOnly: true },
   { href: '/admin/users',     label: 'Users',          icon: Users, superAdminOnly: true },
 ]
@@ -52,6 +55,8 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
   const [user, setUser] = useState<AuthUser | null>(null)
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  // on a tablet (768 to 1023 wide) the menu starts as icons, so the page keeps most of the screen; the arrow opens it
+  useEffect(() => { if (window.innerWidth < 1024) setCollapsed(true) }, [])
 
   useEffect(() => {
     const u = getAuthUser()

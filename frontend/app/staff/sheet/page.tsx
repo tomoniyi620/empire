@@ -6,11 +6,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Download, Eye, Plus, Search } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
-  getMeta, getRows, downloadCsv, errorMessage, fmtValue, idKey, summaryKeys, titleKey, statusTone,
+  getMeta, getRows, updateRow, downloadCsv, errorMessage, fmtValue, idKey, summaryKeys, titleKey, statusTone,
   type OpsColumn, type OpsRow,
 } from '@/lib/ops'
 import RecordForm from './RecordForm'
-import NextStep, { nextSteps } from './NextStep'
+import NextStep, { nextSteps, type LinkBack, type Saved } from './NextStep'
 import { useAppBase } from '@/lib/appBase'
 import MileageImport from './MileageImport'
 
@@ -39,8 +39,8 @@ function SheetView() {
   })
   const [q, setQ] = useState('')
   const [editing, setEditing] = useState<OpsRow | 'new' | null>(null)
-  // just saved a new entry: offer the next step (e.g. customer -> site assessment or quotation)
-  const [next, setNext] = useState<{ sheet: string; key: string; values: Record<string, any> } | null>(null)
+  // just saved an entry: offer the next step in the workflow (e.g. customer -> site assessment or quotation)
+  const [next, setNext] = useState<Saved | null>(null)
 
   // Opened from the loan simulator: start a new entry with its figures filled in
   const prefill = useMemo<Record<string, any>>(() => {
@@ -48,6 +48,13 @@ function SheetView() {
   }, [params])
   const wantsNew = params.get('new') === '1'
   const pfRaw = params.get('pf') || ''
+  // Opened from a workflow step: once the new entry is saved, write its number back where it came from
+  // (e.g. a sale made from a quotation marks the quotation accepted and links the sale)
+  const linkRaw = params.get('link') || ''
+  const [linkDone, setLinkDone] = useState('')
+  const link = useMemo<LinkBack | null>(() => {
+    try { const l = JSON.parse(linkRaw); return l && l.s && l.k && l.set ? l : null } catch { return null }
+  }, [linkRaw])
   useEffect(() => {
     if (wantsNew && sheet?.canEdit) setEditing('new')
   }, [wantsNew, sheet?.canEdit, name, pfRaw])
@@ -128,10 +135,10 @@ function SheetView() {
         </div>
       )}
 
-      <ul className="space-y-2">
+      <ul className="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
         {filtered.map((r) => (
           <li key={r._key}>
-            <button onClick={() => setEditing(r)} className="w-full text-left bg-white rounded-lg border border-gray-100 p-3 active:bg-gray-50">
+            <button onClick={() => setEditing(r)} className="w-full h-full text-left bg-white rounded-lg border border-gray-100 p-3 active:bg-gray-50 hover:border-empire-gold/50">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   {idk && <div className="text-[11px] font-mono text-gray-500">{r[idk] || r._key}</div>}
@@ -178,12 +185,30 @@ function SheetView() {
             ? { ...(wantsNew ? prefill : {}), ...(parentFilter && parentKey ? { [parentKey]: parentFilter } : {}) }
             : {}}
           onClose={() => setEditing(null)}
-          onSaved={(saved) => {
+          onSaved={async (saved) => {
+            const before = editing === 'new' ? null : editing
+            setEditing(null)
+            if (saved?.isNew && saved.key && wantsNew && link && linkDone !== linkRaw) {
+              setLinkDone(linkRaw)
+              const set = Object.fromEntries(Object.entries(link.set).map(([k, val]) => [k, val === '$key' ? saved.key : val]))
+              try {
+                await updateRow(link.s, link.k, set)
+                toast.success(`${link.k} updated: linked to ${saved.key}`)
+              } catch (err) {
+                toast.error(`Saved ${saved.key}, but ${link.k} was not linked to it: ${errorMessage(err, 'try again')}. Open ${link.k} and add it.`, { duration: 9000 })
+              }
+            }
             qc.invalidateQueries({ queryKey: ['ops-rows'] })
             qc.invalidateQueries({ queryKey: ['ops-dashboard'] })
-            setEditing(null)
-            if (saved?.isNew && saved.key && nextSteps(base, { sheet: sheet.name, key: saved.key, values: saved.values }).length)
-              setNext({ sheet: sheet.name, key: saved.key, values: saved.values })
+            if (!saved?.key) return
+            // the row as stored now: what the app filled in itself counts too (e.g. the sale made from an accepted quote)
+            let values = saved.values
+            try {
+              const fresh = (await getRows(sheet.name)).find((r) => r._key === saved.key)
+              if (fresh) values = { ...saved.values, ...Object.fromEntries(Object.entries(fresh).filter(([, x]) => x !== '' && x !== null && x !== undefined)) }
+            } catch { /* show the steps from what was typed */ }
+            const s: Saved = { sheet: sheet.name, key: saved.key, values, isNew: saved.isNew, before }
+            if (nextSteps(base, s).length) setNext(s)
           }}
         />
       )}

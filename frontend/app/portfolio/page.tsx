@@ -12,6 +12,14 @@ import { generateSessionId } from '@/lib/utils'
 export default function PortfolioPage() {
   const [filter, setFilter] = useState('All')
   const [selectedItem, setSelectedItem] = useState<PortfolioItem | null>(null)
+  // Featured Transformations rotate every 6 seconds; they hold still while the pointer is over them
+  const [tick, setTick] = useState(0)
+  const [hold, setHold] = useState(false)
+  useEffect(() => {
+    if (hold) return
+    const t = setInterval(() => { if (!document.hidden) setTick((n) => n + 1) }, 6000)
+    return () => clearInterval(t)
+  }, [hold])
   const { data: items = [] } = useQuery<PortfolioItem[]>({
     queryKey: ['portfolio', 'public'],
     queryFn: getPublicPortfolio,
@@ -39,10 +47,16 @@ export default function PortfolioPage() {
   const categories: string[] = ['All', ...Array.from(new Set(items.map(cat).filter((c) => !!c)))
     .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b))]
   const filtered = filter === 'All' ? items : items.filter((i) => cat(i) === filter)
-  // Featured Transformations: 3 solar, then 1 construction, then 2 automobile.
-  // If a category has fewer, the gaps are filled from the rest (solar, automobile, construction order).
+  // Featured Transformations: 3 solar, then 1 construction, then 2 automobile. Every few seconds each category's
+  // tiles move on to its next projects (never the same project twice at once), keeping the 3-1-2 mix.
+  // If a category has fewer projects than tiles, the gaps are filled from the rest (solar, automobile, construction order).
   const ofRank = (r: number) => items.filter((i) => rank(cat(i)) === r)
-  const picked = [...ofRank(0).slice(0, 3), ...ofRank(2).slice(0, 1), ...ofRank(1).slice(0, 2)]
+  const turn = (list: PortfolioItem[], count: number) => {
+    if (list.length <= count) return list
+    const start = (tick * count) % list.length
+    return Array.from({ length: count }, (_, j) => list[(start + j) % list.length])
+  }
+  const picked = [...turn(ofRank(0), 3), ...turn(ofRank(2), 1), ...turn(ofRank(1), 2)]
   const rest = items.map((it, n) => ({ it, n })).filter((x) => !picked.includes(x.it))
     .sort((a, b) => rank(cat(a.it)) - rank(cat(b.it)) || a.n - b.n).map((x) => x.it)
   const featured = [...picked, ...rest]
@@ -63,8 +77,10 @@ export default function PortfolioPage() {
 
         {/* Our Work: the featured before-and-after showcase (moved here from the Company page) */}
         {items.length > 0 && (
-          <PortfolioPreview items={featured} eyebrow="Featured" title="Transformations" viewAll={false}
-            subtitle="Hover over a project to see the before. Tap it for the full story." />
+          <div onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)} onFocus={() => setHold(true)} onBlur={() => setHold(false)}>
+            <PortfolioPreview items={featured} eyebrow="Featured" title="Transformations" viewAll={false}
+              subtitle="Hover over a project to see the before. Tap it for the full story." />
+          </div>
         )}
 
         {/* Filters */}

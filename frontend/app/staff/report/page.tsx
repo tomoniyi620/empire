@@ -72,7 +72,7 @@ function ReportView() {
           <select
             value={current}
             onChange={(e) => router.replace(e.target.value ? `${here}${pKey}=${encodeURIComponent(e.target.value)}` : here.slice(0, -1))}
-            className="w-full border border-gray-200 rounded-md px-3 py-2.5 text-sm bg-white"
+            className="w-full sm:max-w-md border border-gray-200 rounded-md px-3 py-2.5 text-sm bg-white"
           >
             <option value="">{pKey === 'period' ? 'All time' : 'Choose…'}</option>
             {param.options.map((o) => {

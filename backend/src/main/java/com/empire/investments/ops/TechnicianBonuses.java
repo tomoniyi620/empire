@@ -51,19 +51,41 @@ public class TechnicianBonuses {
         if (t.isBefore(f)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The end date is before the start date");
         Map<String, Object> res = build(ops.booksData(), f, t);
         Map<String, List<Map<String, Object>>> d = ops.booksData();
+        boolean canPay = access.canEdit(u, "Technician_Bonuses");
+        Map<String, Map<String, Object>> techs = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        for (Map<String, Object> tech : d.getOrDefault("Technicians", List.of())) techs.putIfAbsent(str(tech, "name"), tech);
         List<Map<String, Object>> owed = new ArrayList<>();
         for (Map<String, Object> b : d.getOrDefault("Technician_Bonuses", List.of())) {
             if (num(b, "still_owed") < 1) continue;
             Map<String, Object> x = new LinkedHashMap<>(b);
             x.put("proof", paymentDocs != null && !paymentDocs.findByLinkedSheetAndLinkedKey("Technician_Bonuses", str(b, "bonus_no")).isEmpty());
+            x.putAll(bank(techs.get(str(b, "technician")), canPay));
             owed.add(x);
         }
         owed.sort(Comparator.comparing((Map<String, Object> x) -> str(x, "date_due")).thenComparing(x -> str(x, "bonus_no")));
         res.put("owed", owed);
         res.put("owedTotal", round0(owed.stream().mapToDouble(x -> num(x, "still_owed")).sum()));
         res.put("canAward", access.isAdmin(u));
-        res.put("canPay", access.canEdit(u, "Technician_Bonuses"));
+        res.put("canPay", canPay);
+        // the Edit button on a bonus still to pay: the bonus (Technician Bonuses tab) and the bank details (Technicians tab)
+        res.put("canEditBank", access.canEdit(u, "Technicians"));
         return res;
+    }
+
+    /**
+     * The technician's bank details for paying a bonus, from the Technicians tab. Whoever records the payment sees
+     * the full account number; anyone else only its last 4 digits.
+     */
+    static Map<String, Object> bank(Map<String, Object> tech, boolean full) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        if (tech != null) m.put("technician_id", str(tech, "technician_id"));
+        String no = tech == null ? "" : str(tech, "account_no").replaceAll("\\s", "");
+        String bank = tech == null ? "" : str(tech, "bank_name");
+        m.put("bank_name", bank);
+        m.put("account_name", tech == null ? "" : str(tech, "account_name"));
+        m.put("account_no", full || no.length() <= 4 ? no : "•".repeat(no.length() - 4) + no.substring(no.length() - 4));
+        m.put("bank_ok", !bank.isBlank() && no.matches("\\d{10}"));
+        return m;
     }
 
     /** The scorecard for every active technician over [from, to] (also used by the tests). */

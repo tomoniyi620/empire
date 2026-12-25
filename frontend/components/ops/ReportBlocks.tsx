@@ -42,7 +42,7 @@ function KvBlock({ block }: { block: Extract<ReportBlock, { type: 'kv' }> }) {
     return (
       <section className="bg-white rounded-lg border border-gray-100 p-3 break-inside-avoid">
         {block.title && <h2 className="text-xs font-semibold uppercase tracking-wide text-empire-navy mb-2">{block.title}</h2>}
-        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2">
+        <dl className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-2">
           {block.items.map((it) => it.type === 'note' ? (
             <p key={it.label} className="col-span-full text-[11px] text-gray-600">{it.label}{it.value ? `: ${it.value}` : ''}</p>
           ) : (
@@ -113,7 +113,7 @@ function TableBlock({ block }: { block: Extract<ReportBlock, { type: 'table' }> 
                   <th key={c.key} className={cn('px-2.5 py-2 font-medium whitespace-nowrap', right(c.type) ? 'text-right' : 'text-left',
                     ci === 0 && 'sticky left-0 bg-empire-cream')} aria-sort={sort?.key === c.key ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
                     {sortable ? (
-                      <button type="button" onClick={() => tap(c.key, c.type)} className={cn('inline-flex items-center gap-1 hover:text-empire-navy', sort?.key === c.key && 'text-empire-navy font-semibold')}
+                      <button type="button" onClick={() => tap(c.key, c.type)} className={cn('tap inline-flex items-center gap-1 hover:text-empire-navy', sort?.key === c.key && 'text-empire-navy font-semibold')}
                         title="Tap to sort">
                         {c.label}
                         {sort?.key === c.key ? (sort.dir === 1 ? <ArrowUp size={12} /> : <ArrowDown size={12} />) : <ArrowUpDown size={11} className="opacity-40 print:hidden" />}

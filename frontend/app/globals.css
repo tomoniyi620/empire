@@ -76,3 +76,20 @@
   .report-print table { font-size: 9px; }
   .report-print .sticky { position: static; }
 }
+
+/*
+ * Touch screens (phones, tablets, iPads). Text in a box under 16px makes iPhones and iPads zoom the page in when it is
+ * tapped, so boxes use 16px there. .tap gives small text links and buttons a finger-sized touch area.
+ */
+@media (pointer: coarse) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .tap {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+}

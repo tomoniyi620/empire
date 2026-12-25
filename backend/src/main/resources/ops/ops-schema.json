@@ -5792,6 +5792,30 @@
      "type": "text"
     },
     {
+     "key": "bank_name",
+     "label": "Bank name (for paying fees and bonuses)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "account_name",
+     "label": "Account name",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "account_no",
+     "label": "Account no. (10 digits)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
      "key": "certificates_qualifications",
      "label": "Certificates / qualifications",
      "col": "G",

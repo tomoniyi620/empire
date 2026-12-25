@@ -18,6 +18,7 @@ import type { AuthUser } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { useSiteImages } from '@/lib/siteImages'
 import Tagline from '@/components/Tagline'
+import { appWidth } from '@/lib/screen'
 
 const AUTO_DEPT_LABEL: Record<string, string> = { AUTOMOBILE: 'All Automobile departments', AUTO_SALES: 'Sales', AUTO_FINANCE: 'Finance', AUTO_OPERATIONS: 'Operations' }
 
@@ -66,7 +67,7 @@ export default function AutoLayout({ children }: { children: React.ReactNode }) 
   return (
     <div className="min-h-screen bg-empire-cream pb-20 print:bg-white print:pb-0" style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom))' }}>
       <header className="sticky top-0 z-30 bg-empire-navy text-white print:hidden" style={{ paddingTop: 'env(safe-area-inset-top)' }}>
-        <div className="max-w-3xl mx-auto flex items-center justify-between px-4 h-14">
+        <div className={cn(appWidth(pathname), 'mx-auto flex items-center justify-between px-4 h-14')}>
           <Link href="/auto/" className="flex items-center gap-2 min-w-0">
             <span className="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 overflow-hidden">
               <img src={img('emblem')} alt="" className="w-8 h-8 object-contain" />
@@ -78,25 +79,35 @@ export default function AutoLayout({ children }: { children: React.ReactNode }) 
               </span>
             </span>
           </Link>
+          {/* on a phone the switch links get their own row, so the header never runs off the screen */}
           <div className="flex items-center gap-0.5 shrink-0">
-            {admin && <Link href="/admin" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Admin</Link>}
-            {(admin || worksInSolar(user)) && <Link href="/staff/" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Solar</Link>}
-            {(admin || worksInSolar(user)) && <Link href="/auto/" aria-current="page" className="text-xs font-semibold text-empire-gold px-1.5 py-1">Automobile</Link>}
-            {hasPortal(user) && <Link href="/portal/" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
-            <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+            <div className="hidden sm:flex items-center gap-0.5">
+              {admin && <Link href="/admin" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Admin</Link>}
+              {(admin || worksInSolar(user)) && <Link href="/staff/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Solar</Link>}
+              {(admin || worksInSolar(user)) && <Link href="/auto/" aria-current="page" className="tap text-xs font-semibold text-empire-gold px-1.5 py-1">Automobile</Link>}
+              {hasPortal(user) && <Link href="/portal/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
+              <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+            </div>
             <SiteShare withDocs />
             <TalkIcon base="/auto" />
             <NotificationBell home="/auto/" />
             <button onClick={handleLogout} aria-label="Sign out" className="p-2 text-gray-300 hover:text-empire-gold"><LogOut size={18} /></button>
           </div>
         </div>
+        <div className="sm:hidden flex items-center gap-1 overflow-x-auto px-3 pb-1 -mt-1">
+          {admin && <Link href="/admin" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Admin</Link>}
+          {(admin || worksInSolar(user)) && <Link href="/staff/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Solar</Link>}
+          {(admin || worksInSolar(user)) && <Link href="/auto/" aria-current="page" className="tap text-xs font-semibold text-empire-gold px-1.5 py-1">Automobile</Link>}
+          {hasPortal(user) && <Link href="/portal/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My portal</Link>}
+          <Link href="/" aria-label="Website" title="Go to the website (you stay signed in)" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">Website</Link>
+        </div>
       </header>
 
-      <main className="max-w-3xl mx-auto px-3 py-4 print:max-w-none print:p-0"><InstallAppCard who="your work" />{children}<Tagline variant="app" className="pt-8 pb-2" /></main>
+      <main className={cn(appWidth(pathname), 'mx-auto px-3 py-4 print:max-w-none print:p-0')}><InstallAppCard who="your work" />{children}<Tagline variant="app" className="pt-8 pb-2" /></main>
       <StaffAssistant />
 
       <nav className="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 print:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="max-w-3xl mx-auto flex">
+        <div className={cn(appWidth(pathname), 'mx-auto flex')}>
           {tabs.map(({ href, label, icon: Icon, match, ...t }) => {
             const badge = 'badge' in t ? Number(t.badge) : 0
             return (

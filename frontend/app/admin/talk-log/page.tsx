@@ -88,7 +88,7 @@ export default function TalkLogPage() {
 
   const head = (k: Key, label: string, right = false) => (
     <th className={`px-2 py-2 font-medium whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}>
-      <button type="button" onClick={() => setSort((s) => s.k === k ? { k, dir: (s.dir * -1) as 1 | -1 } : { k, dir: k === 'at' || right ? -1 : 1 })} className="inline-flex items-center gap-0.5">
+      <button type="button" onClick={() => setSort((s) => s.k === k ? { k, dir: (s.dir * -1) as 1 | -1 } : { k, dir: k === 'at' || right ? -1 : 1 })} className="tap inline-flex items-center gap-0.5">
         {label}{sort.k === k && (sort.dir === 1 ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
       </button>
     </th>
@@ -185,7 +185,7 @@ function PeopleSummary({ rows }: { rows: Row[] }) {
   const mins = (s: number) => s < 60 ? `${Math.round(s)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`
   const head = (k: SKey, label: string, right = false) => (
     <th className={`px-2 py-2 font-medium whitespace-nowrap ${right ? 'text-right' : 'text-left'}`}>
-      <button type="button" onClick={() => setSort((s) => s.k === k ? { k, dir: (s.dir * -1) as 1 | -1 } : { k, dir: right || k === 'last' || k === 'first' ? -1 : 1 })} className="inline-flex items-center gap-0.5">
+      <button type="button" onClick={() => setSort((s) => s.k === k ? { k, dir: (s.dir * -1) as 1 | -1 } : { k, dir: right || k === 'last' || k === 'first' ? -1 : 1 })} className="tap inline-flex items-center gap-0.5">
         {label}{sort.k === k && (sort.dir === 1 ? <ArrowUp size={11} /> : <ArrowDown size={11} />)}
       </button>
     </th>

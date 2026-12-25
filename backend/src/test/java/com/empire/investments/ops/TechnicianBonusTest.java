@@ -25,6 +25,20 @@ class TechnicianBonusTest {
     }
 
     @Test
+    void bankDetailsAreFullOnlyForWhoeverPays() {
+        Map<String, Object> t = m("technician_id", "TECH-0001", "name", "Test Tech", "bank_name", "Test Bank",
+                "account_name", "Test Tech", "account_no", "01234 56789");
+        Map<String, Object> full = TechnicianBonuses.bank(t, true);
+        assertEquals("0123456789", full.get("account_no"));
+        assertEquals(true, full.get("bank_ok"));
+        assertEquals("TECH-0001", full.get("technician_id"));
+        assertEquals("••••••6789", TechnicianBonuses.bank(t, false).get("account_no"));
+        assertEquals(false, TechnicianBonuses.bank(m("name", "No Bank"), true).get("bank_ok"));
+        assertEquals(false, TechnicianBonuses.bank(m("bank_name", "Test Bank", "account_no", "12345"), true).get("bank_ok"));
+        assertEquals(false, TechnicianBonuses.bank(null, true).get("bank_ok"));
+    }
+
+    @Test
     void scorecardCountsOnlyThePeriod() {
         Map<String, List<Map<String, Object>>> d = new HashMap<>();
         d.put("Technicians", List.of(m("technician_id", "TECH-0001", "name", "Test Tech", "status", "Active"),
