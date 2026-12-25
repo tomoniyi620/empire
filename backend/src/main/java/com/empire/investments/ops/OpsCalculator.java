@@ -25,6 +25,14 @@ public class OpsCalculator {
     /** The logistics and delivery line every purchase order carries: an estimate until the actual cost is typed. */
     static final String LOGISTICS_CODE = "SVC-PODEL";
 
+    /** The logistics and delivery estimate for a purchase order with this much goods (excl. VAT), to the nearest ₦5,000. */
+    double logisticsEstimate(double goods) {
+        double lo = setting("logisticsMin", 25_000), hi = setting("logisticsMax", 300_000);
+        double small = setting("logisticsSmallUpTo", 2_000_000), large = setting("logisticsLargeFrom", 30_000_000);
+        double f = large <= small ? (goods >= large ? 1 : 0) : Math.max(0, Math.min(1, (goods - small) / (large - small)));
+        return Math.round((lo + f * (hi - lo)) / 5_000.0) * 5_000.0;
+    }
+
     static boolean isMercyView(String supplier) {
         return supplier != null && supplier.toLowerCase(Locale.ROOT).replace(" ", "").contains("mercyview");
     }
@@ -889,6 +897,7 @@ public class OpsCalculator {
             String k = it == null || sup.isEmpty() ? null : likeKey.apply(it);
             return k == null ? null : likeIndex.get(sup.toLowerCase(Locale.ROOT) + "|" + k);
         };
+        List<Map<String, Object>> logisticsEstimates = new ArrayList<>();
         for (Map<String, Object> r : rows("PO_Lines")) {
             String code = str(r, "item_code");
             if (code.isEmpty()) continue;
@@ -919,7 +928,7 @@ public class OpsCalculator {
             if (logistics) {
                 // an estimate until the real cost is typed on the line
                 if (has(r, "unit_cost_override")) { unit = num(r, "unit_cost_override"); put(r, "cost_from", "Actual cost (typed on the line)"); }
-                else { unit = num(items.getOrDefault(code, Map.of()), "standard_unit_cost"); put(r, "cost_from", "ESTIMATE (Items cost of " + LOGISTICS_CODE + "): type the actual cost when it is known"); }
+                else { unit = 0; logisticsEstimates.add(r); } // set below, from the size of the order
             }
             else if (has(r, "unit_cost_override")) { unit = num(r, "unit_cost_override"); put(r, "cost_from", "Typed on the line"); }
             else if (sp != null) {
@@ -951,6 +960,27 @@ public class OpsCalculator {
             // a service (logistics and delivery) is paid, not received into stock
             boolean service = logistics || "Service".equalsIgnoreCase(lookupStr(items, code, "category"));
             put(r, "qty_outstanding", "Cancelled".equalsIgnoreCase(state) || service ? 0 : Math.max(0, num(r, "qty_ordered") - num(r, "qty_received")));
+        }
+        // the logistics estimate grows with the goods on the order: a small delivery (goods up to logisticsSmallUpTo)
+        // at logisticsMin, a large one (goods from logisticsLargeFrom) at logisticsMax, in between in proportion
+        if (!logisticsEstimates.isEmpty()) {
+            Map<String, Double> goods = new HashMap<>();
+            for (Map<String, Object> l : rows("PO_Lines")) {
+                String c = str(l, "item_code");
+                if (c.isEmpty() || LOGISTICS_CODE.equalsIgnoreCase(c) || "Service".equalsIgnoreCase(lookupStr(items, c, "category"))) continue;
+                goods.merge(str(l, "po_no").toLowerCase(Locale.ROOT), num(l, "line_total_excl_vat"), Double::sum);
+            }
+            for (Map<String, Object> r : logisticsEstimates) {
+                double g = goods.getOrDefault(str(r, "po_no").toLowerCase(Locale.ROOT), 0.0), unit = logisticsEstimate(g);
+                put(r, "cost_from", String.format(Locale.ROOT, "ESTIMATE for ₦%,.0f of goods (₦%,.0f small to ₦%,.0f large delivery): type the actual cost when it is known",
+                        g, setting("logisticsMin", 25_000), setting("logisticsMax", 300_000)));
+                put(r, "unit_cost_used", unit);
+                double line = num(r, "qty_ordered") * unit;
+                double lv = vatOverride(r, "Yes".equalsIgnoreCase(str(r, "supplier_charges_vat")) ? line * vat : 0);
+                put(r, "line_total_excl_vat", line);
+                put(r, "vat", lv);
+                put(r, "line_total_incl_vat", line + lv);
+            }
         }
         Map<String, List<Map<String, Object>>> poLines = group("PO_Lines", "po_no");
         Map<String, Map<String, Object>> suppliersByName = index("Suppliers", "supplier_name");

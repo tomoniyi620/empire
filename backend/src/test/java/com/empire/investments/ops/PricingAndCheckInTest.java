@@ -174,7 +174,7 @@ class PricingAndCheckInTest {
         assertEquals(126_000, unit.get("PO-9001|PV-T1"), 0.5, "a panel at Mercy View's LONGi price");
         assertEquals(20_000, unit.get("PO-9002|FX-T1"), 0.5, "another supplier: the Items cost");
         assertEquals(130_000, unit.get("PO-9002|PV-T1"), 0.5);
-        assertEquals(25_000, unit.get("PO-9001|" + OpsCalculator.LOGISTICS_CODE), 0.5, "logistics: the estimate");
+        assertEquals(25_000, unit.get("PO-9001|" + OpsCalculator.LOGISTICS_CODE), 0.5, "logistics: a small delivery (goods 1,036,000)");
         assertEquals(18_000, unit.get("PO-9001|" + OpsCalculator.LOGISTICS_CODE + "|actual"), 0.5, "logistics: the actual cost once typed");
         assertEquals(0, out.get("PO-9001|" + OpsCalculator.LOGISTICS_CODE), 0.5, "logistics is never waiting to be received");
         assertEquals(8, out.get("PO-9001|PV-T1"), 0.5);
@@ -199,5 +199,16 @@ class PricingAndCheckInTest {
         assertEquals("Safe to start", st.get(2));
         assertTrue(st.get(3).startsWith("STOP"), st.get(3));
         assertEquals("Add the controls for the other hazards", st.get(4));
+    }
+
+    @Test
+    void logisticsEstimateGrowsWithTheOrder() throws Exception {
+        JsonNode schema = res("ops/ops-schema.json");
+        OpsCalculator c = new OpsCalculator(new HashMap<>(), (ObjectNode) schema.get("settings").deepCopy(), schema.get("packages"), TODAY);
+        assertEquals(25_000, c.logisticsEstimate(500_000), 0.5);
+        assertEquals(25_000, c.logisticsEstimate(2_000_000), 0.5);
+        assertEquals(165_000, c.logisticsEstimate(16_000_000), 0.5, "half way: 162,500 to the nearest 5,000");
+        assertEquals(300_000, c.logisticsEstimate(30_000_000), 0.5);
+        assertEquals(300_000, c.logisticsEstimate(80_000_000), 0.5);
     }
 }

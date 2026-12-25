@@ -190,7 +190,11 @@
   "quoteValidDays": 21,
   "competitivenessOn": "Yes",
   "staffCheckInOn": "Yes",
-  "followUpRemindersOn": "Yes"
+  "followUpRemindersOn": "Yes",
+  "logisticsMin": 25000,
+  "logisticsMax": 300000,
+  "logisticsSmallUpTo": 2000000,
+  "logisticsLargeFrom": 30000000
  },
  "packages": [
   {

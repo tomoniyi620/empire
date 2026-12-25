@@ -51,6 +51,10 @@ const GROUPS: { title: string; fields: Field[] }[] = [
     fields: [
       { key: 'supplierDepositPct', label: 'Supplier deposit on release', kind: 'percent' },
       { key: 'supplierCreditDays', label: 'Supplier credit days for the balance', kind: 'number' },
+      { key: 'logisticsMin', label: 'PO logistics estimate: small delivery (₦)', kind: 'number' },
+      { key: 'logisticsMax', label: 'PO logistics estimate: large delivery (₦)', kind: 'number' },
+      { key: 'logisticsSmallUpTo', label: 'Small delivery: goods on the PO up to (₦)', kind: 'number' },
+      { key: 'logisticsLargeFrom', label: 'Large delivery: goods on the PO from (₦)', kind: 'number' },
       { key: 'retentionPct', label: 'Technician fee retention', kind: 'percent' },
       { key: 'retentionDays', label: 'Retention period (days)', kind: 'number' },
     ],
