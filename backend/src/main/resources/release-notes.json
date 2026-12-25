@@ -1,0 +1,15 @@
+[
+ {
+  "version": "2026-12-25b",
+  "date": "2026-12-25",
+  "title": "Purchase orders, toolbox talks and pre-task checks",
+  "notes": [
+   "Mercy View purchase orders (and the test supplier) use the Mercy View price kept in Items under the code ending in m: FX-BB uses FX-BBm, the PV-620 panel uses the LONGi PV-620Lm. Customer prices and Items costs are unchanged.",
+   "Every new purchase order gets a Logistics and delivery line. It is an estimate: ₦25,000 for a small delivery (goods up to ₦2m) rising to ₦300,000 for a large one (₦30m or more). Type the actual cost on the line when known. The figures are in Settings, Suppliers and technicians.",
+   "SD-CTRL (made by Empire), ACC-CONS (technician buys locally) and ACC-BMS (built into the batteries) no longer go on purchase orders.",
+   "The quote builder uses LONGi panels.",
+   "Toolbox talks: every topic now has a talk to read out in the form, with three new topics (Solar panels and DC wiring; Generators, fuel and fumes; Hand and power tools).",
+   "New HSE tab: Pre-task checks, a checklist for each task ending with Safe to start? Yes/No. A printable page of all talks and checklists is linked from the HSE dashboard."
+  ]
+ }
+]
