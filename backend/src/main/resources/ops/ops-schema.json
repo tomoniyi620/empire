@@ -189,6 +189,7 @@
   "marketerOverridePct": 0.0025,
   "quoteValidDays": 21,
   "competitivenessOn": "Yes",
+  "competitorAutoOn": "Yes",
   "staffCheckInOn": "Yes",
   "followUpRemindersOn": "Yes",
   "logisticsMin": 25000,

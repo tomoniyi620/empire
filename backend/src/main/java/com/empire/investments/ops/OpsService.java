@@ -59,6 +59,15 @@ public class OpsService {
     /** The standard packages from the schema. */
     public com.fasterxml.jackson.databind.JsonNode packages() { return schema.packages(); }
 
+    /** Our packages' sizes, e.g. "Standard (2 bed): 10 kVA inverter, 15 kWh battery, 6.2 kWp panels" (competitor price search). */
+    public List<String> packageSizes() {
+        List<String> out = new ArrayList<>();
+        for (Competitors.Spec s : Competitors.specs(packages(), computedAll().getOrDefault("Package_BOM", List.of())).values())
+            out.add(s.name() + ": " + Competitors.fmt(s.kva()) + " kVA inverter, " + Competitors.fmt(s.kwh()) + " kWh battery"
+                    + (s.kwp() > 0 ? ", " + Competitors.fmt(s.kwp()) + " kWp panels" : ", no panels"));
+        return out;
+    }
+
     public ObjectNode settings() {
         ObjectNode s = schema.defaultSettings().deepCopy();
         repo.findBySheetAndRecordKey(SETTINGS_SHEET, SETTINGS_KEY).ifPresent(r -> {

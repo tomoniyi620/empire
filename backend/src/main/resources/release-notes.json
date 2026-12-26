@@ -1,5 +1,16 @@
 [
  {
+  "version": "2026-12-26a",
+  "date": "2026-12-26",
+  "title": "Competitor prices load by themselves",
+  "notes": [
+   "Every Monday morning the app searches the web for complete solar systems on sale in Nigeria near our package sizes, and adds them to Competitor prices (Business insights).",
+   "Each price is checked on the seller's page itself before it is added: anything not written on the page is left out. Rows found this way say so in Notes; check the sizes.",
+   "Press Find prices now on the Competitor prices tab to search straight away. You get a notice with what was added and what it cost.",
+   "Switch it off in Business insights, Settings: Find competitor prices on the web every Monday. Prices you type yourself work as before."
+  ]
+ },
+ {
   "version": "2026-12-25c",
   "date": "2026-12-25",
   "title": "Deliveries, weights and a delivery rate card",

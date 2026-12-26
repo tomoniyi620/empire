@@ -9,6 +9,7 @@ import ReportView from '@/components/ops/ReportView'
 import OpsSheetTable from '@/components/admin/OpsSheetTable'
 import PricingPanel from '@/components/admin/PricingPanel'
 import { cn } from '@/lib/utils'
+import api from '@/lib/api'
 
 /*
  * Business insights and projections: sales trend, what to focus on, money that is late, the market and the
@@ -26,7 +27,7 @@ const VIEWS = [
   { id: 'pricing', label: 'Pricing' },
   { id: 'competitors', label: 'Competitor prices', sheet: 'Competitor_Prices',
     columns: ['competitor_no', 'date_seen', 'competitor', 'location', 'what_it_is', 'inverter_kva', 'battery_kwh', 'panels_kwp', 'price', 'price_vat', 'closest_package', 'our_price', 'we_are', 'their_per_kwh', 'our_per_kwh', 'source', 'source_link'],
-    note: 'A competitor price you have seen (installer website, Jiji, Instagram, a flier, what a customer told you): type the system size and the price as listed. The app finds our closest package and compares on the same VAT basis; the Pricing tab and the advice use the last 6 months. Keep the link or where you saw it, so the figure can be checked.' },
+    note: 'Found by themselves every Monday (or press Find prices now): listings from Nigerian installers and shops near our package sizes, each kept only when its price is on the page itself. Add prices you see elsewhere too (Instagram, a flier, what a customer told you): type the system size and the price as listed. The app finds our closest package and compares on the same VAT basis; the Pricing tab and the advice use the last 6 months.' },
   { id: 'staff', label: 'Who is working' },
   { id: 'settings', label: 'Settings' },
 ] as const
@@ -53,6 +54,7 @@ const SWITCHES: { key: string; label: string }[] = [
   { key: 'powerWatchOn', label: 'Solar and power sector watch (news each morning, with advice)' },
   { key: 'quoteRunningCostsOn', label: 'On quotes: what the customer spends on a generator and the grid, and when solar pays for itself' },
   { key: 'insightsProjectionsOn', label: 'Projections: sales and money due in over the next 3 months' },
+  { key: 'competitorAutoOn', label: 'Find competitor prices on the web every Monday (Claude; the price is checked on each page)' },
   { key: 'competitivenessOn', label: 'Pricing and competitiveness: markup, market prices, when to raise or cut prices and when to run a promotion' },
   { key: 'staffCheckInOn', label: 'Staff check-in: who is working (and a message to admins on the 1st of each month)' },
   { key: 'followUpRemindersOn', label: 'Morning reminder to each person with follow-ups due (leads, quotes, prospects, maintenance)' },
@@ -96,8 +98,53 @@ function Insights() {
         : <ReportView id="business_insights" />)}
       {meta && view.id === 'pricing' && <PricingPanel />}
       {meta && view.id === 'staff' && <ReportView id="staff_checkin" />}
+      {meta && view.id === 'competitors' && <FindPrices />}
       {meta && 'sheet' in view && <OpsSheetTable meta={meta} sheetName={view.sheet} columns={[...view.columns]} note={view.note} />}
       {meta && view.id === 'settings' && <Switches meta={meta} />}
+    </div>
+  )
+}
+
+type ScoutStatus = { on: boolean; configured: boolean; running: boolean; last: { at?: string; message?: string } }
+
+/** Competitor prices found on the web: the last search and a button to search now. */
+function FindPrices() {
+  const qc = useQueryClient()
+  const { data, refetch } = useQuery({
+    queryKey: ['competitor-scout'],
+    queryFn: async () => (await api.get<ScoutStatus>('/assistant/competitor-prices')).data,
+    refetchInterval: (q) => (q.state.data?.running ? 15000 : false),
+  })
+  const [busy, setBusy] = useState(false)
+  const wasRunning = data?.running
+  useEffect(() => {
+    if (wasRunning === false) qc.invalidateQueries({ queryKey: ['ops-rows'] })
+  }, [wasRunning, qc])
+  async function find() {
+    setBusy(true)
+    try {
+      await api.post('/assistant/competitor-prices/find')
+      toast.success('Looking for prices: this takes a few minutes, and you will get a notice')
+      refetch()
+    } catch (e) {
+      toast.error(errorMessage(e, 'Could not start the search'))
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (!data) return null
+  return (
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex-1 min-w-[16rem] text-gray-600">
+        {!data.configured ? 'Needs the super intelligence key to search the web.'
+          : data.running ? 'Looking for prices now…'
+          : data.last?.message ? <>Last search {data.last.at?.replace('T', ' ')}: {data.last.message}</>
+          : data.on ? 'Searches by itself every Monday morning.' : 'The Monday search is switched off in Settings; you can still search now.'}
+      </div>
+      <button onClick={find} disabled={busy || data.running || !data.configured}
+        className="px-3 py-2 rounded-lg bg-empire-navy text-white font-medium disabled:opacity-50">
+        {data.running ? 'Searching…' : 'Find prices now'}
+      </button>
     </div>
   )
 }

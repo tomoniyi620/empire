@@ -19,9 +19,12 @@ public class AssistantController {
     private final VideoDirector director;
     private final ClaudeMeter meter;
     private final LabelReader labels;
+    private final CompetitorScout scout;
 
-    public AssistantController(StaffAssistant assistant, OpsService ops, VideoDirector director, ClaudeMeter meter, LabelReader labels) {
+    public AssistantController(StaffAssistant assistant, OpsService ops, VideoDirector director, ClaudeMeter meter, LabelReader labels,
+                               CompetitorScout scout) {
         this.labels = labels;
+        this.scout = scout;
         this.assistant = assistant;
         this.ops = ops;
         this.director = director;
@@ -35,6 +38,21 @@ public class AssistantController {
         if (u == null || (u.getRole() != User.Role.ADMIN && u.getRole() != User.Role.SUPER_ADMIN))
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Admins only");
         return meter.summary();
+    }
+
+    /** Competitor prices found by themselves: on or off, running, and the last search (admins). */
+    @GetMapping("/competitor-prices")
+    public Map<String, Object> competitorPrices(@AuthenticationPrincipal UserDetails principal) {
+        User u = ops.user(principal.getUsername());
+        if (u == null || (u.getRole() != User.Role.ADMIN && u.getRole() != User.Role.SUPER_ADMIN))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN, "Admins only");
+        return scout.status();
+    }
+
+    /** "Find prices now": the search runs in the background and a notice says what was added. */
+    @PostMapping("/competitor-prices/find")
+    public Map<String, Object> findCompetitorPrices(@AuthenticationPrincipal UserDetails principal) {
+        return scout.start(ops.user(principal.getUsername()));
     }
 
     /** An admin enters the Claude balance from the billing page, and the naira rate. */
