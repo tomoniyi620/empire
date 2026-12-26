@@ -33,6 +33,13 @@ public class OpsCalculator {
         return Math.round((lo + f * (hi - lo)) / 5_000.0) * 5_000.0;
     }
 
+    /** "2382 x 1134 x 30" (or with × or *) in millimetres, else null. */
+    static double[] sizeMm(String s) {
+        if (s == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+(?:\\.\\d+)?)\\s*[x×X*]\\s*(\\d+(?:\\.\\d+)?)\\s*[x×X*]\\s*(\\d+(?:\\.\\d+)?)").matcher(s);
+        return m.find() ? new double[]{Double.parseDouble(m.group(1)), Double.parseDouble(m.group(2)), Double.parseDouble(m.group(3))} : null;
+    }
+
     static boolean isMercyView(String supplier) {
         return supplier != null && supplier.toLowerCase(Locale.ROOT).replace(" ", "").contains("mercyview");
     }
@@ -897,6 +904,64 @@ public class OpsCalculator {
             String k = it == null || sup.isEmpty() ? null : likeKey.apply(it);
             return k == null ? null : likeIndex.get(sup.toLowerCase(Locale.ROOT) + "|" + k);
         };
+        Map<String, String[]> poRoute = new HashMap<>();
+        for (Map<String, Object> r : rows("Delivery_Rates")) put(r, "status", DeliveryRates.status(r, today));
+        // where each purchase order is delivered: our office (Settings address) or straight to the job's site (the
+        // work order's site address for the quote's sale, else the customer's address); an address typed on the PO wins
+        Map<String, Map<String, Object>> poSuppliers = index("Suppliers", "supplier_name");
+        {
+            Map<String, Map<String, Object>> poQuotes = index("Quotations", "quote_no");
+            Map<String, Map<String, Object>> poWoBySale = index("Work_Orders", "sale_id");
+            Map<String, Map<String, Object>> poCustomers = index("Customers", "full_name");
+            String office = settings == null ? "" : settings.path("address").asText("");
+            for (Map<String, Object> r : rows("Purchase_Orders")) {
+                String to = str(r, "deliver_to"), addr;
+                if (has(r, "delivery_address_typed")) addr = str(r, "delivery_address_typed");
+                else if ("Straight to site".equalsIgnoreCase(to)) {
+                    Map<String, Object> q = poQuotes.getOrDefault(str(r, "quote_no"), Map.of());
+                    String site = lookupStr(poWoBySale, str(q, "sale_id_when_accepted"), "site_address");
+                    if (site.isEmpty()) site = lookupStr(poCustomers, str(q, "customer"), "address_with_landmark");
+                    addr = site.isEmpty() ? "Site address not known: type it on the PO" : site;
+                } else addr = to.isEmpty() ? "" : office;
+                put(r, "delivery_address", addr);
+                // the route: the supplier's state (typed, else from its address) to the delivery state (typed, else
+                // from the delivery address)
+                String fromSt = lookupStr(poSuppliers, str(r, "supplier"), "state");
+                if (fromSt.isEmpty()) fromSt = DeliveryRates.stateOf(lookupStr(poSuppliers, str(r, "supplier"), "address"));
+                String toSt = has(r, "delivery_state") ? str(r, "delivery_state") : DeliveryRates.stateOf(addr);
+                poRoute.put(str(r, "po_no").toLowerCase(Locale.ROOT), new String[]{fromSt, toSt});
+                put(r, "delivery_route", to.isEmpty() ? "" : (fromSt.isEmpty() ? "Supplier's state not known (add it on the supplier)" : fromSt)
+                        + " → " + (toSt.isEmpty() ? "delivery state not known (choose it on the PO)" : toSt));
+            }
+        }
+        // deliveries: from the supplier's address to where the PO goes; the actual cost becomes the PO's logistics cost
+        Map<String, Double> deliveredCost = new HashMap<>();
+        Map<String, String> deliveryState = new HashMap<>();
+        for (Map<String, Object> r : rows("Deliveries")) {
+            String po = str(r, "po_no");
+            Map<String, Object> p = poById.getOrDefault(po, Map.of());
+            String sup = str(p, "supplier");
+            put(r, "supplier", sup);
+            put(r, "from_address", lookupStr(poSuppliers, sup, "address"));
+            put(r, "deliver_to", str(p, "deliver_to"));
+            put(r, "to_address", str(p, "delivery_address"));
+            LocalDate shipped = date(r, "date_shipped"), arrived = date(r, "date_arrived");
+            put(r, "days_in_transit", shipped != null && arrived != null ? (Object) java.time.temporal.ChronoUnit.DAYS.between(shipped, arrived) : "");
+            boolean damage = "yes".equalsIgnoreCase(str(r, "damage"));
+            String st;
+            if (po.isEmpty()) st = "Choose the purchase order";
+            else if (arrived != null && damage) st = "Arrived: damage or shortage reported" + (has(r, "damage_notes") ? "" : " (say what)");
+            else if (arrived != null && !has(r, "actual_cost")) st = "Arrived: enter the actual cost";
+            else if (arrived != null) st = "Arrived";
+            else if (shipped != null) st = "In transit";
+            else st = "Booked";
+            put(r, "status", st);
+            String k = po.toLowerCase(Locale.ROOT);
+            if (has(r, "actual_cost")) deliveredCost.merge(k, num(r, "actual_cost"), Double::sum);
+            deliveryState.merge(k, st, (a, b) -> a + "; " + b);
+        }
+        for (Map<String, Object> r : rows("Purchase_Orders"))
+            put(r, "delivery_status", deliveryState.getOrDefault(str(r, "po_no").toLowerCase(Locale.ROOT), has(r, "deliver_to") ? "Not booked yet" : ""));
         List<Map<String, Object>> logisticsEstimates = new ArrayList<>();
         for (Map<String, Object> r : rows("PO_Lines")) {
             String code = str(r, "item_code");
@@ -928,6 +993,10 @@ public class OpsCalculator {
             if (logistics) {
                 // an estimate until the real cost is typed on the line
                 if (has(r, "unit_cost_override")) { unit = num(r, "unit_cost_override"); put(r, "cost_from", "Actual cost (typed on the line)"); }
+                else if (deliveredCost.containsKey(str(r, "po_no").toLowerCase(Locale.ROOT))) {
+                    unit = deliveredCost.get(str(r, "po_no").toLowerCase(Locale.ROOT)) / Math.max(1, num(r, "qty_ordered"));
+                    put(r, "cost_from", "Actual cost from the delivery record (Deliveries)");
+                }
                 else { unit = 0; logisticsEstimates.add(r); } // set below, from the size of the order
             }
             else if (has(r, "unit_cost_override")) { unit = num(r, "unit_cost_override"); put(r, "cost_from", "Typed on the line"); }
@@ -950,6 +1019,9 @@ public class OpsCalculator {
                 put(r, "cost_from", "Items cost (no " + size + " item or price yet: type the price)");
             } else { unit = num(items.getOrDefault(code, Map.of()), "standard_unit_cost"); put(r, "cost_from", "Items cost"); }
             put(r, "unit_cost_used", unit);
+            // weight for the delivery quote: the sized item's weight, else the item's
+            Map<String, Object> wItem = !asSized.isEmpty() && has(items.getOrDefault(asSized, Map.of()), "weight_kg") ? items.get(asSized) : items.getOrDefault(code, Map.of());
+            put(r, "line_weight_kg", has(wItem, "weight_kg") ? (Object) (Math.round(num(r, "qty_ordered") * num(wItem, "weight_kg") * 10) / 10.0) : "");
             double line = num(r, "qty_ordered") * unit;
             double lv = vatOverride(r, "Yes".equalsIgnoreCase(str(r, "supplier_charges_vat")) ? line * vat : 0);
             put(r, "line_total_excl_vat", line);
@@ -960,6 +1032,34 @@ public class OpsCalculator {
             // a service (logistics and delivery) is paid, not received into stock
             boolean service = logistics || "Service".equalsIgnoreCase(lookupStr(items, code, "category"));
             put(r, "qty_outstanding", "Cancelled".equalsIgnoreCase(state) || service ? 0 : Math.max(0, num(r, "qty_ordered") - num(r, "qty_received")));
+        }
+        // the rate card: each PO's delivery priced from its route and the total weight of its goods
+        Map<String, List<DeliveryRates.Option>> poQuotes = new HashMap<>();
+        Map<String, Double> poKg = new HashMap<>();
+        Set<String> poNoWeight = new HashSet<>();
+        for (Map<String, Object> l : rows("PO_Lines")) {
+            String c = str(l, "item_code"), po = str(l, "po_no").toLowerCase(Locale.ROOT);
+            if (c.isEmpty() || LOGISTICS_CODE.equalsIgnoreCase(c) || "Service".equalsIgnoreCase(lookupStr(items, c, "category")) || num(l, "qty_ordered") <= 0) continue;
+            if (has(l, "line_weight_kg")) poKg.merge(po, num(l, "line_weight_kg"), Double::sum); else poNoWeight.add(po);
+        }
+        for (Map.Entry<String, String[]> e : poRoute.entrySet())
+            poQuotes.put(e.getKey(), DeliveryRates.quote(rows("Delivery_Rates"), e.getValue()[0], e.getValue()[1], poKg.getOrDefault(e.getKey(), 0.0), today));
+        for (Iterator<Map<String, Object>> it = logisticsEstimates.iterator(); it.hasNext(); ) {
+            Map<String, Object> r = it.next();
+            String po = str(r, "po_no").toLowerCase(Locale.ROOT);
+            List<DeliveryRates.Option> q = poQuotes.getOrDefault(po, List.of());
+            if (q.isEmpty()) continue;
+            DeliveryRates.Option best = q.get(0);
+            double unit = best.price() / Math.max(1, num(r, "qty_ordered"));
+            put(r, "cost_from", "ESTIMATE from the rate card: " + best.carrier() + " " + best.how()
+                    + (poNoWeight.contains(po) ? " (some items have no weight: may be low)" : "") + ". Type the actual cost when known");
+            put(r, "unit_cost_used", unit);
+            double line = num(r, "qty_ordered") * unit;
+            double lv = vatOverride(r, "Yes".equalsIgnoreCase(str(r, "supplier_charges_vat")) ? line * vat : 0);
+            put(r, "line_total_excl_vat", line);
+            put(r, "vat", lv);
+            put(r, "line_total_incl_vat", line + lv);
+            it.remove();
         }
         // the logistics estimate grows with the goods on the order: a small delivery (goods up to logisticsSmallUpTo)
         // at logisticsMin, a large one (goods from logisticsLargeFrom) at logisticsMax, in between in proportion
@@ -993,6 +1093,22 @@ public class OpsCalculator {
             // goods only: a logistics and delivery line is never "received"
             List<Map<String, Object>> goods = l == null ? null : l.stream()
                     .filter(x -> !LOGISTICS_CODE.equalsIgnoreCase(str(x, "item_code")) && !"Service".equalsIgnoreCase(lookupStr(items, str(x, "item_code"), "category"))).toList();
+            // total weight and size of the goods, to get a delivery quote (GIG and others ask for both)
+            double kg = 0, m3 = 0;
+            Set<String> noWeight = new TreeSet<>();
+            for (Map<String, Object> x : goods == null ? List.<Map<String, Object>>of() : goods) {
+                String c = str(x, "item_code");
+                if (c.isEmpty() || num(x, "qty_ordered") <= 0) continue;
+                if (has(x, "line_weight_kg")) kg += num(x, "line_weight_kg"); else noWeight.add(c);
+                double[] mm = sizeMm(lookupStr(items, c, "size_mm"));
+                if (mm != null) m3 += num(x, "qty_ordered") * mm[0] * mm[1] * mm[2] / 1e9;
+            }
+            put(r, "total_weight_kg", Math.round(kg * 10) / 10.0);
+            put(r, "total_volume_m3", Math.round(m3 * 100) / 100.0);
+            put(r, "weight_missing", noWeight.isEmpty() ? "" : String.join(", ", noWeight) + (kg > 0 ? " (left out of the total)" : ""));
+            List<DeliveryRates.Option> q = poQuotes.getOrDefault(str(r, "po_no").toLowerCase(Locale.ROOT), List.of());
+            put(r, "delivery_price", q.isEmpty() ? "" : (Object) q.get(0).price());
+            put(r, "delivery_options", q.isEmpty() ? (has(r, "deliver_to") ? "No rate for this route yet: add one in Delivery rates" : "") : DeliveryRates.describe(q));
             double qo = sum(goods, "qty_ordered");
             double qr = has(r, "qty_received") ? num(r, "qty_received") : sum(goods, "qty_received");
             put(r, "subtotal_excl_vat", sub);
@@ -1006,6 +1122,11 @@ public class OpsCalculator {
             LocalDate exp = date(r, "expected_delivery");
             put(r, "balance_due_date", exp == null ? "" : iso(exp.plusDays(creditDays)));
             put(r, "amount_outstanding", total - num(r, "deposit_paid") - num(r, "balance_paid"));
+        }
+        for (Map<String, Object> r : rows("Deliveries")) {
+            List<DeliveryRates.Option> q = poQuotes.getOrDefault(str(r, "po_no").toLowerCase(Locale.ROOT), List.of());
+            put(r, "rate_card_price", q.isEmpty() ? "" : (Object) q.get(0).price());
+            put(r, "rate_card_detail", q.isEmpty() ? "No rate for this route yet (Delivery rates)" : DeliveryRates.describe(q));
         }
         Map<String, List<Map<String, Object>>> poBySupplier = group("Purchase_Orders", "supplier");
         for (Map<String, Object> r : rows("Suppliers")) {

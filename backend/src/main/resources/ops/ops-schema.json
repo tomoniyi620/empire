@@ -339,6 +339,8 @@
     "Expenses",
     "Misc_Costs",
     "Purchase_Orders",
+    "Deliveries",
+    "Delivery_Rates",
     "PO_Lines",
     "Work_Orders",
     "Inventory",
@@ -354,6 +356,8 @@
    "label": "Operations and warehouse",
    "edit": [
     "Purchase_Orders",
+    "Deliveries",
+    "Delivery_Rates",
     "PO_Lines",
     "Site_Assessments",
     "Work_Orders",
@@ -378,6 +382,8 @@
     "Invoices",
     "Payments",
     "Purchase_Orders",
+    "Deliveries",
+    "Delivery_Rates",
     "PO_Lines",
     "Site_Assessments",
     "Work_Orders",
@@ -3813,6 +3819,137 @@
      }
     },
     {
+     "key": "deliver_to",
+     "label": "Deliver to",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Our office",
+      "Straight to site"
+     ]
+    },
+    {
+     "key": "delivery_address_typed",
+     "label": "Delivery address (only if different)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "delivery_state",
+     "label": "Delivery state (blank: worked out from the address)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Abia",
+      "Adamawa",
+      "Akwa Ibom",
+      "Anambra",
+      "Bauchi",
+      "Bayelsa",
+      "Benue",
+      "Borno",
+      "Cross River",
+      "Delta",
+      "Ebonyi",
+      "Edo",
+      "Ekiti",
+      "Enugu",
+      "FCT (Abuja)",
+      "Gombe",
+      "Imo",
+      "Jigawa",
+      "Kaduna",
+      "Kano",
+      "Katsina",
+      "Kebbi",
+      "Kogi",
+      "Kwara",
+      "Lagos",
+      "Nasarawa",
+      "Niger",
+      "Ogun",
+      "Ondo",
+      "Osun",
+      "Oyo",
+      "Plateau",
+      "Rivers",
+      "Sokoto",
+      "Taraba",
+      "Yobe",
+      "Zamfara"
+     ]
+    },
+    {
+     "key": "delivery_address",
+     "label": "Delivery address used",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "delivery_status",
+     "label": "Delivery",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "total_weight_kg",
+     "label": "Total weight (kg, for the delivery quote)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "total_volume_m3",
+     "label": "Total size (cubic metres)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "weight_missing",
+     "label": "Items with no weight yet",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "delivery_route",
+     "label": "Delivery route",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "delivery_price",
+     "label": "Delivery price from the rate card",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "delivery_options",
+     "label": "Delivery options (rate card)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
      "key": "order_state",
      "label": "Order state",
      "col": "F",
@@ -4094,11 +4231,396 @@
      "col": "R",
      "input": true,
      "type": "text"
+    },
+    {
+     "key": "line_weight_kg",
+     "label": "Weight (kg)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "number"
     }
    ],
    "parent": [
     "Purchase_Orders",
     "po_no"
+   ]
+  },
+  {
+   "name": "Deliveries",
+   "title": "Deliveries (supplier to office or site)",
+   "prefix": "DEL-",
+   "digits": 4,
+   "trigger": "po_no",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "delivery_no",
+     "label": "Delivery No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "po_no",
+     "label": "Purchase order",
+     "col": "B",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Purchase_Orders",
+      "col": "A"
+     }
+    },
+    {
+     "key": "supplier",
+     "label": "Supplier",
+     "col": "C",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "from_address",
+     "label": "Collected from",
+     "col": "D",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "deliver_to",
+     "label": "Delivered to",
+     "col": "E",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "to_address",
+     "label": "Delivery address",
+     "col": "F",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "carrier",
+     "label": "Carrier (company or driver)",
+     "col": "G",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "carrier_phone",
+     "label": "Carrier phone",
+     "col": "H",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "vehicle",
+     "label": "Vehicle / waybill no.",
+     "col": "I",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "date_shipped",
+     "label": "Date shipped",
+     "col": "J",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "date_arrived",
+     "label": "Date arrived",
+     "col": "K",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "days_in_transit",
+     "label": "Days in transit",
+     "col": "L",
+     "input": false,
+     "type": "number"
+    },
+    {
+     "key": "rate_card_price",
+     "label": "Rate card price (worked out)",
+     "col": "M",
+     "input": false,
+     "type": "money"
+    },
+    {
+     "key": "rate_card_detail",
+     "label": "How it was worked out",
+     "col": "N",
+     "input": false,
+     "type": "text"
+    },
+    {
+     "key": "actual_cost",
+     "label": "Actual delivery cost (₦)",
+     "col": "O",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "received_by",
+     "label": "Received by",
+     "col": "P",
+     "input": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Employees",
+      "col": "B"
+     }
+    },
+    {
+     "key": "damage",
+     "label": "Anything damaged or missing? (Yes/No)",
+     "col": "Q",
+     "input": true,
+     "type": "yesno",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "damage_notes",
+     "label": "What was damaged or missing",
+     "col": "R",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "S",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "T",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "po_no",
+    "deliver_to",
+    "date_arrived",
+    "status"
+   ]
+  },
+  {
+   "name": "Delivery_Rates",
+   "title": "Delivery rates (carrier rate cards)",
+   "prefix": "DR-",
+   "digits": 4,
+   "trigger": "carrier",
+   "appOnly": true,
+   "columns": [
+    {
+     "key": "rate_no",
+     "label": "Rate No.",
+     "col": "A",
+     "input": false,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "carrier",
+     "label": "Carrier",
+     "col": "B",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "pricing",
+     "label": "How they charge",
+     "col": "C",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Per kg (parcel or shared load)",
+      "Per load (truck)"
+     ]
+    },
+    {
+     "key": "from_state",
+     "label": "From (state)",
+     "col": "D",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Abia",
+      "Adamawa",
+      "Akwa Ibom",
+      "Anambra",
+      "Bauchi",
+      "Bayelsa",
+      "Benue",
+      "Borno",
+      "Cross River",
+      "Delta",
+      "Ebonyi",
+      "Edo",
+      "Ekiti",
+      "Enugu",
+      "FCT (Abuja)",
+      "Gombe",
+      "Imo",
+      "Jigawa",
+      "Kaduna",
+      "Kano",
+      "Katsina",
+      "Kebbi",
+      "Kogi",
+      "Kwara",
+      "Lagos",
+      "Nasarawa",
+      "Niger",
+      "Ogun",
+      "Ondo",
+      "Osun",
+      "Oyo",
+      "Plateau",
+      "Rivers",
+      "Sokoto",
+      "Taraba",
+      "Yobe",
+      "Zamfara"
+     ]
+    },
+    {
+     "key": "to_state",
+     "label": "To (state)",
+     "col": "E",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Abia",
+      "Adamawa",
+      "Akwa Ibom",
+      "Anambra",
+      "Bauchi",
+      "Bayelsa",
+      "Benue",
+      "Borno",
+      "Cross River",
+      "Delta",
+      "Ebonyi",
+      "Edo",
+      "Ekiti",
+      "Enugu",
+      "FCT (Abuja)",
+      "Gombe",
+      "Imo",
+      "Jigawa",
+      "Kaduna",
+      "Kano",
+      "Katsina",
+      "Kebbi",
+      "Kogi",
+      "Kwara",
+      "Lagos",
+      "Nasarawa",
+      "Niger",
+      "Ogun",
+      "Ondo",
+      "Osun",
+      "Oyo",
+      "Plateau",
+      "Rivers",
+      "Sokoto",
+      "Taraba",
+      "Yobe",
+      "Zamfara"
+     ]
+    },
+    {
+     "key": "rate_per_kg",
+     "label": "Price per kg (₦)",
+     "col": "F",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "minimum_charge",
+     "label": "Minimum charge (₦)",
+     "col": "G",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "price_per_load",
+     "label": "Price per load (₦)",
+     "col": "H",
+     "input": true,
+     "type": "money"
+    },
+    {
+     "key": "max_load_kg",
+     "label": "Most a load can carry (kg)",
+     "col": "I",
+     "input": true,
+     "type": "number"
+    },
+    {
+     "key": "valid_from",
+     "label": "Valid from",
+     "col": "J",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "valid_until",
+     "label": "Valid until (blank: until replaced)",
+     "col": "K",
+     "input": true,
+     "type": "date"
+    },
+    {
+     "key": "active",
+     "label": "In use?",
+     "col": "L",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "source",
+     "label": "Where the rate comes from (rate sheet, quote no.)",
+     "col": "M",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "N",
+     "input": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "O",
+     "input": false,
+     "type": "text"
+    }
+   ],
+   "cards": [
+    "carrier",
+    "from_state",
+    "to_state",
+    "status"
    ]
   },
   {
@@ -5846,6 +6368,53 @@
      "type": "text"
     },
     {
+     "key": "state",
+     "label": "State (blank: worked out from the address)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Abia",
+      "Adamawa",
+      "Akwa Ibom",
+      "Anambra",
+      "Bauchi",
+      "Bayelsa",
+      "Benue",
+      "Borno",
+      "Cross River",
+      "Delta",
+      "Ebonyi",
+      "Edo",
+      "Ekiti",
+      "Enugu",
+      "FCT (Abuja)",
+      "Gombe",
+      "Imo",
+      "Jigawa",
+      "Kaduna",
+      "Kano",
+      "Katsina",
+      "Kebbi",
+      "Kogi",
+      "Kwara",
+      "Lagos",
+      "Nasarawa",
+      "Niger",
+      "Ogun",
+      "Ondo",
+      "Osun",
+      "Oyo",
+      "Plateau",
+      "Rivers",
+      "Sokoto",
+      "Taraba",
+      "Yobe",
+      "Zamfara"
+     ]
+    },
+    {
      "key": "brands_items_supplied",
      "label": "Brands / items supplied",
      "col": "G",
@@ -6520,6 +7089,30 @@
       "service"
      ],
      "type": "select"
+    },
+    {
+     "key": "weight_kg",
+     "label": "Weight each (kg, from the datasheet)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "size_mm",
+     "label": "Size each (mm, L x W x H)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "size_source",
+     "label": "Where the weight and size come from (datasheet, supplier, weighed)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
     },
     {
      "key": "serialised",

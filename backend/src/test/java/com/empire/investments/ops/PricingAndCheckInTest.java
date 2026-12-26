@@ -211,4 +211,86 @@ class PricingAndCheckInTest {
         assertEquals(300_000, c.logisticsEstimate(30_000_000), 0.5);
         assertEquals(300_000, c.logisticsEstimate(80_000_000), 0.5);
     }
+
+    @Test
+    void deliveriesSetWhereThePoGoesAndTheActualLogisticsCost() throws Exception {
+        JsonNode schema = res("ops/ops-schema.json");
+        ObjectNode settings = (ObjectNode) schema.get("settings").deepCopy();
+        Map<String, List<Map<String, Object>>> d = seed(schema);
+        d.get("Items").add(row("item_code", OpsCalculator.LOGISTICS_CODE, "description", "Logistics and delivery", "category", "Service", "standard_unit_cost", 0));
+        d.get("Suppliers").add(row("supplier_name", "(training) Supplier", "address", "(training) Ojo, Lagos"));
+        d.get("Customers").add(row("full_name", "(training) Site Customer", "address_with_landmark", "(training) Site address"));
+        d.get("Quotations").add(row("quote_no", "QT-9100", "quote_date", "2026-12-10", "customer", "(training) Site Customer", "status", "Sent"));
+        d.get("Purchase_Orders").add(row("po_no", "PO-9101", "supplier", "(training) Supplier", "deliver_to", "Our office", "order_state", "Sent"));
+        d.get("Purchase_Orders").add(row("po_no", "PO-9102", "supplier", "(training) Supplier", "deliver_to", "Straight to site", "quote_no", "QT-9100", "order_state", "Sent"));
+        for (String po : List.of("PO-9101", "PO-9102")) d.get("PO_Lines").add(row("po_no", po, "item_code", OpsCalculator.LOGISTICS_CODE, "qty_ordered", 1));
+        d.get("Deliveries").add(row("po_no", "PO-9101", "carrier", "(training) Carrier", "date_shipped", "2026-12-15", "date_arrived", "2026-12-17", "actual_cost", 180_000, "damage", "No"));
+        new OpsCalculator(d, settings, schema.get("packages"), TODAY).run();
+        Map<String, Map<String, Object>> po = new HashMap<>();
+        for (Map<String, Object> r : d.get("Purchase_Orders")) po.put(OpsCalculator.str(r, "po_no"), r);
+        assertEquals(settings.get("address").asText(), OpsCalculator.str(po.get("PO-9101"), "delivery_address"), "our office: the Settings address");
+        assertEquals("(training) Site address", OpsCalculator.str(po.get("PO-9102"), "delivery_address"), "straight to site: the customer's address");
+        assertEquals("Arrived", OpsCalculator.str(po.get("PO-9101"), "delivery_status"));
+        assertEquals("Not booked yet", OpsCalculator.str(po.get("PO-9102"), "delivery_status"));
+        Map<String, Object> del = d.get("Deliveries").get(0);
+        assertEquals("(training) Ojo, Lagos", OpsCalculator.str(del, "from_address"));
+        assertEquals(2, OpsCalculator.num(del, "days_in_transit"), 0.5);
+        Map<String, Double> unit = new HashMap<>();
+        for (Map<String, Object> l : d.get("PO_Lines")) unit.put(OpsCalculator.str(l, "po_no"), OpsCalculator.num(l, "unit_cost_used"));
+        assertEquals(180_000, unit.get("PO-9101"), 0.5, "the delivery's actual cost replaces the estimate");
+        assertEquals(25_000, unit.get("PO-9102"), 0.5, "no delivery yet: the estimate");
+    }
+
+    @Test
+    void purchaseOrderAddsUpWeightAndSizeForTheDeliveryQuote() throws Exception {
+        JsonNode schema = res("ops/ops-schema.json");
+        ObjectNode settings = (ObjectNode) schema.get("settings").deepCopy();
+        Map<String, List<Map<String, Object>>> d = seed(schema);
+        d.get("Items").add(row("item_code", "PV-W1", "description", "(training) Panel", "category", "Panel", "weight_kg", 33.5, "size_mm", "2382 x 1134 x 30"));
+        d.get("Items").add(row("item_code", "INV-W1", "description", "(training) Inverter", "category", "Inverter", "weight_kg", 16.3, "size_mm", "141×322×497"));
+        d.get("Items").add(row("item_code", "BAT-W1", "description", "(training) Battery", "category", "Battery"));
+        d.get("Purchase_Orders").add(row("po_no", "PO-9201", "supplier", "(training) Supplier", "order_state", "Sent"));
+        d.get("PO_Lines").add(row("po_no", "PO-9201", "item_code", "PV-W1", "qty_ordered", 10));
+        d.get("PO_Lines").add(row("po_no", "PO-9201", "item_code", "INV-W1", "qty_ordered", 1));
+        d.get("PO_Lines").add(row("po_no", "PO-9201", "item_code", "BAT-W1", "qty_ordered", 1));
+        new OpsCalculator(d, settings, schema.get("packages"), TODAY).run();
+        Map<String, Object> po = d.get("Purchase_Orders").stream().filter(r -> "PO-9201".equals(r.get("po_no"))).findFirst().orElseThrow();
+        assertEquals(351.3, OpsCalculator.num(po, "total_weight_kg"), 0.05);
+        assertEquals(Math.round((10 * 2.382 * 1.134 * 0.030 + 0.141 * 0.322 * 0.497) * 100) / 100.0, OpsCalculator.num(po, "total_volume_m3"), 0.005);
+        assertTrue(OpsCalculator.str(po, "weight_missing").startsWith("BAT-W1"), OpsCalculator.str(po, "weight_missing"));
+    }
+
+    @Test
+    void rateCardPricesTheDeliveryFromRouteAndWeight() throws Exception {
+        assertEquals("Lagos", DeliveryRates.stateOf("No. 6 (training) Close, Ojo, Lagos State"));
+        assertEquals(DeliveryRates.FCT, DeliveryRates.stateOf("House 7, (training) Estate, Abuja"));
+        assertEquals("", DeliveryRates.stateOf("(training) Nigeria"), "Nigeria is not Niger");
+        JsonNode schema = res("ops/ops-schema.json");
+        ObjectNode settings = (ObjectNode) schema.get("settings").deepCopy();
+        settings.put("address", "House 7, (training) Estate, Abuja");
+        Map<String, List<Map<String, Object>>> d = seed(schema);
+        d.get("Items").add(row("item_code", OpsCalculator.LOGISTICS_CODE, "description", "Logistics and delivery", "category", "Service", "standard_unit_cost", 0));
+        d.get("Items").add(row("item_code", "BAT-R1", "description", "(training) Battery", "category", "Battery", "weight_kg", 100));
+        d.get("Suppliers").add(row("supplier_name", "(training) Lagos Supplier", "address", "(training) Ojo, Lagos State"));
+        d.get("Delivery_Rates").add(row("carrier", "(training) Parcel", "pricing", "Per kg (parcel or shared load)", "from_state", "Lagos", "to_state", "FCT (Abuja)", "rate_per_kg", 600, "minimum_charge", 20_000, "active", "Yes"));
+        d.get("Delivery_Rates").add(row("carrier", "(training) Truck", "pricing", "Per load (truck)", "from_state", "Lagos", "to_state", "FCT (Abuja)", "price_per_load", 250_000, "max_load_kg", 5_000, "active", "Yes"));
+        d.get("Delivery_Rates").add(row("carrier", "(training) Old", "pricing", "Per kg (parcel or shared load)", "from_state", "Lagos", "to_state", "FCT (Abuja)", "rate_per_kg", 100, "valid_until", "2026-11-30", "active", "Yes"));
+        d.get("Purchase_Orders").add(row("po_no", "PO-9301", "supplier", "(training) Lagos Supplier", "deliver_to", "Our office", "order_state", "Sent"));
+        d.get("Purchase_Orders").add(row("po_no", "PO-9302", "supplier", "(training) Lagos Supplier", "deliver_to", "Our office", "order_state", "Sent"));
+        d.get("PO_Lines").add(row("po_no", "PO-9301", "item_code", "BAT-R1", "qty_ordered", 2));
+        d.get("PO_Lines").add(row("po_no", "PO-9302", "item_code", "BAT-R1", "qty_ordered", 6));
+        for (String po : List.of("PO-9301", "PO-9302")) d.get("PO_Lines").add(row("po_no", po, "item_code", OpsCalculator.LOGISTICS_CODE, "qty_ordered", 1));
+        new OpsCalculator(d, settings, schema.get("packages"), TODAY).run();
+        Map<String, Map<String, Object>> po = new HashMap<>();
+        for (Map<String, Object> r : d.get("Purchase_Orders")) po.put(OpsCalculator.str(r, "po_no"), r);
+        assertEquals("Lagos → FCT (Abuja)", OpsCalculator.str(po.get("PO-9301"), "delivery_route"));
+        assertEquals(120_000, OpsCalculator.num(po.get("PO-9301"), "delivery_price"), 0.5, "200 kg x 600 by parcel beats the truck");
+        assertEquals(250_000, OpsCalculator.num(po.get("PO-9302"), "delivery_price"), 0.5, "600 kg: the truck (360,000 by parcel)");
+        assertFalse(OpsCalculator.str(po.get("PO-9301"), "delivery_options").contains("(training) Old"), "an expired rate is not used");
+        Map<String, Double> unit = new HashMap<>();
+        for (Map<String, Object> l : d.get("PO_Lines")) if (OpsCalculator.LOGISTICS_CODE.equals(l.get("item_code"))) unit.put(OpsCalculator.str(l, "po_no"), OpsCalculator.num(l, "unit_cost_used"));
+        assertEquals(120_000, unit.get("PO-9301"), 0.5, "the logistics line uses the rate card");
+        assertEquals(250_000, unit.get("PO-9302"), 0.5);
+        assertEquals("Expired: enter the new rate", OpsCalculator.str(d.get("Delivery_Rates").get(2), "status"));
+    }
 }

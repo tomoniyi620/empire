@@ -172,9 +172,19 @@ function stepsFor(base: string, s: Saved): Step[] {
         { label: 'Add freight, customs or other costs', href: newRow(base, 'Misc_Costs', { po_no: s.key, date: today() }) }]
       return [
         { label: 'Print or send the purchase order', href: print(base, 'po', s.key) },
+        { label: 'Book the delivery', note: v(x.deliver_to) ? `To ${v(x.deliver_to).toLowerCase()}: the actual cost replaces the logistics estimate` : 'Choose "Deliver to" on the PO first (office or site)', href: newRow(base, 'Deliveries', { po_no: s.key }) },
         { label: 'Add freight, customs or other costs', href: newRow(base, 'Misc_Costs', { po_no: s.key, date: today() }) },
         { label: 'Goods arrived: book the stock in', href: newRow(base, 'Inventory', { po_no: s.key, date_received: today(), status: 'In stock' }) },
       ]
+    case 'Deliveries': {
+      const po = v(x.po_no)
+      if (!po) return []
+      if (v(x.date_arrived)) return [
+        { label: 'Receive the goods on the purchase order', note: 'Check every item against the PO', href: open(base, 'Purchase_Orders', po) },
+        ...(v(x.damage) === 'Yes' ? [{ label: 'Tell the supplier what was damaged or missing', href: `${base}/sheet/?s=Suppliers` }] : []),
+      ]
+      return [{ label: 'When it arrives: enter the date, actual cost and any damage here', href: tab(base, 'Deliveries') }]
+    }
     // ------------------------------------------------------------------ installing
     case 'Work_Orders': {
       const wo = v(x.wo_no) || s.key

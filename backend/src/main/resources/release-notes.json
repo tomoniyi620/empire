@@ -1,5 +1,19 @@
 [
  {
+  "version": "2026-12-25c",
+  "date": "2026-12-25",
+  "title": "Deliveries, weights and a delivery rate card",
+  "notes": [
+   "Purchase orders now say where the goods go: Our office (the company address in Settings) or Straight to site (the job's site address, or the customer's address). A different address can be typed on the PO.",
+   "New Operations tab: Deliveries. Record the carrier, waybill, dates shipped and arrived, the actual cost and anything damaged or missing. The PO shows the delivery status.",
+   "The actual delivery cost replaces the logistics estimate on the PO. A cost typed on the PO's logistics line still wins.",
+   "After a purchase order is made, the next steps offer Book the delivery; when the goods arrive, Receive the goods on the purchase order.",
+   "Items have Weight each (kg) and Size each (mm), from the datasheet. Each purchase order adds up its total weight and size, ready to type into a GIG (or other carrier) quote, and lists any items with no weight yet.",
+   "Weights and sizes are filled in for the panels, inverters and batteries, each saying where it comes from: OFFICIAL (maker's datasheet), SELLER LISTINGS or ESTIMATE. Packed weight is used where known. Weigh one of each estimated item at the next delivery and correct it in Items.",
+   "New Operations tab: Delivery rates. Enter each carrier's rate card (GIG, a truck owner, ...): per kg with a minimum charge, or per truck load up to a weight, for each route (from state, to state). Every PO then works out its delivery route, prices the delivery from its total weight, shows the cheapest and the other options, and uses the cheapest as the logistics estimate. Suppliers and POs have a State box; if blank, the state is read from the address."
+  ]
+ },
+ {
   "version": "2026-12-25b",
   "date": "2026-12-25",
   "title": "Purchase orders, toolbox talks and pre-task checks",

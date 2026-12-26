@@ -78,6 +78,61 @@ public class OpsStartupRunner implements ApplicationRunner {
         buildRulesOnce();
         mercyViewItemsOnce();
         notOrderedAndLongiOnce();
+        itemWeightsOnce();
+    }
+
+    /**
+     * Once (approved by the owner on 2026-12-25): weight and size of the heavy items, for delivery quotes. Packed
+     * (shipping) weight and size where the source gives them, else the unit's. Each says where it comes from:
+     * OFFICIAL (maker's datasheet or manual), SELLER LISTINGS (retailers agree, not the maker) or ESTIMATE (best guess
+     * from the nearest models; check by weighing one). Only items with no weight yet; the "m" (Mercy View) item too.
+     */
+    private void itemWeightsOnce() {
+        String name = "item-weights-2026-12-25";
+        String by = "app (owner's item weights)";
+        String[][] w = {
+                {"PV-620", "33.5", "2382 x 1134 x 30", "SELLER LISTINGS: LONGi Hi-MO 7 LR7-72HGD-620M, unit weight"},
+                {"PV-620L", "33.5", "2382 x 1134 x 30", "SELLER LISTINGS: LONGi Hi-MO 7 LR7-72HGD-620M, unit weight"},
+                {"PV-650A", "33.5", "2382 x 1134 x 30", "ESTIMATE: AIKO 650W bifacial (Stellar 1N+ listings), unit weight; exact model not known"},
+                {"INV-IT-4K", "11.4", "140 x 365 x 463", "OFFICIAL: itel user guide IPV-4K24U, packed (net 9.2 kg, unit 120 x 345 x 443 mm)"},
+                {"INV-IT-6K", "15", "140 x 365 x 463", "OFFICIAL: itel user guide IPV-6K48U, packed (net 13 kg, unit 120 x 345 x 443 mm)"},
+                {"INV-IT-8K", "20", "125 x 420 x 520", "ESTIMATE: official itel datasheet IPV-8K48U, unit weight (the IPV-8K48T is 19 kg); which model Mercy View sells is not known"},
+                {"INV-IT-11K", "20", "560 x 556 x 205", "ESTIMATE: itel IPV-11K48T, distributor lists 18-20 kg; no itel datasheet found"},
+                {"INV-CW-6K", "14.6", "443 x 347 x 120", "SELLER LISTINGS: Cworth CE-GP6KL1 / CE-H6K, packed (net 12.4 kg); size is the unit's"},
+                {"INV-CW-10K", "25", "125 x 525 x 680", "ESTIMATE: no Cworth 10kVA figures found; the 11kVA is 25 kg net, the 12kVA case is 125 x 525 x 680 mm"},
+                {"INV-MV-12K", "16.3", "141 x 322 x 497", "ESTIMATE: Katrina EKS 12KW spec sheet (Mercy View inverter data), unit weight; same model not confirmed"},
+                {"INV-MV-65K", "10", "120 x 300 x 440", "ESTIMATE: Katrina EKS 6.2kW spec sheet, the nearest model to 6.5kVA, unit weight"},
+                {"BAT-IT-10", "95", "880 x 560 x 175", "ESTIMATE: itel IPL-51200, retailers agree on 95 kg (one says 85 kg); unit weight"},
+                {"BAT-IT-16", "120", "230 x 548 x 840", "OFFICIAL: itel datasheet IPL-51314H (indoor), net weight; packed is more"},
+                {"BAT-CW-10", "98.2", "850 x 630 x 400", "SELLER LISTINGS: Cworth 10kWh (LBW-48200C), packed (net about 80 kg, unit 800 x 580 x 245 mm)"},
+                {"BAT-CW-15", "145.2", "650 x 323 x 725", "ESTIMATE: Cworth CE-LBF-48300C retailer spec table, packed (net 126.5 kg); size is the unit's"},
+        };
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            java.util.Map<String, String[]> byCode = new java.util.HashMap<>();
+            for (String[] x : w) {
+                byCode.put(x[0].toLowerCase(java.util.Locale.ROOT), x);
+                byCode.put((x[0] + "m").toLowerCase(java.util.Locale.ROOT), x);
+            }
+            int n = 0;
+            for (java.util.Map<String, Object> it : service.computedAll().getOrDefault("Items", List.of())) {
+                String[] x = byCode.get(OpsCalculator.str(it, "item_code").toLowerCase(java.util.Locale.ROOT));
+                if (x == null || OpsCalculator.has(it, "weight_kg")) continue;
+                java.util.Map<String, Object> v = new java.util.LinkedHashMap<>();
+                v.put("weight_kg", Double.parseDouble(x[1]));
+                v.put("size_mm", x[2]);
+                v.put("size_source", x[3]);
+                service.systemUpdate("Items", OpsCalculator.str(it, "_key"), v, by);
+                n++;
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Item weights and sizes for delivery quotes: {} item(s)", n);
+        } catch (Exception e) {
+            log.warn("Item weights failed: {}", e.getMessage());
+        }
     }
 
     /**
