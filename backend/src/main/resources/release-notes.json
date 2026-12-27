@@ -1,5 +1,13 @@
 [
  {
+  "version": "2026-12-27b",
+  "date": "2026-12-27",
+  "title": "Switch the Monday competitor search off or on",
+  "notes": [
+   "The Competitor prices tab now has a Search every Monday switch next to Find prices now. Turn it off and the weekly Claude search stops; Find prices now still works when you press it."
+  ]
+ },
+ {
   "version": "2026-12-27a",
   "date": "2026-12-27",
   "title": "Competitor price search: clearer when it stops",

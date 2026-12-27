@@ -98,7 +98,7 @@ function Insights() {
         : <ReportView id="business_insights" />)}
       {meta && view.id === 'pricing' && <PricingPanel />}
       {meta && view.id === 'staff' && <ReportView id="staff_checkin" />}
-      {meta && view.id === 'competitors' && <FindPrices />}
+      {meta && view.id === 'competitors' && <FindPrices meta={meta} />}
       {meta && 'sheet' in view && <OpsSheetTable meta={meta} sheetName={view.sheet} columns={[...view.columns]} note={view.note} />}
       {meta && view.id === 'settings' && <Switches meta={meta} />}
     </div>
@@ -108,8 +108,23 @@ function Insights() {
 type ScoutStatus = { on: boolean; configured: boolean; running: boolean; last: { at?: string; message?: string } }
 
 /** Competitor prices found on the web: the last search and a button to search now. */
-function FindPrices() {
+function FindPrices({ meta }: { meta: OpsMeta }) {
   const qc = useQueryClient()
+  const mondayOn = !eqNo(meta.settings.competitorAutoOn)
+  const [toggling, setToggling] = useState(false)
+  async function toggleMonday() {
+    setToggling(true)
+    try {
+      await saveSettings({ competitorAutoOn: mondayOn ? 'No' : 'Yes' })
+      toast.success(mondayOn ? 'Monday search switched off' : 'Monday search switched on')
+      await qc.invalidateQueries({ queryKey: ['ops-meta'] })
+      refetch()
+    } catch (e) {
+      toast.error(errorMessage(e, 'Could not save'))
+    } finally {
+      setToggling(false)
+    }
+  }
   const { data, refetch } = useQuery({
     queryKey: ['competitor-scout'],
     queryFn: async () => (await api.get<ScoutStatus>('/assistant/competitor-prices')).data,
@@ -139,8 +154,16 @@ function FindPrices() {
         {!data.configured ? 'Needs the super intelligence key to search the web.'
           : data.running ? 'Looking for prices now…'
           : data.last?.message ? <>Last search {data.last.at?.replace('T', ' ')}: {data.last.message}</>
-          : data.on ? 'Searches by itself every Monday morning.' : 'The Monday search is switched off in Settings; you can still search now.'}
+          : data.on ? 'Searches by itself every Monday morning.' : 'The Monday search is switched off; you can still search now.'}
       </div>
+      <label className="flex items-center gap-2 text-gray-700">
+        <span>Search every Monday</span>
+        <button type="button" role="switch" aria-checked={mondayOn} aria-label="Search every Monday"
+          onClick={toggleMonday} disabled={toggling}
+          className={cn('relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50', mondayOn ? 'bg-empire-gold' : 'bg-gray-300')}>
+          <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', mondayOn ? 'translate-x-5' : 'translate-x-0.5')} />
+        </button>
+      </label>
       <button onClick={find} disabled={busy || data.running || !data.configured}
         className="px-3 py-2 rounded-lg bg-empire-navy text-white font-medium disabled:opacity-50">
         {data.running ? 'Searching…' : 'Find prices now'}
