@@ -2,6 +2,7 @@
  "version": 1,
  "settings": {
   "assistantEnabled": "Yes",
+  "labelReaderEnabled": "Yes",
   "claudeCreditUsd": 0,
   "claudeCreditAt": "",
   "claudeNgnPerUsd": 1600,

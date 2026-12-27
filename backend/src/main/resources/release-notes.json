@@ -1,5 +1,13 @@
 [
  {
+  "version": "2026-12-27e",
+  "date": "2026-12-27",
+  "title": "Label reader switch now works",
+  "notes": [
+   "Fixed: the super admin's Label reader switch on Settings did not stay off, so the label reader kept running. It now saves, and when it is off the Photo of label buttons are hidden and details are typed in."
+  ]
+ },
+ {
   "version": "2026-12-27d",
   "date": "2026-12-27",
   "title": "Competitor prices compared like for like",
