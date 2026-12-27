@@ -65,10 +65,24 @@ public class CompetitorScout {
         return !"No".equalsIgnoreCase(ops.settings().path("competitorAutoOn").asText("Yes").trim());
     }
 
-    /** Mondays at 9:20 (Lagos). */
+    /** The first Monday of the 4-week cycle: the search runs on this date and every 28 days after it. */
+    static final LocalDate CYCLE_START = LocalDate.of(2026, 12, 28);
+
+    /** True on the Mondays the search runs: every 4 weeks from CYCLE_START (fixed dates, so a restart changes nothing). */
+    static boolean searchDay(LocalDate d) {
+        return d.getDayOfWeek() == DayOfWeek.MONDAY && Math.floorMod(d.toEpochDay() - CYCLE_START.toEpochDay(), 28) == 0;
+    }
+
+    /** The next date the search runs by itself, today included. */
+    static LocalDate nextSearchDay(LocalDate today) {
+        long n = Math.floorMod(CYCLE_START.toEpochDay() - today.toEpochDay(), 28);
+        return today.plusDays(n);
+    }
+
+    /** Every 4th Monday at 9:20 (Lagos). */
     @Scheduled(cron = "0 20 9 * * MON", zone = "Africa/Lagos")
     public void weekly() {
-        if (!on() || !assistant.configured()) return;
+        if (!searchDay(LocalDate.now(LAGOS)) || !on() || !assistant.configured()) return;
         if (!running.compareAndSet(false, true)) return;
         try { run(null); } catch (Throwable e) { failed(e, null); } finally { running.set(false); }
     }
@@ -116,6 +130,10 @@ public class CompetitorScout {
         m.put("on", on());
         m.put("configured", assistant.configured());
         m.put("running", running.get());
+        LocalDateTime now = LocalDateTime.now(LAGOS);
+        LocalDate next = nextSearchDay(now.toLocalDate());
+        if (next.equals(now.toLocalDate()) && now.toLocalTime().isAfter(LocalTime.of(9, 20))) next = next.plusDays(28);
+        m.put("next", next.toString());
         m.put("last", last);
         return m;
     }
@@ -124,7 +142,7 @@ public class CompetitorScout {
 
     static final String GUIDE = """
             You find competitor prices for Empire International Limited, a solar installer in Nigeria. Search the web for \
-            complete solar power systems or package deals on sale in Nigeria now: an inverter with a battery (and usually \
+            complete solar power systems or package deals on sale in Nigeria now (put Nigeria or a Nigerian city in each search): an inverter with a battery (and usually \
             solar panels), priced in naira, from installers, solar shops and marketplaces. Prefer sizes near the packages \
             listed in the request. Open each page (web fetch) and record only listings whose naira price is written on \
             that page: never a price from a search snippet, an old article or your memory, and never a price you worked \
@@ -175,8 +193,7 @@ public class CompetitorScout {
                 .systemOfTextBlockParams(List.of(TextBlockParam.builder().text(GUIDE).build()))
                 .thinking(ThinkingConfigAdaptive.builder().build())
                 .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.MEDIUM).build())
-                .addTool(WebSearchTool20260318.builder().maxUses(6L).blockedDomains(blocked)
-                        .userLocation(UserLocation.builder().country("NG").city("Lagos").region("Lagos").timezone("Africa/Lagos").build()).build())
+                .addTool(WebSearchTool20260318.builder().maxUses(6L).blockedDomains(blocked).build())
                 .addTool(tool())
                 .messages(messages);
         if (fetch) b.addTool(WebFetchTool20260318.builder().maxUses(12L).maxContentTokens(15000L).blockedDomains(blocked).build());

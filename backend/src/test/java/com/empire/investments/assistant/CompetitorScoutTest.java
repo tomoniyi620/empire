@@ -75,4 +75,18 @@ class CompetitorScoutTest {
         assertEquals("IllegalStateException: boom", CompetitorScout.why(new IllegalStateException("boom")));
         assertTrue(CompetitorScout.why(new RuntimeException("x".repeat(500))).length() < 240);
     }
+
+    @Test
+    void searchesEveryFourWeeks() {
+        java.time.LocalDate start = java.time.LocalDate.of(2026, 12, 28);
+        assertTrue(CompetitorScout.searchDay(start));
+        assertFalse(CompetitorScout.searchDay(start.plusWeeks(1)));
+        assertFalse(CompetitorScout.searchDay(start.plusWeeks(3)));
+        assertTrue(CompetitorScout.searchDay(start.plusWeeks(4)));
+        assertTrue(CompetitorScout.searchDay(start.plusWeeks(52)));
+        assertFalse(CompetitorScout.searchDay(start.plusDays(28 + 1)));
+        assertEquals(start, CompetitorScout.nextSearchDay(java.time.LocalDate.of(2026, 12, 27)));
+        assertEquals(start, CompetitorScout.nextSearchDay(start));
+        assertEquals(start.plusWeeks(4), CompetitorScout.nextSearchDay(start.plusDays(1)));
+    }
 }

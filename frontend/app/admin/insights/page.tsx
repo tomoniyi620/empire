@@ -27,7 +27,7 @@ const VIEWS = [
   { id: 'pricing', label: 'Pricing' },
   { id: 'competitors', label: 'Competitor prices', sheet: 'Competitor_Prices',
     columns: ['competitor_no', 'date_seen', 'competitor', 'location', 'what_it_is', 'inverter_kva', 'battery_kwh', 'panels_kwp', 'price', 'price_vat', 'closest_package', 'our_price', 'we_are', 'their_per_kwh', 'our_per_kwh', 'source', 'source_link'],
-    note: 'Found by themselves every Monday (or press Find prices now): listings from Nigerian installers and shops near our package sizes, each kept only when its price is on the page itself. Add prices you see elsewhere too (Instagram, a flier, what a customer told you): type the system size and the price as listed. The app finds our closest package and compares on the same VAT basis; the Pricing tab and the advice use the last 6 months.' },
+    note: 'Found by themselves every 4 weeks, on a Monday (or press Find prices now): listings from Nigerian installers and shops near our package sizes, each kept only when its price is on the page itself. Add prices you see elsewhere too (Instagram, a flier, what a customer told you): type the system size and the price as listed. The app finds our closest package and compares on the same VAT basis; the Pricing tab and the advice use the last 6 months.' },
   { id: 'staff', label: 'Who is working' },
   { id: 'settings', label: 'Settings' },
 ] as const
@@ -54,7 +54,7 @@ const SWITCHES: { key: string; label: string }[] = [
   { key: 'powerWatchOn', label: 'Solar and power sector watch (news each morning, with advice)' },
   { key: 'quoteRunningCostsOn', label: 'On quotes: what the customer spends on a generator and the grid, and when solar pays for itself' },
   { key: 'insightsProjectionsOn', label: 'Projections: sales and money due in over the next 3 months' },
-  { key: 'competitorAutoOn', label: 'Find competitor prices on the web every Monday (Claude; the price is checked on each page)' },
+  { key: 'competitorAutoOn', label: 'Find competitor prices on the web every 4 weeks (Claude; the price is checked on each page)' },
   { key: 'competitivenessOn', label: 'Pricing and competitiveness: markup, market prices, when to raise or cut prices and when to run a promotion' },
   { key: 'staffCheckInOn', label: 'Staff check-in: who is working (and a message to admins on the 1st of each month)' },
   { key: 'followUpRemindersOn', label: 'Morning reminder to each person with follow-ups due (leads, quotes, prospects, maintenance)' },
@@ -105,18 +105,18 @@ function Insights() {
   )
 }
 
-type ScoutStatus = { on: boolean; configured: boolean; running: boolean; last: { at?: string; message?: string } }
+type ScoutStatus = { on: boolean; configured: boolean; running: boolean; next?: string; last: { at?: string; message?: string } }
 
 /** Competitor prices found on the web: the last search and a button to search now. */
 function FindPrices({ meta }: { meta: OpsMeta }) {
   const qc = useQueryClient()
   const mondayOn = !eqNo(meta.settings.competitorAutoOn)
   const [toggling, setToggling] = useState(false)
-  async function toggleMonday() {
+  async function toggleAuto() {
     setToggling(true)
     try {
       await saveSettings({ competitorAutoOn: mondayOn ? 'No' : 'Yes' })
-      toast.success(mondayOn ? 'Monday search switched off' : 'Monday search switched on')
+      toast.success(mondayOn ? 'The 4-weekly search is switched off' : 'The 4-weekly search is switched on')
       await qc.invalidateQueries({ queryKey: ['ops-meta'] })
       refetch()
     } catch (e) {
@@ -154,12 +154,13 @@ function FindPrices({ meta }: { meta: OpsMeta }) {
         {!data.configured ? 'Needs the super intelligence key to search the web.'
           : data.running ? 'Looking for prices now…'
           : data.last?.message ? <>Last search {data.last.at?.replace('T', ' ')}: {data.last.message}</>
-          : data.on ? 'Searches by itself every Monday morning.' : 'The Monday search is switched off; you can still search now.'}
+          : data.on ? 'Searches by itself every 4 weeks.' : 'The 4-weekly search is switched off; you can still search now.'}
+        {data.on && data.configured && !data.running && data.next && <> Next search: Monday {data.next}.</>}
       </div>
       <label className="flex items-center gap-2 text-gray-700">
-        <span>Search every Monday</span>
-        <button type="button" role="switch" aria-checked={mondayOn} aria-label="Search every Monday"
-          onClick={toggleMonday} disabled={toggling}
+        <span>Search every 4 weeks</span>
+        <button type="button" role="switch" aria-checked={mondayOn} aria-label="Search every 4 weeks"
+          onClick={toggleAuto} disabled={toggling}
           className={cn('relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50', mondayOn ? 'bg-empire-gold' : 'bg-gray-300')}>
           <span className={cn('absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform', mondayOn ? 'translate-x-5' : 'translate-x-0.5')} />
         </button>

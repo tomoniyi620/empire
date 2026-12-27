@@ -1,5 +1,15 @@
 [
  {
+  "version": "2026-12-27c",
+  "date": "2026-12-27",
+  "title": "Competitor search fixed, and every 4 weeks",
+  "notes": [
+   "Fixed: Find prices now stopped with \"Country code NG is not supported\". Claude's web search does not take Nigeria as a search location, so the search now asks for Nigerian sellers in its own words instead. The music search for training videos had the same setting and is fixed too.",
+   "The automatic competitor price search now runs every 4 weeks instead of every week, on a Monday at 9:20 am, starting Monday 28 December 2026. The Competitor prices tab shows the next date.",
+   "The switch on the tab is now called Search every 4 weeks. Find prices now still works whenever you press it."
+  ]
+ },
+ {
   "version": "2026-12-27b",
   "date": "2026-12-27",
   "title": "Switch the Monday competitor search off or on",

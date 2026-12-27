@@ -159,8 +159,7 @@ public class VideoDirector {
                     .systemOfTextBlockParams(List.of(TextBlockParam.builder().text(MUSIC_GUIDE).build()))
                     .thinking(ThinkingConfigAdaptive.builder().build())
                     .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.MEDIUM).build())
-                    .addTool(WebSearchTool20260318.builder().maxUses(5L)
-                            .userLocation(UserLocation.builder().country("NG").city("Lagos").region("Lagos").timezone("Africa/Lagos").build()).build())
+                    .addTool(WebSearchTool20260318.builder().maxUses(5L).build())
                     .addUserMessage(ask);
             if (fb) {
                 b.putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01");
