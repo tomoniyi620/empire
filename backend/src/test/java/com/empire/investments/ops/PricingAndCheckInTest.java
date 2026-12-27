@@ -99,6 +99,28 @@ class PricingAndCheckInTest {
     }
 
     @Test
+    void competitorListingIsPricedAsACustomQuoteForItsSize() throws Exception {
+        JsonNode schema = res("ops/ops-schema.json");
+        ObjectNode settings = (ObjectNode) schema.get("settings").deepCopy();
+        Map<String, List<Map<String, Object>>> d = seed(schema);
+        // Premium (3 bed) is 10 kVA, 30 kWh and 12 panels; this listing has the same inverter and battery, fewer panels
+        d.get("Competitor_Prices").add(row("date_seen", "2026-12-01", "competitor", "(training) Test Solar", "inverter_kva", 10, "battery_kwh", 30,
+                "panels_kwp", 5, "price", 10_000_000, "price_vat", "No"));
+        // the same size as Standard (2 bed): the custom price is the package price
+        d.get("Competitor_Prices").add(row("date_seen", "2026-12-01", "competitor", "(training) Test Solar", "inverter_kva", 10, "battery_kwh", 15,
+                "panels_kwp", 6.2, "price", 8_000_000, "price_vat", "No"));
+        OpsCalculator calc = new OpsCalculator(d, settings, schema.get("packages"), TODAY);
+        calc.run();
+        Map<String, Object> a = d.get("Competitor_Prices").get(0), b = d.get("Competitor_Prices").get(1);
+        double premium = calc.packagePrices().get("Premium (3 bed)");
+        assertTrue(OpsCalculator.str(a, "closest_package").startsWith("Premium (3 bed)"), OpsCalculator.str(a, "closest_package"));
+        assertTrue(OpsCalculator.str(a, "our_build").contains("BAT-CW-15 (30 kWh)"), OpsCalculator.str(a, "our_build"));
+        assertTrue(OpsCalculator.num(a, "our_price") < premium, "fewer panels than the package costs less: " + OpsCalculator.num(a, "our_price"));
+        assertTrue(OpsCalculator.num(a, "our_price") > premium * 0.8, "but only the panels' worth less");
+        assertEquals(calc.packagePrices().get("Standard (2 bed)"), OpsCalculator.num(b, "our_price"), 1, "the package's own size gives its own price");
+    }
+
+    @Test
     void followUpsAndCheckIn() throws Exception {
         JsonNode schema = res("ops/ops-schema.json");
         Map<String, List<Map<String, Object>>> d = seed(schema);

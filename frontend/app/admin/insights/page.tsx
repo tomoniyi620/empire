@@ -26,8 +26,8 @@ const VIEWS = [
     note: 'Headlines from news feeds each morning (Nairametrics energy, Premium Times business), kept when they touch solar, renewable energy, electricity tariffs or the grid, with what they mean for us. Set the status once read; add your own items too.' },
   { id: 'pricing', label: 'Pricing' },
   { id: 'competitors', label: 'Competitor prices', sheet: 'Competitor_Prices',
-    columns: ['competitor_no', 'date_seen', 'competitor', 'location', 'what_it_is', 'inverter_kva', 'battery_kwh', 'panels_kwp', 'price', 'price_vat', 'closest_package', 'our_price', 'we_are', 'their_per_kwh', 'our_per_kwh', 'source', 'source_link'],
-    note: 'Found by themselves every 4 weeks, on a Monday (or press Find prices now): listings from Nigerian installers and shops near our package sizes, each kept only when its price is on the page itself. Add prices you see elsewhere too (Instagram, a flier, what a customer told you): type the system size and the price as listed. The app finds our closest package and compares on the same VAT basis; the Pricing tab and the advice use the last 6 months.' },
+    columns: ['competitor_no', 'date_seen', 'competitor', 'location', 'what_it_is', 'inverter_kva', 'battery_kwh', 'panels_kwp', 'price', 'price_vat', 'closest_package', 'our_build', 'our_price', 'we_are', 'their_per_kwh', 'our_per_kwh', 'source', 'source_link'],
+    note: 'Found by themselves every 4 weeks, on a Monday (or press Find prices now): listings from Nigerian installers and shops near our package sizes, each kept only when its price is on the page itself. Add prices you see elsewhere too (Instagram, a flier, what a customer told you): type the system size and the price as listed. The app prices the same size as a custom quote (the inverter, batteries and panels for that size, plus the other parts of our closest package, installation and markup) and compares on the same VAT basis; the Pricing tab and the advice use the last 6 months.' },
   { id: 'staff', label: 'Who is working' },
   { id: 'settings', label: 'Settings' },
 ] as const

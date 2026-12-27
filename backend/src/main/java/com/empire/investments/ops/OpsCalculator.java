@@ -866,9 +866,10 @@ public class OpsCalculator {
             if (was == null || String.valueOf(date(r, "price_list_date")).compareTo(String.valueOf(date(was, "price_list_date"))) >= 0) supplierPrice.put(k, r);
         }
 
-        // Competitor prices: our closest package and its price on the same VAT basis; prospects: what to say
+        // Competitor prices: our price for the same size (as a custom quote) on the same VAT basis; prospects: what to say
         Map<String, Competitors.Spec> specs = Competitors.specs(packages, rows("Package_BOM"));
-        for (Map<String, Object> r : rows("Competitor_Prices")) Competitors.fill(r, specs, packagePrice, vat);
+        for (Map<String, Object> r : rows("Competitor_Prices"))
+            Competitors.fill(r, specs, packagePrice, packageCost, packages, rows("Package_BOM"), vat, setting("priceRounding", 1000));
         Map<String, Double> inclVat = new HashMap<>();
         packagePrice.forEach((k, v) -> inclVat.put(k, round0(v * (1 + vat))));
         for (Map<String, Object> r : rows("Prospects")) put(r, "pitch", Competitors.pitch(num(r, "diesel_month"), inclVat));

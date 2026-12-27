@@ -8418,14 +8418,21 @@
     },
     {
      "key": "closest_package",
-     "label": "Our closest package",
+     "label": "Our closest package (its markup is used)",
      "col": "N",
      "input": false,
      "type": "text"
     },
     {
+     "key": "our_build",
+     "label": "What we would fit for that size",
+     "col": "T",
+     "input": false,
+     "type": "text"
+    },
+    {
      "key": "our_price",
-     "label": "Our price, same VAT basis (₦)",
+     "label": "Our price for the same size, as a custom quote, same VAT basis (₦)",
      "col": "O",
      "input": false,
      "type": "money"

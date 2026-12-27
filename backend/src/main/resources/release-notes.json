@@ -1,5 +1,14 @@
 [
  {
+  "version": "2026-12-27d",
+  "date": "2026-12-27",
+  "title": "Competitor prices compared like for like",
+  "notes": [
+   "Each competitor listing is now compared with what we would quote for the same size: the inverter, batteries and panels for their kVA, kWh and kWp from our parts, plus our closest package's other parts, installation and markup. Before, it used our closest package's fixed price even when the sizes were different.",
+   "A new column, What we would fit for that size, shows the parts used. The pricing advice on the Pricing tab now counts each listing at the package's size the same way. Customer prices are not changed."
+  ]
+ },
+ {
   "version": "2026-12-27c",
   "date": "2026-12-27",
   "title": "Competitor search fixed, and every 4 weeks",

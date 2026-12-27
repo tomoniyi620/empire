@@ -156,6 +156,14 @@ final class PricingAdvisor {
             // on the same basis as ours excl. VAT: their price less VAT unless they list it without
             double vat = c.set("vatRate", 0.075);
             double theirs = "No".equalsIgnoreCase(str(x, "price_vat")) ? num(x, "price") : num(x, "price") / (1 + vat);
+            // a listing of another size counts at the package's size: theirs scaled by our package price over our price
+            // for their size (a custom quote), so a bigger or smaller system does not look cheaper or dearer than it is
+            double ours = num(x, "our_price"), pkgPrice = 0;
+            for (Pkg p : pk) if (p.name().equals(pkg)) pkgPrice = p.price();
+            if (ours > 0 && pkgPrice > 0) {
+                double oursExVat = "No".equalsIgnoreCase(str(x, "price_vat")) ? ours : ours / (1 + vat);
+                theirs = theirs * pkgPrice / oursExVat;
+            }
             market.computeIfAbsent(pkg, k -> new ArrayList<>()).add(theirs);
             listings++;
             if (newest == null || d.isAfter(newest)) newest = d;
