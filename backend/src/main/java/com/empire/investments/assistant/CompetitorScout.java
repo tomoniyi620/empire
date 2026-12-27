@@ -70,7 +70,7 @@ public class CompetitorScout {
     public void weekly() {
         if (!on() || !assistant.configured()) return;
         if (!running.compareAndSet(false, true)) return;
-        try { run(null); } catch (Exception e) { log.warn("Competitor price search failed: {}", e.toString()); } finally { running.set(false); }
+        try { run(null); } catch (Throwable e) { failed(e, null); } finally { running.set(false); }
     }
 
     /** An admin's "Find prices now": runs in the background; the admins are told what was found. */
@@ -80,14 +80,35 @@ public class CompetitorScout {
         if (!assistant.configured()) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Not set up yet: an admin needs to add the super intelligence key");
         if (!running.compareAndSet(false, true)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Already looking for prices: you will get a notice when it is done");
         Thread t = new Thread(() -> {
-            try { run(user); } catch (Exception e) {
-                log.warn("Competitor price search failed: {}", e.toString());
-                last = Map.of("at", LocalDateTime.now(LAGOS).withNano(0).toString(), "message", "The search did not finish: please try again later");
-            } finally { running.set(false); }
+            try { run(user); } catch (Throwable e) { failed(e, user); } finally { running.set(false); }
         }, "competitor-search");
         t.setDaemon(true);
         t.start();
         return status();
+    }
+
+    /** Keeps why the search stopped, for the page and the notice (the full error goes to the log). */
+    private void failed(Throwable e, User by) {
+        log.warn("Competitor price search failed", e);
+        String msg = "The search did not finish: " + why(e);
+        last = Map.of("at", LocalDateTime.now(LAGOS).withNano(0).toString(), "message", msg);
+        try {
+            if (by != null) notifier.send(List.of(by.getUsername()), null, "Competitor prices: the search did not finish", msg, "/admin/insights/?v=competitors");
+        } catch (Exception ignored) { }
+    }
+
+    /** A short reason in plain words. */
+    static String why(Throwable e) {
+        if (e instanceof AnthropicServiceException a) {
+            String m = String.valueOf(a.getMessage()).replaceAll("\\s+", " ");
+            return "Claude answered " + a.statusCode() + (a.statusCode() == 429 ? " (too many requests or no credit left)"
+                    : a.statusCode() == 401 ? " (the key was not accepted)" : "") + ": " + (m.length() > 220 ? m.substring(0, 220) + "…" : m);
+        }
+        String all = String.valueOf(e) + (e.getCause() == null ? "" : " " + e.getCause());
+        if (all.toLowerCase(Locale.ROOT).contains("timeout") || all.toLowerCase(Locale.ROOT).contains("timed out"))
+            return "Claude took too long to answer; please try again";
+        String m = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
+        return m.length() > 220 ? m.substring(0, 220) + "…" : m;
     }
 
     public Map<String, Object> status() {
@@ -146,7 +167,7 @@ public class CompetitorScout {
                 .build();
     }
 
-    MessageCreateParams params(List<MessageParam> messages, boolean fallbacks) {
+    MessageCreateParams params(List<MessageParam> messages, boolean fallbacks, boolean fetch) {
         List<String> blocked = List.of("empireinvestmentsintl.com");
         MessageCreateParams.Builder b = MessageCreateParams.builder()
                 .model(StaffAssistant.MODEL)
@@ -156,9 +177,9 @@ public class CompetitorScout {
                 .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.MEDIUM).build())
                 .addTool(WebSearchTool20260318.builder().maxUses(6L).blockedDomains(blocked)
                         .userLocation(UserLocation.builder().country("NG").city("Lagos").region("Lagos").timezone("Africa/Lagos").build()).build())
-                .addTool(WebFetchTool20260318.builder().maxUses(12L).maxContentTokens(15000L).blockedDomains(blocked).build())
                 .addTool(tool())
                 .messages(messages);
+        if (fetch) b.addTool(WebFetchTool20260318.builder().maxUses(12L).maxContentTokens(15000L).blockedDomains(blocked).build());
         if (fallbacks) {
             b.putAdditionalHeader("anthropic-beta", "server-side-fallback-2026-07-01");
             b.putAdditionalBodyProperty("fallbacks", JsonValue.from("default"));
@@ -166,18 +187,31 @@ public class CompetitorScout {
         return b.build();
     }
 
+    /** Fallbacks and page reading are dropped for the rest of a search when Claude does not accept them. */
+    private boolean useFallbacks, useFetch;
+
     private Message call(List<MessageParam> messages) {
         var client = assistant.client().withOptions(o -> o.timeout(Duration.ofMinutes(8)));
-        try {
-            return client.messages().create(params(messages, true));
-        } catch (AnthropicServiceException e) {
-            if (e.statusCode() == 400 && String.valueOf(e.getMessage()).contains("fallback")) return client.messages().create(params(messages, false));
-            throw e;
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return client.messages().create(params(messages, useFallbacks, useFetch));
+            } catch (AnthropicServiceException e) {
+                String m = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+                if (attempt < 2 && e.statusCode() == 400 && useFallbacks && m.contains("fallback")) { useFallbacks = false; continue; }
+                if (attempt < 2 && e.statusCode() == 400 && useFetch && m.contains("fetch")) {
+                    log.info("Competitor prices: page reading not accepted, searching without it");
+                    useFetch = false;
+                    continue;
+                }
+                throw e;
+            }
         }
     }
 
     /** Asks Claude for listings (following on when the search pauses), then keeps those this server can check. */
     void run(User by) {
+        useFallbacks = true;
+        useFetch = true;
         LocalDate today = LocalDate.now(LAGOS);
         List<Map<String, Object>> rows = ops.computedAll().getOrDefault(SHEET, List.of());
         Set<String> known = new HashSet<>();
@@ -222,7 +256,7 @@ public class CompetitorScout {
             if (url.isEmpty() || l.price() < MIN_PRICE || l.price() > MAX_PRICE || (l.kva() <= 0 && l.kwh() <= 0)) { notOnPage++; continue; }
             if (known.contains(url + "|" + Math.round(l.price()))) { already++; continue; }
             String text;
-            try { text = pageText(fetch(url)); } catch (Exception e) {
+            try { text = pageText(fetch(url)); } catch (Exception | StackOverflowError e) {
                 log.info("Competitor page {} not checked: {}", host(url), e.getMessage());
                 unreadable++;
                 continue;
@@ -243,7 +277,11 @@ public class CompetitorScout {
             row.put("source_link", url);
             row.put("notes", "Found automatically on " + today + "; the price was checked on the page"
                     + (l.dateOnPage().isBlank() ? "" : " (page dated " + tidy(l.dateOnPage(), 40) + ")") + ". Check the sizes.");
-            ops.systemCreate(SHEET, row, BY);
+            try { ops.systemCreate(SHEET, row, BY); } catch (Exception e) {
+                log.warn("Competitor price from {} not saved: {}", host(url), e.toString());
+                notOnPage++;
+                continue;
+            }
             known.add(url + "|" + Math.round(l.price()));
             kept++;
             news.add(tidy(l.competitor(), 40) + ": ₦" + String.format(Locale.ENGLISH, "%,d", Math.round(l.price())) + " (" + tidy(l.what(), 60) + ")");

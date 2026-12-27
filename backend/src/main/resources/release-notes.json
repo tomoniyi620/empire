@@ -1,5 +1,14 @@
 [
  {
+  "version": "2026-12-27a",
+  "date": "2026-12-27",
+  "title": "Competitor price search: clearer when it stops",
+  "notes": [
+   "If Find prices now cannot finish, the Competitor prices tab and your notice now say why (for example Claude too busy, no credit left, or a slow answer), instead of only asking you to try again.",
+   "The search now carries on with web search alone if reading pages is not available, and one listing that cannot be saved no longer stops the rest. Every price is still checked on the seller's page before it is added."
+  ]
+ },
+ {
   "version": "2026-12-26a",
   "date": "2026-12-26",
   "title": "Competitor prices load by themselves",

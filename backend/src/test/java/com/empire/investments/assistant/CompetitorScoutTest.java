@@ -67,4 +67,12 @@ class CompetitorScoutTest {
         assertEquals("Jiji / marketplace", CompetitorScout.source("https://jiji.ng/lagos/solar/x"));
         assertTrue(CompetitorScout.listings(null).isEmpty());
     }
+
+    @Test
+    void failureSaysWhyInPlainWords() {
+        assertEquals("Claude took too long to answer; please try again",
+                CompetitorScout.why(new RuntimeException("wrapped", new java.net.http.HttpTimeoutException("request timed out"))));
+        assertEquals("IllegalStateException: boom", CompetitorScout.why(new IllegalStateException("boom")));
+        assertTrue(CompetitorScout.why(new RuntimeException("x".repeat(500))).length() < 240);
+    }
 }
