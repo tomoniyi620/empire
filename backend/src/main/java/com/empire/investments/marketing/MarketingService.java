@@ -213,6 +213,17 @@ public class MarketingService {
         }
     }
 
+    /** A deleted login's material (UserUploads): the record and its file, no manager check. */
+    public void removeOf(MarketingMaterial m) {
+        repo.delete(m);
+        try {
+            if (local()) Files.deleteIfExists(localPath(m.getStorageKey()));
+            else r2.delete(m.getStorageKey());
+        } catch (Exception ignored) {
+            // the record is gone; a left-over file does no harm
+        }
+    }
+
     public List<Map<String, Object>> forMarketer(String username, String business) {
         List<String> aud = audiencesFor(user(username), business);
         if (aud.isEmpty()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);

@@ -22,7 +22,9 @@ public class PortalSubmission {
         FINANCE_APPLICATION, SCHEDULE_C_CUSTOMER, MOU_ACCEPTANCE, QAQC, SCHEDULE_C_INSTALLER,
         PO_CONFIRMATION, MARKETER_PROFILE, LEAD, ISSUE_REPORT, FEEDBACK, SITE_ASSESSMENT,
         /** A solar marketer bringing in another marketer (Sales approves; the recruiter earns an override on their sales). */
-        MARKETER_REFERRAL
+        MARKETER_REFERRAL,
+        /** A guarantor's own Schedule D, details and documents, for a customer's finance application (Finance verifies). */
+        GUARANTOR_FORM
     }
 
     public enum Status { DRAFT, SUBMITTED, APPROVED, REJECTED }

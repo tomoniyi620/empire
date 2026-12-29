@@ -7,7 +7,7 @@ import TalkIcon from '@/components/talk/TalkIcon'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Car, CarFront, KeyRound, LogOut, Megaphone, Package, Sun, Truck, Wrench, type LucideIcon } from 'lucide-react'
+import { Car, CarFront, KeyRound, LogOut, Megaphone, Package, ShieldCheck, Sun, Truck, Wrench, type LucideIcon } from 'lucide-react'
 import { clearAuth, getAuthUser, hasPortal, homeFor } from '@/lib/auth'
 import { logout } from '@/lib/api'
 import type { AuthUser } from '@/lib/types'
@@ -20,16 +20,19 @@ import Tagline from '@/components/Tagline'
 const ROLE_TITLE: Record<string, string> = {
   CUSTOMER: 'Customer portal', TECHNICIAN: 'Technician portal', SUPPLIER: 'Supplier portal', MARKETER: 'Marketer portal',
   AUTO_CUSTOMER: 'Empire Automobile', AUTO_CLIENT: 'Empire Automobile: my cars', AUTO_VENDOR: 'Empire Automobile: fleet operator', AUTO_MARKETER: 'Empire Automobile: marketer',
+  GUARANTOR: 'Guarantor portal',
 }
 
 const ROLE_SHORT: Record<string, string> = {
   CUSTOMER: 'Solar customer', TECHNICIAN: 'Technician', SUPPLIER: 'Supplier', MARKETER: 'Solar marketer',
   AUTO_CUSTOMER: 'Car buyer', AUTO_CLIENT: 'Car owner', AUTO_VENDOR: 'Fleet operator', AUTO_MARKETER: 'Auto marketer',
+  GUARANTOR: 'Guarantor',
 }
 
 const ROLE_ICON: Record<string, LucideIcon> = {
   CUSTOMER: Sun, TECHNICIAN: Wrench, SUPPLIER: Package, MARKETER: Megaphone,
   AUTO_CUSTOMER: Car, AUTO_CLIENT: CarFront, AUTO_VENDOR: Truck, AUTO_MARKETER: Megaphone,
+  GUARANTOR: ShieldCheck,
 }
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {
@@ -163,7 +166,7 @@ export default function PortalLayout({ children }: { children: React.ReactNode }
       <footer className="max-w-3xl mx-auto px-4 pb-6 text-[11px] text-gray-500">
         {st
           ? [st.companyName, st.rcNumber, st.phone && `Call or chat ${st.phone}`, st.email].filter(Boolean).join(' · ')
-          : 'Empire International Limited · RC 1224024 · Call or chat 09066059936 · Empireoyop@gmail.com'}
+          : 'Empire International Limited · RC 1224024 · Call or chat 09066059936 · info@empireinvestmentsintl.com'}
       </footer>
     </div>
   )

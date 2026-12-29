@@ -19,6 +19,8 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final ActivityLogService activityLogService;
     private final com.empire.investments.notify.PushSubscriptionRepository pushSubscriptions;
+    private final com.empire.investments.repository.ActivityLogRepository activityLogs;
+    private final UserUploads uploads;
 
     public List<User> getAll() {
         return userRepository.findAll();
@@ -30,6 +32,8 @@ public class UserService {
 
     @Transactional
     public User create(UserDto dto, String createdByUsername) {
+        if (dto.getUsername() != null && dto.getUsername().trim().toLowerCase().startsWith("deleted#"))
+            throw new IllegalArgumentException("Choose another username");
         if (userRepository.existsByUsername(dto.getUsername())) {
             throw new IllegalArgumentException("Username already exists");
         }
@@ -175,14 +179,25 @@ public class UserService {
     }
 
     @Transactional
-    public void delete(Long id, String deletedByUsername) {
+    public java.util.Map<String, Integer> delete(Long id, String deletedByUsername) {
         User user = getById(id);
+        if (user.getUsername().equalsIgnoreCase(deletedByUsername))
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "You cannot delete your own login");
+        if (user.getRole() == User.Role.SUPER_ADMIN && user.isActive()
+                && userRepository.findAll().stream().filter(u -> u.getRole() == User.Role.SUPER_ADMIN && u.isActive()).count() <= 1)
+            throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "This is the only super admin login: add another one before deleting it");
+        // its history stays (marked with its username); everything it uploaded is deleted (owner, 2026-12-28),
+        // except website pictures still in use on the website
+        activityLogs.detach(user, user.getUsername());
+        java.util.Map<String, Integer> removed = new java.util.LinkedHashMap<>(uploads.delete(user));
+        removed.putAll(uploads.release(user));   // a later login with the same username inherits nothing
         com.empire.investments.audit.Audit.note("Deleted a user", user.getUsername(), "role: " + user.getRole() + (user.getDepartment() == null ? "" : "; department: " + user.getDepartment()));
         userRepository.delete(user);
         stopNotifications(user.getUsername());
         userRepository.findByUsername(deletedByUsername).ifPresent(deleter ->
                 activityLogService.log(deleter, ActivityLog.ActionType.USER_DELETE,
-                        "Deleted user: " + user.getUsername(), "User", id, null));
+                        "Deleted user: " + user.getUsername() + (removed.isEmpty() ? "" : "; uploads deleted: " + removed), "User", id, null));
+        return removed;
     }
 
     /** A switched-off or deleted login's phones and computers stop getting its notifications at once. */

@@ -116,7 +116,7 @@ public class OpsCalculator {
         return vatSuspendedOn(settings, d) ? 0 : vat;
     }
 
-    static boolean vatSuspendedOn(JsonNode settings, LocalDate d) {
+    public static boolean vatSuspendedOn(JsonNode settings, LocalDate d) {
         if (settings == null || !"yes".equalsIgnoreCase(settings.path("vatSuspended").asText())) return false;
         String from = settings.path("vatSuspendedFrom").asText("").trim();
         if (from.isEmpty() || d == null) return true;
@@ -310,6 +310,20 @@ public class OpsCalculator {
      * anything else is covered value / 1m x the benchmark for the term, rounded up to the nearest ewRounding.
      * Returns null when the plan or term is missing or the term is not 1-10.
      */
+    /** The SolarCare plans on a sale, priced as the Extended_Warranty tab prices them, plus VAT. */
+    private double solarcareInclVat(List<Map<String, Object>> plans, String pkg, double saleNet, double vat) {
+        double total = 0;
+        for (Map<String, Object> e : plans) {
+            String plan = str(e, "plan_type");
+            int years = "Annual".equalsIgnoreCase(plan) ? 1 : (int) num(e, "prepaid_term_years_1_10");
+            double covered = has(e, "covered_value_override") ? num(e, "covered_value_override") : saleNet;
+            Double rate = warrantyPrice(settings, pkg, covered, has(e, "covered_value_override"), plan, years);
+            double price = has(e, "price_override_excl_vat") ? num(e, "price_override_excl_vat") : rate == null ? 0 : rate;
+            total += price + round0(price * vat);
+        }
+        return round0(total);
+    }
+
     static Double warrantyPrice(JsonNode settings, String pkg, double coveredValue, boolean valueTyped, String plan, int years) {
         boolean annual = "Annual".equalsIgnoreCase(plan);
         if (!annual && !"Prepaid".equalsIgnoreCase(plan)) return null;
@@ -386,6 +400,7 @@ public class OpsCalculator {
         Map<String, Map<String, Object>> leadsBySale = index("Leads", "converted_sale_id");
         Map<String, Map<String, Object>> quotesBySale = index("Quotations", "sale_id_when_accepted");
         Map<String, Map<String, Object>> woBySale = index("Work_Orders", "sale_id");
+        Map<String, List<Map<String, Object>>> ewBySale = group("Extended_Warranty", "sale_id");
         for (Map<String, Object> r : rows("Sales")) {
             String cust = str(r, "customer");
             put(r, "customer_id", lookupStr(customersByName, cust, "customer_id"));
@@ -393,6 +408,11 @@ public class OpsCalculator {
             double base = has(r, "price_override_excl_vat") ? num(r, "price_override_excl_vat")
                     : priceOn(str(r, "package"), priceDay(r));
             double net = base - num(r, "discount");
+            // VAT typed on the sale wins, except the full-rate figure the form saved back while the equipment is VAT-suspended
+            // (the sale form sends every field, so a sale opened and saved kept the old VAT after "VAT suspended" was turned on)
+            boolean savedFullRate = has(r, "vat") && vatSuspendedOn(settings, date(r, "sale_date")) && net != 0
+                    && Math.abs(num(r, "vat") - round0(net * vat)) <= 1;
+            if (savedFullRate) r.remove("vat");
             double saleVat = has(r, "vat") ? num(r, "vat") : round0(net * equipVat(vat, date(r, "sale_date")));
             if (!has(r, "vat")) put(r, "vat", saleVat);
             put(r, "net_price_excl_vat", net);
@@ -416,7 +436,12 @@ public class OpsCalculator {
             put(r, "term_used_months", term);
             double inst = financedAmt == 0 ? 0 : round0(pmt(apr / 12, term, financedAmt));
             put(r, "monthly_instalment", inst);
-            double totalPayable = financed ? deposit + inst * term + saleVat : net + saleVat + cashMaint;
+            // SolarCare (extended warranty) is optional; when chosen it is paid in full before installation, VAT included:
+            // with the deposit on a financed sale, with the full price on a cash sale (owner, 2026-12-27)
+            double solarcare = solarcareInclVat(ewBySale.getOrDefault(str(r, "sale_id"), List.of()), str(r, "package"), net, vat);
+            put(r, "solarcare_with_deposit_incl_vat", solarcare);
+            put(r, "upfront_due_incl_vat", financed ? deposit + saleVat + solarcare : net + saleVat + cashMaint + solarcare);
+            double totalPayable = financed ? deposit + inst * term + saleVat + solarcare : net + saleVat + cashMaint + solarcare;
             put(r, "total_payable_by_customer_incl_vat", totalPayable);
             String saleId = str(r, "sale_id");
             double paid = 0;
@@ -472,7 +497,8 @@ public class OpsCalculator {
             put(r, "retention_held", fee * retention);
             put(r, "balance_owed_to_technician", fee - num(r, "paid_to_technician"));
             double paid = sale == null ? 0 : num(sale, "paid_to_date");
-            double required = sale == null ? 0 : num(sale, "deposit_excl_vat") + num(sale, "vat");
+            double required = sale == null ? 0 : num(sale, "upfront_due_incl_vat") > 0
+                    ? num(sale, "upfront_due_incl_vat") : num(sale, "deposit_excl_vat") + num(sale, "vat");
             put(r, "paid_to_date", paid);
             put(r, "deposit_vat_required", required);
             String depStatus = paid >= required - 1 ? "Deposit received" : String.format("Awaiting ₦%,.0f", required - paid);
@@ -681,8 +707,11 @@ public class OpsCalculator {
             put(r, "invoiced_excl_vat", invoiced);
             put(r, "invoice_status", invStatus);
             LocalDate ends = date(r, "cover_ends");
+            // the plan is paid with the sale's upfront amount (deposit on financed, full price on cash): paid once that is in
+            Map<String, Object> ewSale = salesById.get(str(r, "sale_id"));
+            boolean paidWithDeposit = ewSale != null && num(ewSale, "upfront_due_incl_vat") > 0 && num(ewSale, "paid_to_date") + 1 >= num(ewSale, "upfront_due_incl_vat");
             String planStatus = inv.isEmpty() ? (q.isEmpty() ? "Not on a quote or invoice yet" : "Quoted")
-                    : !"Paid".equals(invStatus) ? "Invoiced: " + invStatus
+                    : !"Paid".equals(invStatus) && !paidWithDeposit ? "Invoiced: " + invStatus
                     : ends == null ? "Paid: cover starts at installation"
                     : ends.isBefore(today) ? "Expired" : ChronoUnit.DAYS.between(today, ends) <= ewAlert ? "Expiring soon" : "Active";
             put(r, "plan_status", planStatus);
@@ -869,10 +898,36 @@ public class OpsCalculator {
         // Competitor prices: our price for the same size (as a custom quote) on the same VAT basis; prospects: what to say
         Map<String, Competitors.Spec> specs = Competitors.specs(packages, rows("Package_BOM"));
         for (Map<String, Object> r : rows("Competitor_Prices"))
-            Competitors.fill(r, specs, packagePrice, packageCost, packages, rows("Package_BOM"), vat, setting("priceRounding", 1000));
+            Competitors.fill(r, specs, packagePrice, packageCost, packages, rows("Package_BOM"), equipVat(vat, today), setting("priceRounding", 1000));
         Map<String, Double> inclVat = new HashMap<>();
-        packagePrice.forEach((k, v) -> inclVat.put(k, round0(v * (1 + vat))));
+        double pkgVat = equipVat(vat, today);  // none on solar equipment while VAT is suspended
+        packagePrice.forEach((k, v) -> inclVat.put(k, round0(v * (1 + pkgVat))));
         for (Map<String, Object> r : rows("Prospects")) put(r, "pitch", Competitors.pitch(num(r, "diesel_month"), inclVat));
+
+        // Requests for quotation: the supplier's details, each line's total and what the supplier quoted in all
+        {
+            Map<String, Map<String, Object>> rfqSuppliers = index("Suppliers", "supplier_name");
+            Map<String, double[]> rfqSums = new HashMap<>();   // rfq no. -> {items total, lines priced, lines}
+            for (Map<String, Object> l : rows("RFQ_Lines")) {
+                double price = num(l, "unit_price"), qty = num(l, "qty");
+                put(l, "line_total", price > 0 ? round0(price * (qty > 0 ? qty : 1)) : "");
+                double[] t = rfqSums.computeIfAbsent(str(l, "rfq_no").trim().toLowerCase(Locale.ROOT), k -> new double[3]);
+                t[0] += price > 0 ? round0(price * (qty > 0 ? qty : 1)) : 0;
+                t[1] += price > 0 ? 1 : 0;
+                t[2] += 1;
+            }
+            for (Map<String, Object> r : rows("RFQs")) {
+                Map<String, Object> sup = rfqSuppliers.get(str(r, "supplier"));
+                String contact = sup == null ? "" : String.join(", ", java.util.stream.Stream.of(str(sup, "contact_person"), str(sup, "phone")).filter(x -> !x.isBlank()).toList());
+                put(r, "supplier_contact", contact);
+                put(r, "supplier_email", sup == null ? "" : str(sup, "email"));
+                put(r, "supplier_address", sup == null ? "" : str(sup, "address"));
+                double[] t = rfqSums.getOrDefault(str(r, "rfq_no").trim().toLowerCase(Locale.ROOT), new double[3]);
+                put(r, "lines_total", t[0] > 0 ? t[0] : "");
+                put(r, "quoted_total", t[0] > 0 ? round0(t[0] + num(r, "delivery_cost") + num(r, "vat_quoted")) : "");
+                put(r, "lines_priced", t[2] == 0 ? "No lines yet" : (int) t[1] + " of " + (int) t[2]);
+            }
+        }
 
         // Build rules: the part's name
         for (Map<String, Object> r : rows("Build_Rules"))
@@ -1605,6 +1660,32 @@ public class OpsCalculator {
     /** Cash price per package, from the current Items costs (for the app's package list and simulator). */
     public Map<String, Double> packagePrices() {
         return packagePrice;
+    }
+
+    /**
+     * Each package financed the standard way, as a financed sale works it out: the minimum deposit, the balance (with
+     * the first year's maintenance when Settings adds it to the loan) over the standard term at the yearly rate.
+     * Naira, excluding VAT (VAT is paid in full with the deposit).
+     */
+    public Map<String, Map<String, Double>> packageFinance() {
+        double minDep = setting("minDeposit", 0.6), apr = setting("apr", 0.25);
+        int term = (int) setting("termMonths", 12);
+        boolean maintInLoan = settingYes("maintInLoan");
+        Map<String, Map<String, Double>> out = new LinkedHashMap<>();
+        packagePrice.forEach((name, price) -> {
+            if (price == null || price <= 0) return;
+            double deposit = round0(price * minDep);
+            double maint = maintInLoan ? packageMaint.getOrDefault(name, 0d) : 0;
+            double financed = price - deposit + maint;
+            Map<String, Double> m = new LinkedHashMap<>();
+            m.put("deposit", deposit);
+            m.put("maintenance_in_loan", maint);
+            m.put("financed", financed);
+            m.put("monthly", round0(pmt(apr / 12, term, financed)));
+            m.put("term", (double) term);
+            out.put(name, m);
+        });
+        return out;
     }
 
     /** Standard cost per package (equipment at Items costs plus installation), before the markup. */

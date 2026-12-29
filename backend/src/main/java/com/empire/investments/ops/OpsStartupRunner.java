@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Runs once at start-up:
@@ -29,6 +30,8 @@ public class OpsStartupRunner implements ApplicationRunner {
     private final OpsService service;
     private final ObjectMapper mapper;
     private final OpsSchema schema;
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
+    private com.empire.investments.notify.Notifier notifier;
 
     public OpsStartupRunner(JdbcTemplate jdbc, OpsRecordRepository repo, OpsService service, ObjectMapper mapper,
                             OpsSchema schema) {
@@ -71,6 +74,12 @@ public class OpsStartupRunner implements ApplicationRunner {
         autoPartiesOnce();
         autoEmailOnce();
         cashFlierOnce();
+        websiteEmailOnce();
+        letterheadEmailOnce();
+        testPortalNoticesOnce();
+        orphanLoginDataOnce();
+        kadoAddressOnce();
+        autoCompanyNameOnce();
         yakubuSpellingOnce();
         missionVisionOnce();
         companyPictureOnce();
@@ -369,6 +378,172 @@ public class OpsStartupRunner implements ApplicationRunner {
             log.info("Website: Construction page picture set to the buildings photo ({} rows)", n);
         } catch (Exception e) {
             log.error("Website: could not set the Construction page picture", e);
+        }
+    }
+
+    /** Every letterhead on printed documents (solar and Automobile) shows info@empireinvestmentsintl.com (once; owner, 2026-12-28). */
+    private void letterheadEmailOnce() {
+        String name = "letterhead-email-info-2026-12-28";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = 0;
+            com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+            for (Map<String, Object> r : jdbc.queryForList("SELECT id, data_json FROM ops_records WHERE sheet = '_Settings' AND record_key = 'settings'")) {
+                com.fasterxml.jackson.databind.node.ObjectNode s = (com.fasterxml.jackson.databind.node.ObjectNode) m.readTree(String.valueOf(r.get("data_json")));
+                boolean changed = false;
+                for (String k : List.of("email", "autoEmail"))
+                    if (s.has(k) && !"info@empireinvestmentsintl.com".equalsIgnoreCase(s.path(k).asText())) { s.put(k, "info@empireinvestmentsintl.com"); changed = true; }
+                if (changed) n += jdbc.update("UPDATE ops_records SET data_json = ? WHERE id = ?", m.writeValueAsString(s), r.get("id"));
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Letterheads: email now info@empireinvestmentsintl.com ({} settings changed)", n);
+        } catch (Exception e) {
+            log.error("Letterheads: could not change the email", e);
+        }
+    }
+
+    /**
+     * The portal notices a test supplier and a test technician missed (they were skipped when the portal belonged to the
+     * login that made the change) are sent once (owner, 2026-12-28): sent test purchase orders, open test work orders.
+     * Only test rows to test parties; nothing is emailed.
+     */
+    private void testPortalNoticesOnce() {
+        String name = "test-portal-notices-2026-12-28";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            Map<String, List<Map<String, Object>>> d = service.computedAll();
+            int n = 0;
+            for (Map<String, Object> po : d.getOrDefault("Purchase_Orders", List.of())) {
+                String no = OpsCalculator.str(po, "po_no"), sup = OpsCalculator.str(po, "supplier"), st = OpsCalculator.str(po, "order_state");
+                if (no.isEmpty() || sup.isEmpty() || st.isEmpty() || "Draft".equalsIgnoreCase(st) || "Cancelled".equalsIgnoreCase(st)) continue;
+                if (!service.testRow("Purchase_Orders", "po_no", no) || !service.testRow("Suppliers", "supplier_name", sup)) continue;
+                java.util.Set<String> to = notifier.portalOf(com.empire.investments.model.User.Role.SUPPLIER, sup);
+                if (to.isEmpty()) continue;
+                notifier.send(to, null, "New purchase order " + no,
+                        "Empire International Limited sent you purchase order " + no + ". Open your portal to see it and confirm.", "/portal/?as=SUPPLIER");
+                n++;
+            }
+            for (Map<String, Object> wo : d.getOrDefault("Work_Orders", List.of())) {
+                String no = OpsCalculator.str(wo, "wo_no"), tech = OpsCalculator.str(wo, "technician"), st = OpsCalculator.str(wo, "status");
+                if (no.isEmpty() || tech.isEmpty() || WarrantyRegister.done(wo) || "Cancelled".equalsIgnoreCase(st)) continue;
+                if (!service.testRow("Work_Orders", "wo_no", no) || !service.testRow("Technicians", "name", tech)) continue;
+                java.util.Set<String> to = notifier.portalOf(com.empire.investments.model.User.Role.TECHNICIAN, tech);
+                if (to.isEmpty()) continue;
+                String start = OpsCalculator.str(wo, "scheduled_start");
+                notifier.send(to, null, "New work order " + no,
+                        "Empire assigned you a job" + (start.isEmpty() ? "" : ", starting " + start) + ". Open your portal for the details.", "/portal/?as=TECHNICIAN");
+                n++;
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Test portal notices sent again: {}", n);
+        } catch (Exception e) {
+            log.error("Test portal notices: could not send", e);
+        }
+    }
+
+    /**
+     * Logins deleted before 2026-12-28 left their notices, saved signature, portal forms and messages under their username,
+     * so a new login given the same username would have seen them. Once: what only that login saw is deleted; portal forms,
+     * documents, messages and training records are kept for staff, marked deleted#username (a username no one can take).
+     */
+    private void orphanLoginDataOnce() {
+        String name = "orphan-login-data-2026-12-28";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            String gone = " NOT IN (SELECT username FROM users)";
+            int n = 0;
+            for (String[] t : new String[][]{{"notifications", "username"}, {"push_subscriptions", "username"}, {"signatures", "username"},
+                    {"talk_heard", "username"}, {"mailbox_users", "username"}})
+                n += orphanSql("DELETE FROM " + t[0] + " WHERE " + t[1] + gone);
+            // a login that already got a deleted login's username: notices and a signature from before it existed are not its own
+            // (notices are stamped in Lagos time, logins in the server's: 3 hours' allowance; notices are never moved between logins)
+            n += orphanSql("DELETE n FROM notifications n JOIN users u ON u.username = n.username WHERE u.created_at IS NOT NULL"
+                    + " AND n.created_at < u.created_at - INTERVAL 3 HOUR");
+            n += orphanSql("DELETE s FROM signatures s JOIN users u ON u.username = s.username WHERE u.created_at IS NOT NULL"
+                    + " AND s.saved_at < u.created_at - INTERVAL 1 MINUTE");
+            for (String[] t : new String[][]{{"portal_submissions", "owner_username"}, {"portal_documents", "owner_username"},
+                    {"portal_messages", "thread_username"}, {"training_video_watches", "username"}})
+                n += orphanSql("UPDATE " + t[0] + " SET " + t[1] + " = LEFT(CONCAT('deleted#', " + t[1] + "), 50) WHERE " + t[1] + gone
+                        + " AND " + t[1] + " NOT LIKE 'deleted#%' AND " + t[1] + " <> ''");
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Deleted logins' left-over data: {} rows deleted or marked", n);
+        } catch (Exception e) {
+            log.error("Deleted logins' left-over data: could not clean up", e);
+        }
+    }
+
+    private int orphanSql(String q) {
+        try { return jdbc.update(q); }
+        catch (Exception e) { log.warn("{}: {}", q, e.getMessage()); return 0; }   // a table not made yet (feature never used)
+    }
+
+    /** Automobile documents are headed "Empire International Limited" like the solar ones (once; only if the name was still
+     *  "Empire Investments International Limited"; the bank account name is not changed). */
+    private void autoCompanyNameOnce() {
+        String name = "auto-company-name-2026-12-29";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = 0;
+            com.fasterxml.jackson.databind.ObjectMapper m = new com.fasterxml.jackson.databind.ObjectMapper();
+            for (Map<String, Object> r : jdbc.queryForList("SELECT id, data_json FROM ops_records WHERE sheet = '_Settings' AND record_key = 'settings'")) {
+                com.fasterxml.jackson.databind.node.ObjectNode s = (com.fasterxml.jackson.databind.node.ObjectNode) m.readTree(String.valueOf(r.get("data_json")));
+                if ("Empire Investments International Limited".equalsIgnoreCase(s.path("autoCompanyName").asText().trim())) {
+                    s.put("autoCompanyName", "Empire International Limited");
+                    n += jdbc.update("UPDATE ops_records SET data_json = ? WHERE id = ?", m.writeValueAsString(s), r.get("id"));
+                }
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Automobile: company name now Empire International Limited ({} settings changed)", n);
+        } catch (Exception e) {
+            log.error("Automobile: could not change the company name", e);
+        }
+    }
+
+    /** The website's address said "Kano Estate": Empire is in Kado Estate, Abuja (once; in any website setting that has it). */
+    private void kadoAddressOnce() {
+        String name = "kado-address-2026-12-28";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = 0;
+            for (String wrong : new String[]{"Kano Estate", "Kano estate", "kano estate", "KANO ESTATE"})
+                n += jdbc.update("UPDATE site_content SET value = REPLACE(value, ?, ?) WHERE value LIKE BINARY ?",
+                        wrong, wrong.replace("Kano", "Kado").replace("kano", "kado").replace("KANO", "KADO"), "%" + wrong + "%");
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Website: address corrected to Kado Estate ({} settings changed)", n);
+        } catch (Exception e) {
+            log.error("Website: could not correct the address to Kado Estate", e);
+        }
+    }
+
+    /** The website's contact email becomes info@empireinvestmentsintl.com (once; only if it was still a Gmail address). */
+    private void websiteEmailOnce() {
+        String name = "website-email-info-2026-12-27";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = jdbc.update("UPDATE site_content SET value = ? WHERE section = 'contact' AND content_key = 'email' AND LOWER(TRIM(value)) LIKE ?",
+                    "info@empireinvestmentsintl.com", "%@gmail.com");
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Website: contact email now info@empireinvestmentsintl.com ({} settings changed)", n);
+        } catch (Exception e) {
+            log.error("Website: could not change the contact email", e);
         }
     }
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, Download, ExternalLink, Megaphone, Share2, X } from 'lucide-react'
-import { getContentSection } from '@/lib/api'
+import api, { getContentSection } from '@/lib/api'
 import { useFeatures, useFinancing, withoutFinance } from '@/lib/financing'
 
 /** The current campaign flier (Admin → Site Settings → Current Campaign). Blank values fall back to these. */
@@ -28,44 +28,97 @@ export const CASH_FLIER = {
   booklet_url: '/portal-docs/Own_Your_Power_Booklet_Cash.pdf',
 }
 
-/** Booklet with finance plans, used while Site Settings → Customer financing is on. */
+/** Flier and booklet with finance plans, used while Site Settings → Customer financing is on. */
+export const FINANCE_FLIER = {
+  flier_url: '/portal-docs/Own_Your_Power_Flier.pdf',
+  preview_url: '/portal-docs/Own_Your_Power_Flier_preview.jpg',
+  preview2_url: '/portal-docs/Own_Your_Power_Flier_preview_p2.jpg',
+  preview3_url: '/portal-docs/Own_Your_Power_Flier_preview_p3.jpg',
+  text: 'Our solar and battery packages, supplied and installed: pay cash, or own it with a 12-month plan. Download the flier, or share it with family and friends.',
+}
 const FINANCE_BOOKLET = '/portal-docs/Own_Your_Power_Booklet.pdf'
+
+/**
+ * The figures printed in the built-in fliers and booklets (December 2026): the cash price, and the monthly payment
+ * of the finance version. Site Settings warns when today's prices or finance terms no longer match them.
+ */
+export const BUILT_IN_FIGURES: Record<string, { price: number; monthly: number }> = {
+  'Basic Lite': { price: 2_622_000, monthly: 109_187 }, 'Basic Plus': { price: 3_900_000, monthly: 162_526 },
+  'Basic Max': { price: 4_464_000, monthly: 186_819 }, 'Starter (1 bed)': { price: 5_904_000, monthly: 244_416 },
+  'Standard (2 bed)': { price: 7_506_000, monthly: 309_122 }, 'Premium (3 bed)': { price: 10_830_000, monthly: 442_146 },
+  'Heavy (4 bed)': { price: 16_374_000, monthly: 665_271 }, 'Heavy (5 bed)': { price: 20_832_000, monthly: 844_259 },
+}
 const BOOKLET_PAGES = 5
 /** Pictures of the built-in booklet pages, made from the PDF: Own_Your_Power_Booklet_p1.jpg and so on. */
 const bookletPictures = (pdf: string) =>
   Array.from({ length: BOOKLET_PAGES }, (_, i) => pdf.replace(/\.pdf$/i, `_p${i + 1}.jpg`))
+
+/** The flier and booklet the app makes from today's prices: in use unless Site Settings → Fliers made by the app is Off. */
+export type SalesDocsInfo = { auto: boolean; financing: boolean; signature: string; flier_pages: number; booklet_pages: number }
+export function useSalesDocs() {
+  return useQuery<SalesDocsInfo | null>({
+    queryKey: ['sales-docs-info'],
+    queryFn: () => api.get('/public/sales-docs/info').then((r) => r.data as SalesDocsInfo).catch(() => null),
+    staleTime: 60_000,
+  })
+}
+/** Links to an app-made copy: its PDF, and a picture of each page. The signature makes a new copy show at once. */
+export function salesDocLinks(info: SalesDocsInfo, doc: 'flier' | 'booklet', finance: boolean) {
+  const q = `?plan=${finance ? 'finance' : 'cash'}&v=${encodeURIComponent(info.signature)}`
+  const pages = doc === 'flier' ? info.flier_pages : info.booklet_pages
+  return {
+    // no plan on the PDF link: a shared link always follows the financing switch
+    pdf: `/api/public/sales-docs/${doc}/pdf?v=${encodeURIComponent(info.signature)}`,
+    pages: Array.from({ length: pages }, (_, i) => `/api/public/sales-docs/${doc}/page/${i + 1}${q}`),
+  }
+}
 
 export function useCampaign() {
   const { data = {} } = useQuery<Record<string, string>>({
     queryKey: ['content', 'campaign'],
     queryFn: () => getContentSection('campaign'),
   })
-  const { data: features, isLoading } = useFeatures()
+  const { data: features, isLoading: featuresLoading } = useFeatures()
+  const { data: made, isLoading: madeLoading } = useSalesDocs()
+  const isLoading = featuresLoading || madeLoading
   const financing = useFinancing()
   const v = (k: keyof typeof CAMPAIGN_DEFAULTS) => (data[k] || '').trim() || CAMPAIGN_DEFAULTS[k]
-  // the flier shows finance plans: with financing off, the cash-only version is used (built in, or uploaded in
-  // Site Settings → Customer financing)
-  const flier = financing ? v('flier_url') : (features.flier_url_no_finance || '').trim() || CASH_FLIER.flier_url
-  const preview = financing ? v('preview_url') : (features.preview_url_no_finance || '').trim() || CASH_FLIER.preview_url
-  // page 2 of the flier: the built-in picture only goes with the built-in page 1, never with an uploaded flier
   const own = (x?: string) => (x || '').trim()
-  const preview2 = financing
-    ? own(data.preview2_url) || (own(data.preview_url) ? '' : CAMPAIGN_DEFAULTS.preview2_url)
+  // financing on: the campaign's own flier if one was uploaded in Site Settings, otherwise the built-in flier with
+  // finance plans (the built-in cash flier saved as the campaign flier counts as not uploaded)
+  const isCash = (x: string) => !x || x.startsWith('/portal-docs/Own_Your_Power_Flier') || x.startsWith('/api/public/sales-docs/')
+  const ownFlier = financing && !isCash(own(data.flier_url))
+  // financing off: the cash-only version (built in, or uploaded in Site Settings → Customer financing)
+  let flier = financing ? (ownFlier ? own(data.flier_url) : FINANCE_FLIER.flier_url)
+    : own(features.flier_url_no_finance) || CASH_FLIER.flier_url
+  const preview = financing ? (ownFlier ? own(data.preview_url) || '' : FINANCE_FLIER.preview_url)
+    : own(features.preview_url_no_finance) || CASH_FLIER.preview_url
+  // pages 2 and 3: the built-in pictures only go with the built-in flier, never with an uploaded one
+  const preview2 = financing ? (ownFlier ? own(data.preview2_url) : FINANCE_FLIER.preview2_url)
     : own(features.preview2_url_no_finance) || (own(features.preview_url_no_finance) ? '' : CASH_FLIER.preview2_url)
-  // page 3: only with the built-in flier (an uploaded flier brings its own pictures)
-  const preview3 = financing ? (own(data.flier_url) || own(data.preview_url) ? '' : PAGE3_PREVIEW)
+  const preview3 = financing ? (ownFlier ? '' : FINANCE_FLIER.preview3_url)
     : own(features.flier_url_no_finance) || own(features.preview_url_no_finance) ? '' : PAGE3_PREVIEW
   // the booklet: built-in versions come with page pictures; an uploaded booklet is offered as a download only
   const customBooklet = financing ? '' : own(features.booklet_url_no_finance)
-  const booklet = customBooklet || (financing ? FINANCE_BOOKLET : CASH_FLIER.booklet_url)
-  const bookletPages = customBooklet ? [] : bookletPictures(booklet)
+  let booklet = customBooklet || (financing ? FINANCE_BOOKLET : CASH_FLIER.booklet_url)
+  let bookletPages = customBooklet ? [] : bookletPictures(booklet)
+  let previews = [preview, preview2, preview3].filter(Boolean)
+  // the app-made copies, from today's prices, take the place of the built-in files (anything uploaded is kept)
+  if (made?.auto) {
+    const f = salesDocLinks(made, 'flier', financing)
+    const b = salesDocLinks(made, 'booklet', financing)
+    const uploadedFlier = financing ? ownFlier : !!(own(features.flier_url_no_finance) || own(features.preview_url_no_finance))
+    if (!uploadedFlier) { flier = f.pdf; previews = f.pages }
+    if (!customBooklet) { booklet = b.pdf; bookletPages = b.pages }
+  }
   return {
     on: v('enabled').toLowerCase() !== 'no' && !isLoading && !!flier,
     buttonLabel: v('button_label'),
     title: v('title'),
-    text: withoutFinance(v('text'), financing),
+    // the built-in wording follows the switch; wording typed in Site Settings is kept (finance parts taken out when off)
+    text: financing && (!own(data.text) || own(data.text) === CAMPAIGN_DEFAULTS.text) ? FINANCE_FLIER.text : withoutFinance(v('text'), financing),
     flier,
-    previews: [preview, preview2, preview3].filter(Boolean),
+    previews,
     booklet,
     bookletPages,
   }
@@ -139,7 +192,7 @@ function CampaignModal({ c, onClose, withBooklet = false }: { c: ReturnType<type
   const kind = isBooklet ? 'booklet' : 'flier'
   const fileName = c.title.replace(/[^a-z0-9]+/gi, '_').replace(/^_|_$/g, '') + (isBooklet ? '_Booklet.pdf' : '_Flier.pdf')
   const wa = `https://wa.me/?text=${encodeURIComponent(`${c.title} – Empire International\n${absolute(doc)}`)}`
-  const isPdf = /\.pdf($|\?)/i.test(doc)
+  const isPdf = /(\.|\/)pdf($|\?)/i.test(doc)
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-empire-navy-dark/70 p-0 backdrop-blur-sm sm:items-center sm:p-6"

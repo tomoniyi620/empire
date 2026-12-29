@@ -13,7 +13,7 @@ import { errorMessage } from '@/lib/ops'
 
 export const PROOF_SHEETS = [
   // Solar
-  'Payments', 'Referral_Payments', 'Expenses', 'Misc_Costs', 'Payroll', 'Loan_Payments', 'Purchase_Orders', 'Work_Orders',
+  'Payments', 'Referral_Payments', 'Expenses', 'Misc_Costs', 'Payroll', 'Loan_Payments', 'Purchase_Orders', 'Deliveries', 'Work_Orders',
   'PDC_Register', 'Loans',
   // Automobile
   'Auto_Buyer_Payments', 'Auto_Vendor_Payments', 'Auto_Client_Loan_Repayments', 'Auto_Supplier_Payments', 'Auto_Client_Payments',

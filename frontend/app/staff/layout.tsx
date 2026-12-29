@@ -1,5 +1,6 @@
 'use client'
 
+import MailIcon from '@/components/mail/MailIcon'
 import SiteShare from '@/components/SiteShare'
 import InstallAppCard from '@/components/InstallApp'
 import { useEffect, useState } from 'react'
@@ -34,7 +35,11 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
     if (u.role !== 'STAFF' && u.role !== 'ADMIN' && u.role !== 'SUPER_ADMIN') { router.replace('/portal/'); return }
     if (needsWelcome(u)) { router.replace('/welcome/'); return }
     // Automobile-only staff work in the Automobile app; the shared portal and message pages there reuse these screens
-    if (u.role === 'STAFF' && !worksInSolar(u) && worksInAuto(u)) { router.replace('/auto/'); return }
+    if (u.role === 'STAFF' && !worksInSolar(u) && worksInAuto(u)) {
+      // an email notice links to /staff/email/: open the same email in the Automobile app
+      const p = window.location.pathname
+      router.replace(p.startsWith('/staff/email') ? '/auto/email/' + window.location.search : '/auto/'); return
+    }
     setUser(u)
   }, [router])
 
@@ -95,6 +100,7 @@ export default function StaffLayout({ children }: { children: React.ReactNode })
             </div>
             <SiteShare withDocs />
             <TalkIcon base="/staff" />
+            <MailIcon />
             <MessagesIcon />
             <NotificationBell home="/staff/" />
             <button onClick={handleLogout} aria-label="Sign out" className="p-2 text-gray-300 hover:text-empire-gold"><LogOut size={18} /></button>
@@ -139,3 +145,5 @@ function MessagesIcon() {
     </Link>
   )
 }
+
+/** Header link to staff email, with the unread count across this login's mailboxes (shown only if they have one). */

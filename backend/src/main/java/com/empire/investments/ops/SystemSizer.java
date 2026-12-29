@@ -236,6 +236,8 @@ public class SystemSizer {
         out.put("basis", "Inverter: every load at once × " + fmt(HEADROOM) + " headroom ÷ " + fmt(POWER_FACTOR) + " power factor. Battery: "
                 + Math.round(share * 100) + "% of the day's energy ÷ " + fmt(BATTERY_USABLE) + " usable. Panels: a day's energy over "
                 + fmt(SUN_HOURS) + " sun hours at " + Math.round(CHARGE_EFF * 100) + "% charging. The same rules as a site assessment.");
+        // VAT on solar equipment suspended today (Nigeria Tax Act 2025): prices are shown as carrying none
+        out.put("vatSuspended", OpsCalculator.vatSuspendedOn(settings, java.time.LocalDate.now(java.time.ZoneId.of("Africa/Lagos"))));
         return out;
     }
 

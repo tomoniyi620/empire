@@ -55,10 +55,9 @@ public class UserController {
     }
 
     @DeleteMapping("/users/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id,
+    public ResponseEntity<java.util.Map<String, Object>> delete(@PathVariable Long id,
                                         @AuthenticationPrincipal UserDetails user) {
-        userService.delete(id, user.getUsername());
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(java.util.Map.of("uploadsDeleted", userService.delete(id, user.getUsername())));
     }
 
     @GetMapping("/activity-logs")

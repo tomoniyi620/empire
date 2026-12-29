@@ -23,6 +23,7 @@ export const LINE_CFG: Record<string, LineCfg> = {
   Quotations: { sheet: 'Quotation_Lines', parentKey: 'quote_no', item: 'item_code_optional', desc: 'description_overrides_item_name', qty: 'qty', price: 'unit_price_excl_vat', vat: 'vat_applies', noun: 'quotation' },
   Invoices: { sheet: 'Invoice_Lines', parentKey: 'invoice_no', desc: 'description', qty: 'qty', price: 'unit_price_excl_vat', vat: 'vat_applies', noun: 'invoice' },
   Purchase_Orders: { sheet: 'PO_Lines', parentKey: 'po_no', item: 'item_code', desc: 'brand_model_ordered', qty: 'qty_ordered', price: 'unit_cost_override', vat: 'supplier_charges_vat', noun: 'purchase order' },
+  RFQs: { sheet: 'RFQ_Lines', parentKey: 'rfq_no', item: 'item_code', desc: 'description', qty: 'qty', price: 'unit_price', noun: 'request for quotation' },
   Work_Orders: { sheet: 'WO_Lines', parentKey: 'wo_no', item: 'item_code', qty: 'qty_required', qty2: 'qty_installed', noun: 'work order' },
 }
 
@@ -141,7 +142,7 @@ export default function LinesEditor({
   meta, cfg, sheet, drafts, setDrafts, editable, loading, extra, seed, docDate,
 }: Readonly<{
   /** Fills an empty document from a standard list, e.g. a work order from its package */
-  seed?: { label: string; lines: { item: string; qty: number; size?: string; why?: string }[] }
+  seed?: { label: string; lines: { item?: string; qty: number; size?: string; why?: string; desc?: string; unit?: string }[] }
   /** Added to the lines for the document's total, e.g. a quote's package (incl. VAT) */
   extra?: { label: string; amount: number }
   docDate?: string
@@ -226,8 +227,10 @@ export default function LinesEditor({
     if (!seed) return
     const made = seed.lines.map((l) => {
       const b = blankLine(cfg, sheet)
-      if (cfg.item) b.values[cfg.item] = l.item
-      b.values[cfg.qty] = String(l.qty)
+      if (cfg.item && l.item) b.values[cfg.item] = l.item
+      b.values[cfg.qty] = l.qty ? String(l.qty) : ''
+      if (cfg.desc && l.desc) b.values[cfg.desc] = l.desc
+      if (l.unit && sheet.columns.some((c) => c.key === 'unit')) b.values.unit = l.unit
       // a breaker or box comes with its size; a part from a build rule says how its quantity was worked out
       if (l.size && sheet.columns.some((c) => c.key === 'size')) b.values.size = l.size
       if (l.why && sheet.columns.some((c) => c.key === 'notes')) b.values.notes = l.why

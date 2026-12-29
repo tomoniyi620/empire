@@ -585,6 +585,14 @@ public class OpsService {
         return c.packagePrices();
     }
 
+    /** Each package's standard finance plan (deposit, monthly payment, term), at today's prices. */
+    public Map<String, Map<String, Double>> packageFinance() {
+        Map<String, List<Map<String, Object>>> data = computedAll();
+        OpsCalculator c = new OpsCalculator(data, settings(), schema.packages(), LocalDate.now(LAGOS));
+        c.run();
+        return c.packageFinance();
+    }
+
     // ------------------------------------------------------------------ writing
 
     @Transactional
@@ -606,6 +614,7 @@ public class OpsService {
         String[] lostProfit = checkMinimumMarkup(sheet, Map.of(), clean, user);
         checkDiscountLimit(sheet, null, Map.of(), clean, user);
         checkInstallAuthorised(sheet, Map.of(), clean, user);
+        checkFinanceApproval(sheet, Map.of(), clean, user);
         String trigger = schema.trigger(sheet);
         if (trigger != null && OpsCalculator.str(clean, trigger).isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Fill in " + label(sheet, trigger) + " first");
@@ -687,6 +696,7 @@ public class OpsService {
         String[] lostProfit = checkMinimumMarkup(sheet, before, current, user);
         checkDiscountLimit(sheet, key, before, current, user);
         checkInstallAuthorised(sheet, before, current, user);
+        checkFinanceApproval(sheet, before, current, user);
         com.empire.investments.audit.Audit.note("Changed a row in " + title(sheet), sheet + " " + key,
                 com.empire.investments.audit.Audit.diff(read(r.getDataJson()), current));
         r.setDataJson(write(current));
@@ -712,9 +722,52 @@ public class OpsService {
         if (was.equalsIgnoreCase(now)) return;
         if (user.getRole() != User.Role.SUPER_ADMIN)
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a super admin authorises the installation of a financed sale.");
+        // clauses 5.3, 5.4 and 5.7: no installation on finance until a manager has approved the finance (after Finance
+        // verified the customer's application and both guarantors' forms and documents)
+        if ("Yes".equalsIgnoreCase(now) && "Financed".equalsIgnoreCase(OpsCalculator.str(after, "sale_type"))) {
+            String customer = OpsCalculator.str(after, "customer");
+            if (financeApproval == null || !financeApproval.approved(customer)) {
+                String why = financeApproval == null ? "" : String.join("; ", financeApproval.check(customer).missing());
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Installation not authorised: " + customer
+                        + "'s finance has not had the manager's approval yet (Customers tab)" + (why.isEmpty() ? "." : ". Still to do: " + why + "."));
+            }
+        }
         after.put("install_authorised_by", user.getUsername() + ", " + java.time.LocalDateTime.now(ZoneId.of("Africa/Lagos")).format(STAMP));
         com.empire.investments.audit.Audit.note("Yes".equalsIgnoreCase(now) ? "Authorised a financed installation" : "Withdrew an installation authorisation",
                 "Sales " + OpsCalculator.str(after, "sale_id"), user.getUsername());
+    }
+
+    private com.empire.investments.portal.FinanceApproval financeApproval;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setFinanceApproval(@org.springframework.context.annotation.Lazy com.empire.investments.portal.FinanceApproval f) { this.financeApproval = f; }
+
+    /**
+     * The manager's finance approval on a customer: set by a staff manager or an admin, never by whoever verified the
+     * customer's or the guarantors' forms, and only once everything is in and verified. Who and when is stamped.
+     */
+    private void checkFinanceApproval(String sheet, Map<String, Object> before, Map<String, Object> after, User user) {
+        if (!"Customers".equals(sheet)) return;
+        // Finance checks the standing order with the bank: nobody else marks it (Sales may not verify their own sale's money)
+        for (String k : List.of("standing_order", "standing_order_verified"))
+            if (!OpsCalculator.str(before, k).equals(OpsCalculator.str(after, k)) && !paymentApprover(user))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only Finance records and verifies the standing order (Finance checklist on the customer).");
+        String was = OpsCalculator.str(before, "finance_approval"), now = OpsCalculator.str(after, "finance_approval");
+        if (before.containsKey("finance_approved_by")) after.put("finance_approved_by", before.get("finance_approved_by"));
+        else after.remove("finance_approved_by");
+        if (was.equalsIgnoreCase(now)) return;
+        boolean manager = user.manages() || user.getRole() == User.Role.ADMIN || user.getRole() == User.Role.SUPER_ADMIN;
+        if (!manager) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a manager or an admin gives the finance approval.");
+        String customer = OpsCalculator.str(after, "full_name");
+        if ("Approved".equalsIgnoreCase(now) && financeApproval != null) {
+            com.empire.investments.portal.FinanceApproval.Readiness r = financeApproval.check(customer);
+            if (!r.ready()) throw new ResponseStatusException(HttpStatus.CONFLICT, "Not ready for approval: " + String.join("; ", r.missing()) + ".");
+            if (r.verifiers().contains(user.getUsername()))
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "You verified part of this application: another manager or an admin gives the approval.");
+        }
+        after.put("finance_approved_by", (now.isEmpty() ? "Cleared by " : now + " by ") + user.getUsername() + ", "
+                + java.time.LocalDateTime.now(ZoneId.of("Africa/Lagos")).format(STAMP));
+        com.empire.investments.audit.Audit.note("Finance approval: " + (now.isEmpty() ? "cleared" : now), "Customers " + customer, user.getUsername());
     }
 
     static final java.time.format.DateTimeFormatter STAMP = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
@@ -895,6 +948,66 @@ public class OpsService {
     }
 
     /** "The ball is in your court" after staff add or change a row. by never gets their own notice. */
+    /** A warranty claim's customer: from its serial number's sale, else the name in "Customer app: (name)" (reported with no serial). */
+    public static String claimCustomer(Map<String, Object> claim) {
+        String n = OpsCalculator.str(claim, "customer");
+        if (!n.isEmpty()) return n;
+        String rb = OpsCalculator.str(claim, "reported_by");
+        return rb.regionMatches(true, 0, "Customer app:", 0, 13) ? rb.substring(13).trim() : "";
+    }
+
+    /** A test account's claim: linked to a test sale, or reported from a test customer's portal. */
+    public boolean testClaim(Map<String, Object> claim, Map<String, List<Map<String, Object>>> d) {
+        if (testRow("Warranty_Claims", "claim_id", OpsCalculator.str(claim, "claim_id"))) return true;
+        String n = claimCustomer(claim);
+        return !n.isEmpty() && TestAccounts.names(d).contains(n.toLowerCase(Locale.ROOT));
+    }
+
+    /**
+     * Service requests (owner, 2026-12-28): the technician hears when a claim is given to them (a test account's claim only
+     * reaches a test technician); the customer hears when a technician is assigned and when the status changes.
+     */
+    private void claimNotices(String key, Map<String, Object> before, Map<String, Object> now, String by) {
+        if (before.isEmpty()) return;
+        Map<String, List<Map<String, Object>>> d = computedAll();
+        Map<String, Object> c = d.getOrDefault("Warranty_Claims", List.of()).stream().filter(r -> key.equals(r.get("_key"))).findFirst().orElse(now);
+        String id = OpsCalculator.str(c, "claim_id").isEmpty() ? key : OpsCalculator.str(c, "claim_id");
+        String tech = OpsCalculator.str(now, "technician"), st = OpsCalculator.str(now, "status"), was = OpsCalculator.str(before, "status");
+        String cust = claimCustomer(c);
+        boolean closed = "Resolved".equalsIgnoreCase(st) || "Rejected".equalsIgnoreCase(st);
+        Set<String> custLogins = cust.isEmpty() ? Set.of() : notifier.portalOf(User.Role.CUSTOMER, cust);
+        if (!tech.isEmpty() && !tech.equalsIgnoreCase(OpsCalculator.str(before, "technician")) && !closed) {
+            if (!testClaim(c, d) || testRow("Technicians", "name", tech)) {
+                Map<String, Object> cr = d.getOrDefault("Customers", List.of()).stream()
+                        .filter(r -> cust.equalsIgnoreCase(OpsCalculator.str(r, "full_name"))).findFirst().orElse(Map.of());
+                String fault = OpsCalculator.str(c, "fault_description");
+                String best = fault.contains("Best time to visit: ") ? fault.substring(fault.indexOf("Best time to visit: ") + 20).split(" \\| ")[0] : "";
+                String what = fault.split(" \\| ")[0];
+                String item = join(OpsCalculator.str(c, "item"), OpsCalculator.str(c, "serial_number").isEmpty() ? "" : "serial " + OpsCalculator.str(c, "serial_number"));
+                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), null, "Service request " + id,
+                        (cust.isEmpty() ? "" : cust + (OpsCalculator.str(cr, "phone").isEmpty() ? "" : ", " + OpsCalculator.str(cr, "phone"))
+                                + (OpsCalculator.str(cr, "address_with_landmark").isEmpty() ? "" : ", " + OpsCalculator.str(cr, "address_with_landmark")) + ". ")
+                                + (item.isEmpty() ? "" : item + ": ") + what + (best.isEmpty() ? "" : ". Best time to visit: " + best)
+                                + ". Open your portal for the details.", "/portal/?as=TECHNICIAN");
+            }
+            if (!custLogins.isEmpty())
+                notifier.send(custLogins, null, "A technician is on your service request",
+                        "Technician " + tech + " will handle your service request " + id + " and will contact you to arrange a visit."
+                                + " Questions? Message us here or call 09066059936.", "/portal/");
+        }
+        if (!st.isEmpty() && !st.equalsIgnoreCase(was) && !custLogins.isEmpty()) {
+            String action = OpsCalculator.str(now, "action");
+            String body = switch (st) {
+                case "With supplier" -> "The faulty item from your service request " + id + " has gone to the supplier under warranty. We will tell you when it is back.";
+                case "Resolved" -> "Your service request " + id + " is resolved" + (action.isEmpty() || "Rejected".equalsIgnoreCase(action) ? "" : " (" + action.toLowerCase(Locale.ROOT) + ")")
+                        + ". If the problem comes back, report it again in your portal or call 09066059936.";
+                case "Rejected" -> "Your service request " + id + " could not be covered under warranty. Message us here or call 09066059936 and we will talk you through it.";
+                default -> "Your service request " + id + " is open again. We will be in touch.";
+            };
+            notifier.send(custLogins, null, "Service request " + id + ": " + st, body, "/portal/");
+        }
+    }
+
     private void noticeAfterSave(String sheet, String key, Map<String, Object> before, Map<String, Object> now, String by) {
         String s = OpsCalculator.str(now, "status"), was = OpsCalculator.str(before, "status");
         switch (sheet) {
@@ -914,11 +1027,13 @@ public class OpsService {
             case "Work_Orders" -> {
                 String tech = OpsCalculator.str(now, "technician");
                 if (tech.isEmpty() || tech.equalsIgnoreCase(OpsCalculator.str(before, "technician"))) return;
-                if (testRow("Work_Orders", "wo_no", key)) return; // a test account's job: the technician is never told
-                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), by, "New work order " + key,
+                // a test account's job goes only to a test technician: a real technician is never told about it
+                if (testRow("Work_Orders", "wo_no", key) && !testRow("Technicians", "name", tech)) return;
+                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), null, "New work order " + key,
                         "Empire assigned you a job" + (OpsCalculator.str(now, "scheduled_start").isEmpty() ? "" : ", starting " + OpsCalculator.str(now, "scheduled_start"))
                                 + ". Open your portal for the details.", "/portal/?as=TECHNICIAN");
             }
+            case "Warranty_Claims" -> claimNotices(key, before, now, by);
             case "Payments" -> {
                 // a cash or UBA payment waiting to be checked: Finance, managers and admins confirm or reject it
                 String m = OpsCalculator.str(now, "method"), ps = OpsCalculator.str(now, "payment_status");
@@ -928,7 +1043,7 @@ public class OpsService {
                     String customer = computedAll().getOrDefault("Sales", List.of()).stream().filter(x -> sale.equals(OpsCalculator.str(x, "sale_id")))
                             .map(x -> OpsCalculator.str(x, "customer")).findFirst().orElse("");
                     if (!customer.isEmpty())
-                        notifier.send(notifier.portalOf(User.Role.CUSTOMER, customer), by, "We could not confirm your payment",
+                        notifier.send(notifier.portalOf(User.Role.CUSTOMER, customer), null, "We could not confirm your payment",
                                 String.format(Locale.ROOT, "Your payment of ₦%,.0f was not accepted: %s. If you have more proof (e.g. your bank statement or the bank's"
                                         + " transfer receipt), send it from your portal under that payment, or call us on 09066059936.", OpsCalculator.num(now, "amount"),
                                         OpsCalculator.str(now, "status_reason")), "/portal/payments/");

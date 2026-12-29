@@ -18,6 +18,9 @@ import { DOC_SHEETS } from '@/lib/recordDocs'
 import CheckInMessage from './CheckInMessage'
 import AssessmentMessage from './AssessmentMessage'
 import PoReceive from './PoReceive'
+import RfqFiles from './RfqFiles'
+import FinanceChecklist from './FinanceChecklist'
+import api from '@/lib/api'
 import BoxLink from './BoxLink'
 import { PreTaskChecklist, ToolboxTalkMaterial } from '@/components/hse/SafetyMaterial'
 import { whereAmI } from '@/components/LabelPhoto'
@@ -62,6 +65,9 @@ function fromInput(col: OpsColumn, s: string): any {
   return s
 }
 
+/** Customers fields that are only for finance: not asked of a cash customer. */
+const CASH_HIDDEN = ['guarantor_1_name', 'guarantor_1_phone', 'guarantor_2_name', 'guarantor_2_phone', 'kyc_and_both_guarantors_documents_complete', 'finance_approval']
+
 export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, onSaved }: Props) {
   const base = useAppBase()
   const isNew = !row
@@ -83,6 +89,9 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
     if (sheet.name === 'Payments' && 'payment_status' in v && !v.payment_status) v.payment_status = row ? 'Confirmed' : 'Pending'
     return v
   })
+  // the sale's VAT as the app worked it out when the form opened: sent only if changed by hand, so a sale opened and saved
+  // does not keep a fixed VAT figure (it follows Settings → VAT suspended on solar equipment, either way)
+  const [openedVat] = useState(() => values.vat ?? '')
   const [saving, setSaving] = useState(false)
   const [proofFile, setProofFile] = useState<File | null>(null)
   const hasProof = PROOF_SHEETS.includes(sheet.name)
@@ -96,6 +105,8 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
   const refQueries = useQueries({
     queries: refSheets.map((n) => ({ queryKey: ['ops-rows', n], queryFn: () => getRows(n), staleTime: 60_000 })),
   })
+  // a list still on its way (not one this login may not read, or one that failed: those show the typed value, no spinner)
+  const refPending = (n: string) => { const i = refSheets.indexOf(n); return i >= 0 && !!refQueries[i]?.isPending && !refQueries[i]?.isError }
   const refOptions = useMemo(() => {
     const out: Record<string, PickOption[]> = {}
     refCols.forEach((c) => {
@@ -295,6 +306,12 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
   const restockSeed = !poQuote && restockQ.data && restockQ.data.lines.length
     ? { label: `Fill for stock: ${restockQ.data.lines.length} item${restockQ.data.lines.length === 1 ? '' : 's'} below the reorder level`, lines: restockQ.data.lines.map((l) => ({ item: l.item_code, qty: l.qty, size: l.size, why: l.why })) }
     : undefined
+  // a request for quotation starts from the RFQ template's items (quantities blank, for Empire to fill in)
+  const rfqTplQ = useQuery({ queryKey: ['rfq-template-lines'], queryFn: () => api.get<{ description: string; unit: string }[]>('/rfq/template-lines').then((r) => r.data),
+    enabled: sheet.name === 'RFQs' && linesEditable, staleTime: 3_600_000 })
+  const rfqSeed = sheet.name === 'RFQs' && rfqTplQ.data?.length
+    ? { label: `Fill from the RFQ template (${rfqTplQ.data.length} items)`, lines: rfqTplQ.data.map((l) => ({ qty: 0, desc: l.description, unit: l.unit })) }
+    : undefined
   const linesDirty = !!drafts?.some((d) => d.dirty || d.deleted)
 
   // Installation (SVC-INST) goes on every quote made of lines: a package already includes it. Added once to a new
@@ -353,7 +370,10 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
     e.preventDefault()
     if (!editable) return
     const body: Record<string, any> = {}
-    for (const c of inputs) body[c.key] = fromInput(c, values[c.key] ?? '')
+    for (const c of inputs) {
+      if (sheet.name === 'Sales' && c.key === 'vat' && !isNew && (values.vat ?? '') === openedVat) continue
+      body[c.key] = fromInput(c, values[c.key] ?? '')
+    }
     if (isPo && attach?.length) body._attachLines = attach
     const linesWrong = lineCfg && drafts && linesEditable ? checkLines(lineCfg, drafts, itemsQ.data) : null
     if (linesWrong) { toast.error(linesWrong); return }
@@ -490,6 +510,20 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
             }
             // a lead: the referring employee is asked only for an employee referral
             if (sheet.name === 'Leads' && c.key === 'referring_employee' && values.source !== 'Employee referral' && !values.referring_employee) return null
+            // a cash customer: no guarantors or finance KYC to fill in (anything saved before is kept)
+            if (sheet.name === 'Customers' && values.cash_or_finance === 'Cash' && CASH_HIDDEN.includes(c.key)) return null
+            // the manager's finance approval: set by a manager or an admin (the app checks everything is verified, and
+            // that they did not verify it themselves); others see it read-only
+            if (sheet.name === 'Customers' && c.key === 'finance_approval') {
+              const can = meta.user.admin || !!meta.user.manager
+              if (!can) return <p key={c.key} className="text-xs text-gray-700"><span className="font-medium">{c.label}:</span> {values[c.key] || 'Not yet'}</p>
+            }
+            // the standing order: Finance records and verifies it (in the finance checklist below); others see it
+            if (sheet.name === 'Customers' && (c.key === 'standing_order' || c.key === 'standing_order_verified')) {
+              if (values.cash_or_finance === 'Cash') return null
+              const can = meta.user.admin || !!meta.user.manager || myDepts(meta).includes('FINANCE')
+              if (!can) return <p key={c.key} className="text-xs text-gray-700"><span className="font-medium">{c.label}:</span> {values[c.key] || 'Not yet'}</p>
+            }
             const v = values[c.key] ?? ''
             // a financed sale's installation authorisation: set by a super admin only; who and when is the app's stamp
             if (sheet.name === 'Sales' && (c.key === 'install_authorised' || c.key === 'install_authorised_by')) {
@@ -601,7 +635,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
                 ) : c.type === 'ref' ? (
                   <>
                     <SearchSelect options={refOptions[c.key] || []} value={v} disabled={!editable} required={required}
-                      loading={!refOptions[c.key]}
+                      loading={!refOptions[c.key] && refPending(c.ref!.sheet)}
                       allowTyped={c.ref!.col !== 'A'}
                       placeholder={isPoLine && c.key === 'po_no' ? 'Leave blank: filled when you create the PO' : 'Choose or search…'}
                       onChange={(nv) => {
@@ -707,7 +741,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
             </div>
           )}
           {lineCfg && lineSheet && (
-            <LinesEditor seed={woSeed || poSeed || restockSeed} docDate={values.quote_date || values.invoice_date} extra={extraAmt ? { label: `${extraLabel.charAt(0).toUpperCase()}${extraLabel.slice(1)} incl. VAT`, amount: extraAmt } : undefined} meta={meta} cfg={lineCfg} sheet={lineSheet} drafts={drafts || []} loading={drafts === null}
+            <LinesEditor seed={woSeed || poSeed || restockSeed || rfqSeed} docDate={values.quote_date || values.invoice_date} extra={extraAmt ? { label: `${extraLabel.charAt(0).toUpperCase()}${extraLabel.slice(1)} incl. VAT`, amount: extraAmt } : undefined} meta={meta} cfg={lineCfg} sheet={lineSheet} drafts={drafts || []} loading={drafts === null}
               setDrafts={(f) => setDrafts((d) => f(d || []))} editable={linesEditable} />
           )}
 
@@ -811,6 +845,9 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
               <ChevronRight size={16} className="text-gray-400" />
             </Link>
           )}
+
+          {!isNew && sheet.name === 'RFQs' && row?.rfq_no && <RfqFiles no={String(row.rfq_no)} dirty={linesDirty} />}
+          {!isNew && sheet.name === 'Customers' && values.cash_or_finance === 'Finance' && row?.full_name && <FinanceChecklist customer={String(row.full_name)} />}
 
           {!isNew && sheet.name === 'Sales' && row?.sale_type === 'Financed' && (meta.user.admin || myDepts(meta).includes('FINANCE')) && (
             <Link href={`${base}/report/?r=repayment_schedule&sale=${encodeURIComponent(row.sale_id || '')}`}

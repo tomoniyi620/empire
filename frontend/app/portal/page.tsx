@@ -140,6 +140,7 @@ export default function PortalHome() {
       {o.role === 'AUTO_CLIENT' && <AutoClient o={o} />}
       {o.role === 'AUTO_VENDOR' && <AutoVendor o={o} />}
       {o.role === 'AUTO_MARKETER' && <AutoMarketer o={o} />}
+      {o.role === 'GUARANTOR' && <Guarantor o={o} />}
       <GuideVideo role={o.role} />
       <Docs docs={o.documents} />
     </div>
@@ -256,11 +257,31 @@ function ReferFriend({ tiers }: { tiers?: { from: number; pct: number }[] }) {
   )
 }
 
+/** A guarantor: the finance they are guaranteeing, and their own Schedule D to fill in and send back. */
+function Guarantor({ o }: { o: Overview }) {
+  const g = (o.guarantee || {}) as Record<string, any>
+  const form = subFor(o, 'GUARANTOR_FORM')
+  return (
+    <div className="space-y-3">
+      <div className="rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-800">
+        {g.customer ? <>You are guarantor {g.guarantor_no} for <b>{g.customer}</b>{g.package ? `, for a ${g.package} solar system on finance` : ''}.</> : 'Empire is setting up your guarantor details.'}
+        {g.financed ? <p className="mt-1 text-xs text-gray-600">Amount financed {fmtMoney(g.financed)} · {fmtMoney(g.instalment)} a month for {g.term} months</p> : null}
+      </div>
+      <div className="rounded-lg border border-gray-200 bg-white divide-y divide-gray-100">
+        <div className="px-3 py-2 text-xs font-semibold text-empire-navy">To do</div>
+        <Task type="GUARANTOR_FORM" sub={form} note="Your details, documents (ID and NIN slip; proof of address; bank statement; employment proof) and consent" />
+      </div>
+    </div>
+  )
+}
+
 function Customer({ o }: { o: Overview }) {
   const sales: any[] = o.sales || []
   const wos: any[] = o.workOrders || []
   // the finance application only while Site Settings → Customer financing is on
-  const financed = o.financing === true && (sales.some((s) => s.sale_type === 'Financed') || sales.length === 0)
+  // a customer marked Finance on their record is sent it; one marked Cash with no financed sale is not
+  const plan = String((o as any).profile?.cash_or_finance || '')
+  const financed = o.financing === true && (sales.some((s) => s.sale_type === 'Financed') || plan === 'Finance' || (sales.length === 0 && plan !== 'Cash'))
   const fin = subFor(o, 'FINANCE_APPLICATION')
   const signable = wos.filter((w) => w.installedEquipment)
   const rateable = wos.filter((w) => w.actual_completion && !subFor(o, 'FEEDBACK', w.wo_no))
@@ -312,6 +333,12 @@ function Customer({ o }: { o: Overview }) {
           <div className="divide-y divide-gray-100">
             <Row label="Purchase" value={s.sale_type} />
             <Row label="Total to pay (incl. VAT)" value={fmtMoney(s.total_payable_by_customer_incl_vat)} />
+            {(s.sale_type === 'Financed' || Number(s.solarcare_with_deposit_incl_vat || 0) > 0) && Number(s.upfront_due_incl_vat || 0) > 0 && (
+              <Row label={s.sale_type === 'Financed'
+                ? (Number(s.solarcare_with_deposit_incl_vat || 0) > 0 ? 'Before installation (deposit, VAT and SolarCare)' : 'Before installation (deposit and VAT)')
+                : 'Before installation (price, VAT and SolarCare)'}
+                value={fmtMoney(s.upfront_due_incl_vat)} />
+            )}
             {s.sale_type === 'Financed' && <Row label="Monthly instalment" value={`${fmtMoney(s.monthly_instalment)} × ${s.term_used_months}`} />}
             <Row label="Paid so far" value={fmtMoney(s.paid_to_date)} />
             <Row label="Balance" value={<b>{fmtMoney(s.balance_outstanding)}</b>} />
@@ -485,6 +512,38 @@ function Technician({ o }: { o: Overview }) {
                 </div>
                 <div className="border border-gray-100 rounded">
                   <Task type="SITE_ASSESSMENT" refKey={a.assessment_id} title="Fill in the assessment" sub={subFor(o, 'SITE_ASSESSMENT', a.assessment_id)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {(o.claims || []).length > 0 && (
+        <Card title="Service requests">
+          <ul className="divide-y divide-gray-100">
+            {(o.claims as any[]).map((c) => (
+              <li key={c.claim_id} className="px-3 py-3 space-y-1.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-empire-navy">{c.claim_id}{c.customer ? ` · ${c.customer}` : ''}</div>
+                    <div className="text-[11px] text-gray-500">
+                      Reported {fmtDate(c.date_reported)}{c.item ? ` · ${c.item}` : ''}{c.serial_number ? ` · serial ${c.serial_number}` : ''}
+                    </div>
+                  </div>
+                  <span className={`text-[11px] border rounded-full px-2 py-0.5 shrink-0 ${CLAIM_TONE[c.status] || CLAIM_TONE.Open}`}>{c.status || 'Open'}</span>
+                </div>
+                {c.fault_description && <div className="text-xs text-gray-700 whitespace-pre-line">{String(c.fault_description).split(' | ').join('\n')}</div>}
+                {c.site_address && <div className="text-xs text-gray-600">{c.site_address}</div>}
+                {(c.action || c.date_resolved) && (
+                  <div className="text-[11px] text-gray-500">{[c.action, c.date_resolved ? `resolved ${fmtDate(c.date_resolved)}` : ''].filter(Boolean).join(' · ')}</div>
+                )}
+                <div className="flex flex-wrap gap-2 text-xs">
+                  {c.customer_phone && <a href={`tel:${c.customer_phone}`} className="flex items-center gap-1 border border-gray-200 rounded px-2 py-1"><Phone size={12} /> Call customer</a>}
+                  {c.site_address && (
+                    <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.site_address + ', Abuja')}`} target="_blank" rel="noreferrer"
+                      className="flex items-center gap-1 border border-gray-200 rounded px-2 py-1"><MapPin size={12} /> Map</a>
+                  )}
                 </div>
               </li>
             ))}

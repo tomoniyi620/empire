@@ -6,7 +6,7 @@ import { MessageCircle, Phone, Send, X } from 'lucide-react'
 import api, { getGeneratorVsSolar, type GeneratorVsSolar } from '@/lib/api'
 import { bedNote, dailyKwh, fuelMonth, litresPerHour, naira, plan, solarFor } from '@/lib/powerCost'
 import { useFinancing } from '@/lib/financing'
-import { PACKAGES as BOOKLET, useLivePackages } from '@/components/public/PackagesGlance'
+import { PACKAGES as BOOKLET, exVat, useLivePackages, useVatOff } from '@/components/public/PackagesGlance'
 import { getRef } from '@/lib/referral'
 
 /** The packages with today's prices (set on each render of the chat; the booklet's until the app answers). */
@@ -19,7 +19,7 @@ let PACKAGES = BOOKLET
 
 const PHONE = '09066059936'
 const WHATSAPP = 'https://wa.me/2349066059936'
-const EMAIL = 'Empireoyop@gmail.com'
+const EMAIL = 'info@empireinvestmentsintl.com'
 const HIDDEN_ON = ['/welcome', '/admin', '/staff', '/auto', '/portal', '/login', '/invoice', '/get-app']
 
 type Business = 'SOLAR' | 'CONSTRUCTION' | 'AUTOMOBILE'
@@ -28,9 +28,11 @@ type Line = { from: 'bot' | 'me'; text: string }
 type Lead = { business: Business; packageInterest?: string; interest?: string; details?: string }
 
 const pkgName = (p: (typeof PACKAGES)[number]) => (p.fits ? `${p.name} (${p.fits})` : p.name)
-const pkgText = (p: (typeof PACKAGES)[number]) =>
+const pkgText = (p: (typeof PACKAGES)[number], vatOff: boolean) =>
   `${pkgName(p)}: ${p.panels === 'None' ? 'no panels' : `${p.panels} panels (${p.array})`}, ${p.inverter} inverter, ${p.battery} battery. `
-  + `${p.price} excluding VAT, supplied, installed and set up. Optional yearly maintenance ${p.maint}.`
+  + `${p.price} ${exVat(vatOff)}, supplied, installed and set up. Optional yearly maintenance ${p.maint}${vatOff ? ' (plus VAT)' : ''}.`
+  + (p.monthly ? ` Or own it with a ${p.term}-month plan: ${p.deposit} deposit, then ${p.monthly} a month`
+    + (p.maintInLoan ? ' (the first year\'s maintenance included, required on a financed purchase)' : '') + (vatOff ? '.' : '. VAT is paid with the deposit.') : '')
 const byName = (n: string) => PACKAGES.find((p) => pkgName(p) === n)!
 const CALCULATOR = '/services/#cost-calculator'
 const GEN_SIZES: [string, number][] = [['Small, up to 2.5 kVA', 2.5], ['3.5 kVA', 3.5], ['5 kVA', 5], ['7.5 kVA', 7.5], ['10 kVA (diesel)', 10], ['15 to 20 kVA (diesel)', 15]]
@@ -39,6 +41,7 @@ const millions = (n: number) => n >= 1_000_000 ? `₦${(n / 1_000_000).toFixed(1
 export default function GuidedChat() {
   const path = usePathname() || '/'
   PACKAGES = useLivePackages()
+  const vatOff = useVatOff()
   const financing = useFinancing()
   const [open, setOpen] = useState(false)
   const [lines, setLines] = useState<Line[]>([])
@@ -120,7 +123,7 @@ export default function GuidedChat() {
   }
 
   function allPackages() {
-    say('All packages, cheapest first (Naira, excluding VAT). Tap one for details:',
+    say(`All packages, cheapest first (Naira, ${exVat(vatOff)}). Tap one for details:`,
       [...PACKAGES.map((p) => pick(`${pkgName(p)}, ${p.price}`, () => recommend(p))), back()])
   }
 
@@ -128,7 +131,7 @@ export default function GuidedChat() {
     const c = costsRef.current?.packages?.find((x) => x.name === pkgName(p))
     const vs = c ? `Against a generator: a home this size usually runs a ${c.generator} generator, which costs about ${naira(c.gen_month)} a month in fuel and servicing at today's prices.`
       + (c.payback_months ? ` This package pays for itself in about ${c.payback_months} months${c.five_year_saving && c.five_year_saving > 0 ? ` and saves about ${millions(c.five_year_saving)} over 5 years` : ''}.` : '') : ''
-    say(vs ? [pkgText(p), vs] : pkgText(p), [
+    say(vs ? [pkgText(p, vatOff), vs] : pkgText(p, vatOff), [
       pick('Get a quote for this package', () => ask({ business: 'SOLAR', packageInterest: pkgName(p) },
         'Leave your details and our team will call you with a written quote.')),
       pick('See all packages', allPackages),
@@ -197,7 +200,7 @@ export default function GuidedChat() {
     text.push(tooBig
       ? `Your home needs about ${need} kWh a day, more than our largest package (${pkg.name}). We would design a bigger system for you after a site assessment.`
       : `For your home (about ${need} kWh a day) we suggest ${pkg.name}`
-        + (booklet ? `: ${booklet.panels} panels, ${booklet.inverter} inverter, ${booklet.battery} battery, ${booklet.price} excluding VAT.` : '.')
+        + (booklet ? `: ${booklet.panels} panels, ${booklet.inverter} inverter, ${booklet.battery} battery, ${booklet.price} ${exVat(vatOff)}.` : '.')
         + (pl.payback ? ` It pays for itself in about ${pl.payback} months` : '')
         + (pl.fiveYearsNow > pl.fiveYearsSolar ? ` and leaves you about ${millions(Math.round((pl.fiveYearsNow - pl.fiveYearsSolar) / 10000) * 10000)} better off over 5 years, maintenance included.` : '.')
         + (bedNote(pkg.name, bedrooms) ? ' ' + bedNote(pkg.name, bedrooms) : ''))
@@ -244,7 +247,7 @@ export default function GuidedChat() {
       return 'Usually, yes. At today\'s fuel prices:\n' + list.map((x) => `• ${x.name}: the ${x.generator} generator costs about ${naira(x.gen_month)} a month`
         + (x.payback_months ? `; the package pays for itself in about ${x.payback_months} months` : '')).join('\n')
     })()],
-    ['What is included in the price?', 'Supply, installation and set-up of the panels, inverter and batteries in the package, by our own team. Prices are in Naira and exclude VAT.'],
+    ['What is included in the price?', 'Supply, installation and set-up of the panels, inverter and batteries in the package, by our own team. Prices are in Naira and ' + (vatOff ? 'carry no VAT on the solar equipment (Nigeria Tax Act 2025); yearly maintenance carries VAT.' : 'exclude VAT.')],
     ['What warranties do I get?', 'Solar panels: 10 years. Batteries: 5 years. Inverters: 1 year. We use trusted brands (or equal).'],
     ['How do I pay?', financing
       ? 'You can pay the package price in full, or ask our team about payment plans. Once your order is confirmed we supply, install and set up your system.'

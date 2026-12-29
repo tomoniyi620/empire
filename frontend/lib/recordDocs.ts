@@ -14,7 +14,7 @@ export interface RecordDocInfo {
 /** The tabs whose forms take documents (the server keeps the same list). */
 export const DOC_SHEETS = [
   'Compliance_Register', 'Legal_Contracts', 'Legal_Matters', 'HR_Leave', 'HR_Discipline', 'HR_Training', 'HSE_Incidents',
-  'Data_Protection_Log',
+  'Data_Protection_Log', 'RFQs', 'Customers',
 ]
 
 export const listRecordDocs = (sheet: string, key: string) =>

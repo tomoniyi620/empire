@@ -1,0 +1,1094 @@
+{
+ "version": "2026-12-27",
+ "title": "Supply, Installation, Finance and Access Agreement",
+ "blocks": [
+  {
+   "meta": true
+  },
+  {
+   "h": "1. Parties",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "This Agreement is made between:"
+  },
+  {
+   "n": "(1)",
+   "x": "{company}, a company registered in Nigeria under {rc}, of {co_address} (telephone/chat {co_phone}, email {co_email}) (\"Empire\"); and"
+  },
+  {
+   "n": "(2)",
+   "x": "The Client: {customer}; ID or RC number: ______________; address: {address}; phone: {phone}; email: {email} (the \"Client\")."
+  },
+  {
+   "h": "2. Definitions",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "Package",
+   "x": ": the solar panels (if any), inverter(s), battery(ies), mounting, cabling, protection devices and accessories described in Schedule A and selected in Schedule B."
+  },
+  {
+   "n": "Premises",
+   "x": ": the property at the address stated in Schedule B where the Package is installed."
+  },
+  {
+   "n": "Cash Price",
+   "x": ": the price of the Package if paid in full, shown in Schedule A."
+  },
+  {
+   "n": "Deposit",
+   "x": ": the minimum initial payment under a financed purchase."
+  },
+  {
+   "n": "Financed Amount",
+   "x": ": Cash Price minus Deposit."
+  },
+  {
+   "n": "Instalment",
+   "x": ": each monthly payment of the Financed Amount, as shown in Schedule A."
+  },
+  {
+   "n": "Due Date",
+   "x": ": the date each Instalment is payable, as set out in Schedule B."
+  },
+  {
+   "n": "Missed Payment",
+   "x": ": any Instalment, or part of one, not received in cleared funds by its Due Date."
+  },
+  {
+   "n": "Default Charge",
+   "x": ": the charge in clause 11."
+  },
+  {
+   "n": "Access Rights",
+   "x": ": the rights in clause 9."
+  },
+  {
+   "n": "Fully Paid",
+   "x": ": Empire has received in cleared funds the Deposit, all Instalments, all Default Charges and all other sums due under this Agreement."
+  },
+  {
+   "n": "Guarantor",
+   "x": ": the person named in Schedule D who has agreed to act as guarantor for the Client's finance."
+  },
+  {
+   "h": "3. The Package",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "3.1",
+   "x": "Empire shall supply, deliver, install and commission the Package selected in Schedule B at the Premises."
+  },
+  {
+   "n": "3.2",
+   "x": "Brands and specifications. Unless the Client agrees otherwise in writing, inverters shall be SRNE, Mercy View, Itel or C-Worth, or equal; batteries shall be C-Worth or Itel, or equal; and solar panels (where included) shall be Jinko, Longi, Aiko or Solar Plus Grade A 620W bifacial or equal. \"Or equal\" means a product of equivalent or better rating and quality chosen by Empire."
+  },
+  {
+   "n": "3.3",
+   "x": "The Basic Series (Basic Lite, Basic Plus and Basic Max) includes an inverter and battery only. Solar panels are not included in the Basic Series."
+  },
+  {
+   "n": "3.4",
+   "x": "Estimated daily energy use and the appliances listed for each Package are guides based on assumed load ratings. Actual performance depends on the Client's appliances, usage habits, sunlight and weather. Solar output can fall by 25% to 40% in the rainy season."
+  },
+  {
+   "n": "3.5",
+   "x": "Custom configurations for personalized or commercial use are available on separate written quotation and may be recorded in Schedule B."
+  },
+  {
+   "h": "4. Price and Cash Purchase",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "4.1",
+   "x": "The Cash Price of each Package is shown in Schedule A. Prices are in Naira, exclude VAT (see clause 4.3), and may change for new orders without notice, but a price stated in a signed Schedule B is fixed for that order."
+  },
+  {
+   "n": "4.2",
+   "x": "If the Client pays by cash purchase, the Client shall pay the full Cash Price before delivery, or on the date agreed in Schedule B. Ownership of the Package passes to the Client when Empire receives the Cash Price in full in cleared funds. Clauses 6 to 8 and 9 (as to warranty service and support) still apply, but clauses 11 to 13 do not."
+  },
+  {
+   "n": "4.3  VAT.",
+   "x": "All prices and payments under this Agreement exclude Value Added Tax (VAT). VAT at the rate in force is payable by the Client in addition to the price. VAT is due in full, in cleared funds, together with the Cash Price (for a cash purchase) or together with the Deposit (for a financed purchase). VAT is not part of the Financed Amount and is not spread over the Instalments."
+  },
+  {
+   "h": "5. Financed Purchase",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "5.1",
+   "x": "If the Client chooses to finance the Package, the Client shall pay:"
+  },
+  {
+   "x": "(a) the Deposit, being at least 60% of the Cash Price, before delivery and installation; and"
+  },
+  {
+   "x": "(b) the Financed Amount in 12 equal monthly Instalments, starting one month after the date of installation (or such other date as is stated in Schedule B) and on the same date each month after that."
+  },
+  {
+   "n": "5.2",
+   "x": "Schedule A shows, for each Package, the Cash Price, Deposit, Financed Amount, number of Instalments, amount of each Instalment, total amount payable and the total charge for credit (total payable minus Cash Price)."
+  },
+  {
+   "n": "5.3",
+   "x": "Empire's decision to offer finance is subject to approval. A Client who wants to buy on finance must give Empire the following documents, and Empire will not approve finance until it has received and verified them:"
+  },
+  {
+   "x": "(a) valid identification: a National Identification Number (NIN) slip, an international passport or a driver's license;"
+  },
+  {
+   "x": "(b) the Client's Bank Verification Number (BVN);"
+  },
+  {
+   "x": "(c) proof of address: a lease or rent agreement, a certified copy of a bank statement, or a utility bill not more than 3 months old;"
+  },
+  {
+   "x": "(d) proof of employment: certified bank statements for the last 6 months showing the payment of the Client's salary; and"
+  },
+  {
+   "x": "(e) a letter from the Human Resources department of the Client's employer confirming the Client's employment and the bank account into which the Client's salary is paid."
+  },
+  {
+   "n": "5.4",
+   "x": "Finance will be approved only after Empire has verified the Client's employment, including by checking the HR letter in clause 5.3(e) with the employer. The Client consents to Empire contacting the employer and the Client's bank for this purpose. Empire may decline finance, and Empire need not deliver or install the Package until finance is approved and the Deposit is received. Empire shall keep these documents confidential and use them only to assess, administer and collect the finance."
+  },
+  {
+   "n": "5.5",
+   "x": "The Client shall pay by bank transfer to Empire's account: {bank_name}, account number {account_no}, account name {account_name} (also shown in Schedule B), and quote the Agreement number. Payment to any other account is not payment to Empire unless Empire confirms that account in writing. A payment is made only when it reaches Empire in cleared funds."
+  },
+  {
+   "n": "5.6",
+   "x": "The Client may pay any Instalment early or settle the balance early at any time. Empire shall give a written settlement figure on request. Early settlement does not oblige Empire to refund charges already earned, unless the law requires it."
+  },
+  {
+   "n": "5.7  Guarantor.",
+   "x": "Where the Client buys on finance, the Client shall provide a guarantor acceptable to Empire. The guarantor shall complete and sign Schedule D and give Empire the documents listed in it before Empire approves the finance or delivers the Package. The Client confirms that the information given about the guarantor is true and that the guarantor has agreed to be named. Empire may verify the information in Schedule D and, in the event of default, may contact the guarantor for verification and collection purposes. Empire shall handle the guarantor's personal data as set out in clause 9.6."
+  },
+  {
+   "h": "6. Ownership and Risk",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "6.1  Where the Client buys on finance, the Client does not own the Package, or any part of it, until it is Fully Paid.",
+   "x": "Until then, Empire remains the legal owner. The Client has only the right to use the Package at the Premises in accordance with this Agreement."
+  },
+  {
+   "n": "6.2",
+   "x": "When the Package becomes Fully Paid, ownership passes to the Client, and Empire shall confirm this in writing within 7 days of the Client's request. Empire shall also remove the shut-off device fitted to the Package, as set out in clause 12.5."
+  },
+  {
+   "n": "6.3",
+   "x": "Risk of loss, theft or damage passes to the Client on delivery. The Client shall keep the Package safe and shall insure it, or ensure it is covered under the Client's property insurance, against theft, fire and damage until it is Fully Paid."
+  },
+  {
+   "n": "6.4",
+   "x": "Until the Package is Fully Paid, the Client shall not, without Empire's written consent:"
+  },
+  {
+   "x": "(a) sell, lease, lend, pledge, mortgage or otherwise dispose of the Package or any interest in it;"
+  },
+  {
+   "x": "(b) remove it from the Premises or relocate it;"
+  },
+  {
+   "x": "(c) alter, repair, open or tamper with it, or allow anyone other than Empire or a person approved by Empire to do so; or"
+  },
+  {
+   "x": "(d) allow any lien, charge or claim of a third party to attach to it."
+  },
+  {
+   "n": "6.5",
+   "x": "If the Premises are rented, the Client confirms that the landlord has consented to the installation, and the Client shall tell Empire if the Client intends to leave the Premises."
+  },
+  {
+   "h": "7. Delivery, Installation and Commissioning",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "7.1",
+   "x": "Empire shall deliver and install the Package within the time agreed in Schedule B, subject to events outside Empire's control (including supply delays, weather and access problems)."
+  },
+  {
+   "n": "7.2",
+   "x": "The Client shall provide safe, timely access to the Premises and a suitable installation location, and shall tell Empire about any hidden hazards, structural limits or special wiring."
+  },
+  {
+   "n": "7.3",
+   "x": "On completion, Empire shall test the Package, demonstrate its operation and give the Client a commissioning note. The Client shall sign it to confirm delivery and installation. If the Client does not report a defect within 7 days of installation, the Package is treated as accepted, without affecting warranty rights. The commissioning note shall also record the make, model and serial number of each solar panel, inverter and battery and of the shut-off device installed, using the Installed Equipment Record in Schedule C."
+  },
+  {
+   "h": "8. Warranty",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "8.1",
+   "x": "Subject to this clause, Empire passes on or provides the following warranties from the date of installation:"
+  },
+  {
+   "x": "solar panels (where included): 10 years;"
+  },
+  {
+   "x": "batteries: 5 years;"
+  },
+  {
+   "x": "inverters: 1 year."
+  },
+  {
+   "n": "8.2",
+   "x": "The warranty covers manufacturing defects under normal use. It does not cover damage caused by misuse, overloading, wrong appliances, unauthorized repair or modification, lightning or power surges, flood, fire, theft, vandalism, pests, poor ventilation, accident, normal wear, or failure to keep the Package connected and accessible for monitoring."
+  },
+  {
+   "n": "8.3",
+   "x": "The warranty does not apply while the Package is suspended or after it has been repossessed because of default. Time under suspension still counts toward the warranty period."
+  },
+  {
+   "n": "8.4",
+   "x": "A warranty claim must be reported to Empire promptly. Empire may repair or replace the affected item at its choice. Replacement parts are covered for the remainder of the original warranty period."
+  },
+  {
+   "h": "9. Access Agreement",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "9.1  Grant of access.",
+   "x": "The Client grants Empire, its employees, installers and agents the right to enter the Premises and to access the Package, on reasonable notice (and without notice in an emergency), for these purposes:"
+  },
+  {
+   "x": "(a) installation, commissioning, maintenance, inspection and warranty service;"
+  },
+  {
+   "x": "(b) checking that the Package is in place, undamaged and used in line with this Agreement;"
+  },
+  {
+   "x": "(c) suspending or disconnecting the Package under clause 12;"
+  },
+  {
+   "x": "(d) restoring the Package after suspension; and"
+  },
+  {
+   "x": "(e) after a default as set out in clause 13, taking down, disconnecting and removing the Package."
+  },
+  {
+   "n": "9.2  Remote access and monitoring.",
+   "x": "The Client agrees that the inverter and battery may be connected to a monitoring and control system. Empire may remotely view system status and usage data and may remotely limit, switch off or restore the Package in line with this Agreement. The Client shall keep the monitoring connection (internet, WiFi or SIM) working and shall not block, bypass or interfere with it."
+  },
+  {
+   "n": "9.3  Client's duties on access.",
+   "x": "The Client shall ensure that Empire's personnel can reach the Package, shall not obstruct them, and shall arrange for a representative to be present or give them keys and gate access when asked. Empire's personnel shall carry identification and shall take reasonable care of the Premises."
+  },
+  {
+   "n": "9.4  Third parties.",
+   "x": "The Client shall obtain any consent needed from landlords, estate managers or neighbors for the access described above, and confirms that the Client has the authority to give it."
+  },
+  {
+   "n": "9.5  Duration.",
+   "x": "The Access Rights last until the Package is Fully Paid, and afterwards for warranty service for as long as the Client asks for it. Rights needed to recover the Package after a default continue until the Package has been recovered or the debt is settled."
+  },
+  {
+   "n": "9.6  Data.",
+   "x": "Empire will use usage and monitoring data and the Client's contact details only to supply, service, bill and secure the Package, to collect sums due, and as the law requires. Empire shall handle personal data in line with the Nigeria Data Protection Act 2023."
+  },
+  {
+   "h": "10. Client's Obligations",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The Client shall:"
+  },
+  {
+   "x": "(a) use the Package only for its intended purpose, within its rated capacity, and with appliances suited to it;"
+  },
+  {
+   "x": "(b) keep the Package clean, ventilated and protected from water, impact and unauthorized use;"
+  },
+  {
+   "x": "(c) tell Empire immediately of any fault, theft, damage, or intention to move;"
+  },
+  {
+   "x": "(d) keep the contact details in Schedule B up to date; and"
+  },
+  {
+   "x": "(e) comply with all laws, estate rules and safety instructions that apply to the Package."
+  },
+  {
+   "h": "11. Late Payment and Default Charge",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "11.1",
+   "x": "If the Client has a Missed Payment, a Default Charge of 1% of the amount of the Missed Payment accrues every day from the day after the Due Date until the Missed Payment is paid in full."
+  },
+  {
+   "n": "11.2",
+   "x": "The Default Charge is calculated on the original amount of the Missed Payment only. It is not compounded and does not itself earn a further charge."
+  },
+  {
+   "n": "11.3",
+   "x": "Example: if an Instalment of ₦100,000 is missed, the Default Charge is ₦1,000 for each day it remains unpaid."
+  },
+  {
+   "n": "11.4",
+   "x": "The Client agrees that this Default Charge is a fair estimate of Empire's costs and losses from late payment, including administration, collection and financing costs."
+  },
+  {
+   "n": "11.5",
+   "x": "A payment received is applied first to costs of recovery, then to accrued Default Charges, then to the oldest Missed Payment, and then to later Instalments."
+  },
+  {
+   "h": "12. Suspension of the Package",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "12.1",
+   "x": "The Client has a grace period of 2 days after the Due Date. If a Missed Payment remains unpaid after that grace period, Empire may, from the third day after the Due Date and without further notice, remotely switch off or limit the Package, or disconnect it at the Premises under the Access Rights."
+  },
+  {
+   "n": "12.2",
+   "x": "Empire shall restore the Package within 24 hours (on business days) after it receives in cleared funds the Missed Payment and all Default Charges accrued to that date."
+  },
+  {
+   "n": "12.3",
+   "x": "The Client's Instalment obligations continue during suspension. Empire is not liable for any loss, inconvenience, spoiled goods, business interruption or other consequence of a suspension made under this clause."
+  },
+  {
+   "n": "12.4",
+   "x": "Suspension is not an election by Empire to end this Agreement and does not prevent Empire from using any other right."
+  },
+  {
+   "n": "12.5  Shut-off device.",
+   "x": "Empire may fit a shut-off device to the Package, and the Client shall not tamper with, bypass or remove it. Within 14 days after the Package is Fully Paid, Empire shall remove or permanently disable the shut-off device at Empire's cost. The make, model and serial number of the shut-off device are recorded in Schedule C."
+  },
+  {
+   "h": "13. Default and Repossession",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "13.1",
+   "x": "The Client is in default if:"
+  },
+  {
+   "x": "(a) a Missed Payment is unpaid for 15 days or more after its Due Date;"
+  },
+  {
+   "x": "(b) the Client breaches clause 6.4 or clause 9 and does not fix the breach within 7 days of written notice;"
+  },
+  {
+   "x": "(c) the Client gives false information to obtain finance; or"
+  },
+  {
+   "x": "(d) the Client becomes insolvent, or the Package is seized or put at risk by a third party."
+  },
+  {
+   "n": "13.2",
+   "x": "If the default under clause 13.1(a) continues beyond 15 days after the Due Date, Empire may begin repossession action. Empire shall first send written notice (by message, email or letter to the details in Schedule B) stating the sum owed and giving the Client a short final period, which shall not be longer than 7 days, to pay."
+  },
+  {
+   "n": "13.3",
+   "x": "If the Client does not pay in that period, Empire may, using the Access Rights and subject to clause 13.7:"
+  },
+  {
+   "x": "(a) enter the Premises, disconnect, remove and carry away the Package, or any part of it;"
+  },
+  {
+   "x": "(b) end the Client's right to use the Package; and"
+  },
+  {
+   "x": "(c) recover all unpaid Instalments that have fallen due and all accrued Default Charges."
+  },
+  {
+   "n": "13.4  Repossession is at the Client's cost.",
+   "x": "The Client shall pay Empire, on demand, all reasonable costs of repossession, including labor, transport, storage, de-installation, repair of damage beyond fair wear, tracing, legal fees and court costs."
+  },
+  {
+   "n": "13.5",
+   "x": "Amounts already paid are applied first to the costs in clause 13.4, then to Default Charges, then to overdue Instalments. Empire may keep or resell the repossessed Package. After repossession, the Client shall not be entitled to any credit."
+  },
+  {
+   "n": "13.6",
+   "x": "The Client shall deliver up the Package, shall not hide or damage it, and shall not obstruct its removal."
+  },
+  {
+   "n": "13.7  Legal limits.",
+   "x": "Nothing in this Agreement removes the Client's rights under the Hire Purchase Act or any other Nigerian law. Where the law requires a court order before goods can be repossessed (for example, where a required portion of the price has been paid), Empire shall apply to court first and shall use the Access Rights for repossession only as the order or the law allows."
+  },
+  {
+   "h": "14. Termination",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "14.1",
+   "x": "Either party may end this Agreement before installation by written notice, and Empire may keep a reasonable sum for costs already incurred (including special orders and transport), refunding the rest of any money paid."
+  },
+  {
+   "n": "14.2",
+   "x": "After installation, this Agreement ends when the Package is Fully Paid, or when Empire completes repossession and receives the sums due under clause 13."
+  },
+  {
+   "n": "14.3",
+   "x": "Clauses on ownership, payment, costs, access for recovery, liability, data, notices and governing law continue after the Agreement ends."
+  },
+  {
+   "h": "15. Limitation of Liability",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "15.1",
+   "x": "Empire is not liable for indirect or consequential losses, loss of profit, loss of business or loss of data."
+  },
+  {
+   "n": "15.2",
+   "x": "Empire's total liability for any claim relating to the Package is limited to the amount the Client has paid for that Package, except where the law does not allow a limit (including for death or personal injury caused by negligence)."
+  },
+  {
+   "n": "15.3",
+   "x": "Empire is not liable for failure or delay caused by events outside its reasonable control."
+  },
+  {
+   "h": "16. Notices",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "Notices shall be written and sent by email, message (including WhatsApp), hand delivery or courier to the details in clause 1 and Schedule B. A notice is treated as received on the day after it is sent by email or message, and when delivered if by hand or courier. Each party shall tell the other promptly of any change in its details."
+  },
+  {
+   "h": "17. Governing Law and Disputes",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "17.1",
+   "x": "This Agreement is governed by the laws of the Federal Republic of Nigeria."
+  },
+  {
+   "n": "17.2",
+   "x": "The parties shall first try to settle any dispute by discussion within 14 days of written notice of the dispute. If it is not settled, either party may refer it to mediation in Abuja, and if that fails, to the courts of the Federal Capital Territory, Abuja. Nothing prevents Empire from seeking urgent court orders to protect or recover the Package."
+  },
+  {
+   "h": "18. General",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "18.1",
+   "x": "This Agreement, with its Schedules, is the whole agreement between the parties on this subject and replaces earlier discussions and quotations."
+  },
+  {
+   "n": "18.2",
+   "x": "Any change must be in writing and signed by both parties."
+  },
+  {
+   "n": "18.3",
+   "x": "If any part is found unenforceable, the rest continues in force."
+  },
+  {
+   "n": "18.4",
+   "x": "Empire may assign its rights under this Agreement (including to a financier). The Client may not assign or transfer any right or duty without Empire's written consent."
+  },
+  {
+   "n": "18.5",
+   "x": "A delay by Empire in using a right does not waive it."
+  },
+  {
+   "n": "18.6",
+   "x": "The Client confirms that the Client has read this Agreement, including clauses 6, 9, 11, 12 and 13, understands it, has had the chance to take independent legal advice, and signs it freely."
+  },
+  {
+   "h": "19. Signatures",
+   "lvl": "Heading1"
+  },
+  {
+   "b": "Signed for and on behalf of {company} ({rc})"
+  },
+  {
+   "x": "Name: _______________________________________________________   Title: ________________________"
+  },
+  {
+   "x": "Signature: _______________________________   Date: ____________"
+  },
+  {
+   "b": "Signed by the Client"
+  },
+  {
+   "x": "Name: __________________________________________________________"
+  },
+  {
+   "x": "Signature: _______________________________   Date: ____________"
+  },
+  {
+   "n": "Guarantor",
+   "x": ": for a financed purchase, the Guarantor completes and signs Schedule D (Guarantor Details and Consent)."
+  },
+  {
+   "b": "Acceptance in the customer portal"
+  },
+  {
+   "x": "The Client accepted this Agreement by accepting Quotation {quote_no} in the Empire customer portal. Empire records the date and time of acceptance and the portal account used. Before installation, the Client and Empire also sign above, and each of the 2 guarantors completes and signs a Schedule D."
+  },
+  {
+   "h": "Schedule A: Packages and Finance Terms",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "For the order in Quotation {quote_no}. All amounts are in Naira (₦) and exclude VAT, which is payable in full in addition to these amounts (clause 4.3). Deposit is the minimum payable. Instalments are payable monthly over {term} months. Total payable is the Deposit plus {term} Instalments. Credit charge is total payable minus Cash Price."
+  },
+  {
+   "h": "A1. This order",
+   "lvl": "Heading2"
+  },
+  {
+   "table": "scheduleA"
+  },
+  {
+   "h": "A3. Warranty",
+   "lvl": "Heading2"
+  },
+  {
+   "x": "Solar panels 10 years; batteries 5 years; inverters 1 year, as set out in clause 8. Makes (clause 3.2): solar panels Jinko, Longi, Aiko or Solar Plus (Grade A 620W bifacial) or equal; inverters SRNE, Mercy View, Itel or C-Worth, or equal; batteries C-Worth or Itel, or equal."
+  },
+  {
+   "h": "Schedule B: Client's Order",
+   "lvl": "Heading1"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Package selected",
+     "{package} (Quotation {quote_no})"
+    ],
+    [
+     "Payment method",
+     "[  ] Cash purchase    [X] Financed purchase"
+    ],
+    [
+     "Premises address",
+     "{address}"
+    ],
+    [
+     "Owner of Premises / landlord consent (if rented)",
+     "______________________________________________________________"
+    ],
+    [
+     "Cash Price (excluding VAT)",
+     "₦{cash_price}"
+    ],
+    [
+     "VAT payable (due in full)",
+     "₦{vat}"
+    ],
+    [
+     "Deposit paid",
+     "₦{deposit} (minimum)   Date paid: ____________"
+    ],
+    [
+     "Amount financed",
+     "₦{financed}"
+    ],
+    [
+     "Monthly Instalment",
+     "₦{instalment}"
+    ],
+    [
+     "Instalment Due Date each month",
+     "Day ____ of each month, starting ____________"
+    ],
+    [
+     "Last Instalment date",
+     "____________"
+    ],
+    [
+     "Installation date",
+     "____________"
+    ],
+    [
+     "Empire bank account for payments",
+     "{bank_name} · Account no.: {account_no} · Account name: {account_name}."
+    ],
+    [
+     "Client contact for notices",
+     "Phone/WhatsApp: {phone}   Email: {email}"
+    ],
+    [
+     "Monitoring connection (WiFi/SIM)",
+     "____________"
+    ],
+    [
+     "Custom configuration or special terms",
+     "____________"
+    ]
+   ]
+  },
+  {
+   "h": "Schedule C: Delivery, Installed Equipment and Access Acknowledgement",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The Client confirms that on ____________ the Package listed in Schedule B was delivered, installed and tested at the Premises and is working. The Client confirms that the Client has read and agrees to the Access Rights in clause 9, including remote monitoring, the remote shut-off device and suspension, and the suspension and repossession terms in clauses 12 and 13."
+  },
+  {
+   "b": "Installed Equipment Record"
+  },
+  {
+   "x": "Empire shall complete this record at installation (clause 7.3), listing the serial number of every unit installed. If there are more units than the space allows, Empire shall attach a continuation list signed by both parties. If Empire replaces a recorded item, Empire shall update the record and give the Client a copy."
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Make",
+     "Model",
+     "Qty",
+     "Serial number(s)"
+    ],
+    [
+     "Solar panels",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Inverter(s)",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Battery(ies)",
+     "",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Shut-off device",
+     "",
+     "",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "x": "Client signature: ____________   Date: ____________"
+  },
+  {
+   "x": "Empire representative: ____________   Date: ____________"
+  },
+  {
+   "h": "Schedule D (Guarantor 1 of 2): Guarantor Details and Consent",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "To be completed and signed by the guarantor for every financed purchase (clause 5.7). Please write clearly and attach the documents listed in section D6."
+  },
+  {
+   "x": "Applicant (Client) name: {customer}   Agreement no.: {number}"
+  },
+  {
+   "b": "D1. Identity verification"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Full name",
+     "____________________"
+    ],
+    [
+     "NIN (National Identification Number)",
+     "____________________"
+    ],
+    [
+     "BVN (Bank Verification Number)",
+     "____________________"
+    ],
+    [
+     "Valid ID type and number",
+     "Type: ______________________   No.: ______________________"
+    ],
+    [
+     "Copy of valid ID attached",
+     "☐ Yes (✓)"
+    ]
+   ]
+  },
+  {
+   "b": "D2. Contact information"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Phone number",
+     "____________________"
+    ],
+    [
+     "Alternative phone number",
+     "____________________"
+    ],
+    [
+     "WhatsApp number",
+     "____________________"
+    ],
+    [
+     "Email address",
+     "____________________"
+    ],
+    [
+     "Residential address (including landmark)",
+     ""
+    ]
+   ]
+  },
+  {
+   "b": "D3. Employment / financial information"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Occupation / job title",
+     "____________________"
+    ],
+    [
+     "Employer or business name",
+     "____________________"
+    ],
+    [
+     "Work address",
+     ""
+    ],
+    [
+     "Length of employment",
+     "____________________"
+    ],
+    [
+     "Monthly net income range",
+     "____________________"
+    ],
+    [
+     "Salary bank",
+     "____________________"
+    ],
+    [
+     "Business registration number (if self-employed)",
+     "____________________"
+    ]
+   ]
+  },
+  {
+   "b": "D4. Relationship to applicant and risk-control questions"
+  },
+  {
+   "table": [
+    [
+     "Question",
+     "Details"
+    ],
+    [
+     "Relationship to the applicant",
+     "____________________"
+    ],
+    [
+     "Years known the applicant",
+     "____________________"
+    ],
+    [
+     "Are you related to the applicant by blood, marriage, employment or friendship?",
+     "☐ Yes   ☐ No        If yes, say how: ______________________"
+    ],
+    [
+     "Has the applicant lived at the current address for more than 2 years?",
+     "☐ Yes   ☐ No   ☐ Not sure"
+    ],
+    [
+     "Can you confirm the applicant's workplace?",
+     "☐ Yes   ☐ No        Employer: ______________________"
+    ],
+    [
+     "Do you own your residence?",
+     "☐ Yes   ☐ No"
+    ]
+   ]
+  },
+  {
+   "b": "D5. Next of kin"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Name",
+     "____________________"
+    ],
+    [
+     "Relationship",
+     "____________________"
+    ],
+    [
+     "Phone number",
+     "____________________"
+    ],
+    [
+     "Address",
+     ""
+    ]
+   ]
+  },
+  {
+   "b": "D6. Documents required from the guarantor"
+  },
+  {
+   "x": "☐  Government-issued ID"
+  },
+  {
+   "x": "☐  NIN slip"
+  },
+  {
+   "x": "☐  BVN"
+  },
+  {
+   "x": "☐  Recent utility bill or proof of address"
+  },
+  {
+   "x": "☐  3 months' bank statement"
+  },
+  {
+   "x": "☐  Employment letter or business proof"
+  },
+  {
+   "b": "D7. Guarantor consent"
+  },
+  {
+   "x": "I confirm that I know the applicant personally and agree to act as guarantor for this finance facility. I authorize Empire International Limited to contact me for verification and collection purposes in the event of default. I confirm that the information above is true and complete, and I consent to Empire verifying my NIN, BVN, identity and employment details and processing my personal data for these purposes in line with the Nigeria Data Protection Act 2023."
+  },
+  {
+   "x": "Guarantor signature: ______________________________   Date: ________________"
+  },
+  {
+   "x": "Guarantor full name: ________________________________________________"
+  },
+  {
+   "h": "Schedule D (Guarantor 2 of 2): Guarantor Details and Consent",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "To be completed and signed by the guarantor for every financed purchase (clause 5.7). Please write clearly and attach the documents listed in section D6."
+  },
+  {
+   "x": "Applicant (Client) name: {customer}   Agreement no.: {number}"
+  },
+  {
+   "b": "D1. Identity verification"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Full name",
+     "____________________"
+    ],
+    [
+     "NIN (National Identification Number)",
+     "____________________"
+    ],
+    [
+     "BVN (Bank Verification Number)",
+     "____________________"
+    ],
+    [
+     "Valid ID type and number",
+     "Type: ______________________   No.: ______________________"
+    ],
+    [
+     "Copy of valid ID attached",
+     "☐ Yes (✓)"
+    ]
+   ]
+  },
+  {
+   "b": "D2. Contact information"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Phone number",
+     "____________________"
+    ],
+    [
+     "Alternative phone number",
+     "____________________"
+    ],
+    [
+     "WhatsApp number",
+     "____________________"
+    ],
+    [
+     "Email address",
+     "____________________"
+    ],
+    [
+     "Residential address (including landmark)",
+     ""
+    ]
+   ]
+  },
+  {
+   "b": "D3. Employment / financial information"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Occupation / job title",
+     "____________________"
+    ],
+    [
+     "Employer or business name",
+     "____________________"
+    ],
+    [
+     "Work address",
+     ""
+    ],
+    [
+     "Length of employment",
+     "____________________"
+    ],
+    [
+     "Monthly net income range",
+     "____________________"
+    ],
+    [
+     "Salary bank",
+     "____________________"
+    ],
+    [
+     "Business registration number (if self-employed)",
+     "____________________"
+    ]
+   ]
+  },
+  {
+   "b": "D4. Relationship to applicant and risk-control questions"
+  },
+  {
+   "table": [
+    [
+     "Question",
+     "Details"
+    ],
+    [
+     "Relationship to the applicant",
+     "____________________"
+    ],
+    [
+     "Years known the applicant",
+     "____________________"
+    ],
+    [
+     "Are you related to the applicant by blood, marriage, employment or friendship?",
+     "☐ Yes   ☐ No        If yes, say how: ______________________"
+    ],
+    [
+     "Has the applicant lived at the current address for more than 2 years?",
+     "☐ Yes   ☐ No   ☐ Not sure"
+    ],
+    [
+     "Can you confirm the applicant's workplace?",
+     "☐ Yes   ☐ No        Employer: ______________________"
+    ],
+    [
+     "Do you own your residence?",
+     "☐ Yes   ☐ No"
+    ]
+   ]
+  },
+  {
+   "b": "D5. Next of kin"
+  },
+  {
+   "table": [
+    [
+     "Item",
+     "Details"
+    ],
+    [
+     "Name",
+     "____________________"
+    ],
+    [
+     "Relationship",
+     "____________________"
+    ],
+    [
+     "Phone number",
+     "____________________"
+    ],
+    [
+     "Address",
+     ""
+    ]
+   ]
+  },
+  {
+   "b": "D6. Documents required from the guarantor"
+  },
+  {
+   "x": "☐  Government-issued ID"
+  },
+  {
+   "x": "☐  NIN slip"
+  },
+  {
+   "x": "☐  BVN"
+  },
+  {
+   "x": "☐  Recent utility bill or proof of address"
+  },
+  {
+   "x": "☐  3 months' bank statement"
+  },
+  {
+   "x": "☐  Employment letter or business proof"
+  },
+  {
+   "b": "D7. Guarantor consent"
+  },
+  {
+   "x": "I confirm that I know the applicant personally and agree to act as guarantor for this finance facility. I authorize Empire International Limited to contact me for verification and collection purposes in the event of default. I confirm that the information above is true and complete, and I consent to Empire verifying my NIN, BVN, identity and employment details and processing my personal data for these purposes in line with the Nigeria Data Protection Act 2023."
+  },
+  {
+   "x": "Guarantor signature: ______________________________   Date: ________________"
+  },
+  {
+   "x": "Guarantor full name: ________________________________________________"
+  }
+ ]
+}

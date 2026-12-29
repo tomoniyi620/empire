@@ -33,6 +33,10 @@ public class OpsWorkflow {
     private final ReferralPayouts referralPayouts;
     private final PurchaseOrderStock poStock;
     private final WarrantyRegister warrantyRegister;
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
+    private QuoteControlSwitch controlSwitch;
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
+    private PoSender poSender;
 
     public OpsWorkflow(@org.springframework.context.annotation.Lazy OpsService service,
                        @org.springframework.context.annotation.Lazy QuoteToInvoice quoteToInvoice, Notifier notifier,
@@ -52,6 +56,13 @@ public class OpsWorkflow {
     /** What to do after a row was added (before is empty) or changed. */
     public void afterSave(String sheet, String key, Map<String, Object> before, Map<String, Object> now, String by) {
         String st = str(now, "status"), was = str(before, "status");
+        // a cheque, a payment or the standing order may complete a customer's finance: managers are told once it is ready
+        if (finance != null && List.of("PDC_Register", "Payments", "Customers").contains(sheet)) {
+            String customer = "Customers".equals(sheet) ? str(now, "full_name") : str(now, "customer");
+            if ("Payments".equals(sheet) && customer.isEmpty())
+                customer = find(service.computedAll(), "Sales", "sale_id", str(now, "sale_id")).map(x -> str(x, "customer")).orElse("");
+            try { finance.notifyIfReady(customer, notifier); } catch (RuntimeException e) { /* never stops a save */ }
+        }
         switch (sheet) {
             case "Leads" -> {
                 if ("Converted".equalsIgnoreCase(st) && !"Converted".equalsIgnoreCase(was)) leadConverted(key, by);
@@ -60,14 +71,33 @@ public class OpsWorkflow {
                 if ("Accepted".equalsIgnoreCase(st) && !"Accepted".equalsIgnoreCase(was)) quoteAccepted(key, by);
             }
             case "Site_Assessments" -> assessmentSaved(key, before, now, by);
+            // a quote with inverters gets the SD-CTRL control switch, one per inverter (checked once the save is committed)
+            case "Quotation_Lines" -> { if (controlSwitch != null) controlSwitch.syncAfterCommit(str(now, "quote_no"), by); }
+            case "Customers" -> {
+                if ("Finance".equalsIgnoreCase(str(now, "cash_or_finance")) && !"Finance".equalsIgnoreCase(str(before, "cash_or_finance")))
+                    sendFinanceApplication(now, by);
+                if ("Approved".equalsIgnoreCase(str(now, "finance_approval")) && !"Approved".equalsIgnoreCase(str(before, "finance_approval")))
+                    financeApproved(key, now, by);
+            }
             case "Payments" -> {
                 if (!str(now, "sale_id").isEmpty()) paymentIn(str(now, "sale_id"), key, by);
+                // paid for maintenance or SolarCare: the Maintenance and Extended Warranty tabs get their rows
+                if (!str(now, "sale_id").isEmpty() && "Confirmed".equalsIgnoreCase(str(now, "payment_status")) && !OpsCalculator.voided(now))
+                    try { paidCover(str(now, "sale_id"), now, key, by); } catch (RuntimeException e) { /* never stops a save */ }
                 referralPayouts.syncAfterCommit(by);  // the marketer's commission earned on this payment shows up as due
             }
             case "Work_Orders" -> {
                 // completed: installed items and extended warranties go into the Warranty Register
                 if (WarrantyRegister.done(now) && (!WarrantyRegister.done(before) || !str(now, "actual_completion").equals(str(before, "actual_completion"))))
                     warrantyRegister.syncAfterCommit(by);
+                // the installation is finished: the sale moves from Pending installation to Installed
+                if (WarrantyRegister.done(now) && !WarrantyRegister.done(before) && has(now, "sale_id"))
+                    find(service.computedAll(), "Sales", "sale_id", str(now, "sale_id"))
+                            .filter(s -> "Pending installation".equalsIgnoreCase(str(s, "status")))
+                            .ifPresent(s -> {
+                                service.systemUpdate("Sales", str(s, "_key"), Map.of("status", "Installed"), by);
+                                Audit.note("Sale installed: work order finished", "Sales " + str(s, "sale_id"), str(now, "wo_no"));
+                            });
             }
             case "Extended_Warranty" -> warrantyRegister.syncAfterCommit(by);  // bought after installation: added to the register
             case "Purchase_Orders" -> {
@@ -77,6 +107,10 @@ public class OpsWorkflow {
                 String os = str(now, "order_state");
                 if ("Confirmed".equalsIgnoreCase(os) && !"Confirmed".equalsIgnoreCase(str(before, "order_state")) && !before.isEmpty())
                     poStock.receiveAllAsSystem(key, by);
+                // set to Sent: the supplier gets it by email and in their portal (unless the print page's button just sent it)
+                boolean sentNow = "Sent".equalsIgnoreCase(os) && !"Sent".equalsIgnoreCase(str(before, "order_state"));
+                boolean justEmailed = !str(now, PoSender.COLUMN).equals(str(before, PoSender.COLUMN));
+                if (sentNow && !justEmailed && poSender != null) poSender.sendAfterCommit(key, by);
             }
             case "Sales" -> {
                 if (!str(now, "referred_by_marketer").equals(str(before, "referred_by_marketer")) || !st.equals(was))
@@ -131,12 +165,21 @@ public class OpsWorkflow {
             if (!has(row, "referred_by_employee") && !e.isEmpty()) row.put("referred_by_employee", e);
             return;
         }
-        if (sheet.equals("Payments") && !has(row, "payment_id") && !has(row, "payment_type") && has(row, "sale_id") && num(row, "amount") > 0) {
+        if (sheet.equals("Payments") && !has(row, "payment_id") && has(row, "sale_id")) {
+            Map<String, List<Map<String, Object>>> all = service.computedAll();
             // a new payment with no type: full payment, deposit + VAT, VAT, deposit or instalment, from the sale
-            find(service.computedAll(), "Sales", "sale_id", str(row, "sale_id")).ifPresent(s -> {
-                String kind = PaymentKind.guess(s, num(row, "amount"));
-                if (!kind.isEmpty()) row.put("payment_type", kind);
-            });
+            if (!has(row, "payment_type") && num(row, "amount") > 0)
+                find(all, "Sales", "sale_id", str(row, "sale_id")).ifPresent(s -> {
+                    String kind = PaymentKind.guess(s, num(row, "amount"));
+                    if (!kind.isEmpty()) row.put("payment_type", kind);
+                });
+            // paid towards the sale: it counts on the sale's invoice (and the SolarCare plan on it), when the sale has one
+            String t = str(row, "payment_type");
+            if (!has(row, "invoice_no") && !"Maintenance fee".equalsIgnoreCase(t) && !"Default charge".equalsIgnoreCase(t)) {
+                List<Map<String, Object>> inv = all.getOrDefault("Invoices", List.of()).stream()
+                        .filter(i -> str(row, "sale_id").equalsIgnoreCase(str(i, "sale_id")) && "Sale invoice".equalsIgnoreCase(str(i, "invoice_type"))).toList();
+                if (inv.size() == 1) row.put("invoice_no", inv.get(0).get("invoice_no"));
+            }
             return;
         }
         if (sheet.equals("Customers") && has(row, "lead_id_if_from_a_lead") && !has(row, "customer_id")) {
@@ -378,8 +421,9 @@ public class OpsWorkflow {
         String body = str(now, "customer_name") + ", " + str(now, "site_address") + (when.isEmpty() ? "" : ", on " + when)
                 + (has(now, "site_contact_name") || has(now, "site_contact_phone") ? ". Meet " + (str(now, "site_contact_name") + " " + str(now, "site_contact_phone")).trim() + " on site" : "")
                 + " (" + key + ").";
-        if (!tech.isEmpty())
-            notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), by, "Site assessment booked", body + " Fill in the assessment in your portal on site.", "/portal/?as=TECHNICIAN");
+        // a test account's assessment only reaches a test technician (owner, 2026-12-28)
+        if (!tech.isEmpty() && (!service.testRow("Site_Assessments", "assessment_id", key) || service.testRow("Technicians", "name", tech)))
+            notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), null, "Site assessment booked", body + " Fill in the assessment in your portal on site.", "/portal/?as=TECHNICIAN");
         if (!staff.isEmpty())
             notifier.send(notifier.staffOf(List.of(User.Department.SALES, User.Department.OPERATIONS), false), by, "Site assessment booked: " + staff,
                     body + " Open Site assessments to fill it in on site.", "/staff/assessment/?id=" + key);
@@ -396,7 +440,7 @@ public class OpsWorkflow {
             java.util.Set<String> to = notifier.portalOf(User.Role.CUSTOMER, customer);
             if (to.isEmpty()) return;
             if ("Cancelled".equalsIgnoreCase(st) && !st.equalsIgnoreCase(str(before, "status"))) {
-                notifier.send(to, by, "Your site assessment is cancelled",
+                notifier.send(to, null, "Your site assessment is cancelled",
                         "Your site assessment (" + key + ") has been cancelled. Message us here or call 09066059936 to book a new time.", "/portal/");
                 return;
             }
@@ -404,7 +448,7 @@ public class OpsWorkflow {
             boolean moved = has(before, "booked_for") && !str(now, "booked_for").equals(str(before, "booked_for"));
             String when = (str(now, "booked_for") + (has(now, "booked_time") ? " at " + str(now, "booked_time") : "")).trim();
             String who = has(now, "assessor_technician") ? str(now, "assessor_technician") : "";
-            notifier.send(to, by, moved ? "Your site assessment has a new date" : "Your site assessment is booked",
+            notifier.send(to, null, moved ? "Your site assessment has a new date" : "Your site assessment is booked",
                     "Your free site assessment is " + (moved ? "now " : "") + "on " + when + " at " + str(now, "site_address") + "."
                             + (who.isEmpty() ? " Our assessor" : " " + who + ", our assessor,") + " will check your roof, wiring and appliances to size the right system."
                             + " Need another time? Message us here or call 09066059936 (" + key + ").", "/portal/");
@@ -413,7 +457,125 @@ public class OpsWorkflow {
         }
     }
 
+    // ------------------------------------------------------------------ customer on finance -> the finance application
+
+    /**
+     * A customer marked as buying on finance is sent the finance application form (their details, 2 guarantors and the
+     * documents in Agreement clause 5.3) in their portal. With no portal login yet, Sales and Finance are told to make one.
+     */
+    private void sendFinanceApplication(Map<String, Object> customer, String by) {
+        String name = str(customer, "full_name");
+        if (finance != null && !finance.financingOn()) {
+            // financing is switched off: the customer could not send the form, so they are not asked to
+            notifier.send(notifier.staffOf(List.of(User.Department.SALES, User.Department.FINANCE), true), null,
+                    "Financing is switched off: " + name,
+                    name + " is marked as buying on finance, but financed packages are switched off (Settings), so the customer cannot send"
+                            + " a finance application. Sell for cash, or ask an admin to switch financing on and set Cash or finance again.",
+                    "/staff/sheet/?s=Customers");
+            Audit.note("Finance application not sent: financing is off", "Customers " + name, null);
+            return;
+        }
+        Set<String> logins = notifier.portalOf(User.Role.CUSTOMER, name);
+        if (!logins.isEmpty()) {
+            notifier.send(logins, null, "Your finance application",
+                    "To buy on finance, please fill in the finance application: your details, your 2 guarantors and your documents"
+                            + " (ID, proof of address, 6 months' bank statements and an HR letter). Finance is subject to approval.",
+                    "/portal/form/?t=FINANCE_APPLICATION");
+            Audit.note("Sent the finance application form", "Customers " + name, String.join(", ", logins));
+        } else {
+            notifier.send(notifier.staffOf(List.of(User.Department.SALES, User.Department.FINANCE), true), null,
+                    "Finance application not sent: " + name,
+                    name + " is marked as buying on finance but has no customer portal login yet. Create their login (Staff → Portal accounts)"
+                            + " so they can fill in the finance application.", "/staff/sheet/?s=Customers");
+        }
+    }
+
+    private com.empire.investments.portal.FinanceApproval finance;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setFinance(@org.springframework.context.annotation.Lazy com.empire.investments.portal.FinanceApproval f) { this.finance = f; }
+
+    /** The manager approved the finance: KYC complete, the Word copy of the whole application kept, the customer and Finance told. */
+    private void financeApproved(String key, Map<String, Object> customer, String by) {
+        String name = str(customer, "full_name");
+        if (!"Yes".equalsIgnoreCase(str(customer, "kyc_and_both_guarantors_documents_complete")))
+            service.systemUpdate("Customers", key, Map.of("kyc_and_both_guarantors_documents_complete", "Yes"), by);
+        String filed = finance == null ? null : finance.fileCopy(key, name, by);
+        notifier.send(notifier.portalOf(User.Role.CUSTOMER, name), null, "Your finance is approved",
+                "Empire approved your finance. We will call you to plan your installation.", "/portal/");
+        notifier.send(notifier.staffOf(List.of(User.Department.FINANCE), true), by, "Finance approved: " + name,
+                name + "'s finance was approved by " + by + "." + (filed == null ? "" : " The Word copy (" + filed + ") is on the customer's row, to file in"
+                        + " Finance Application Forms\\Application.") + " A super admin can now authorise the installation on the sale.", "/staff/sheet/?s=Customers&k=" + key);
+    }
+
     // ------------------------------------------------------------------ payment -> work order
+
+    static final String SOLARCARE_PAYMENT = "SolarCare (extended warranty)";
+
+    /**
+     * After a confirmed payment: a maintenance fee paid adds that year to the Maintenance tab; the money due before
+     * installation paid on a sale with yearly maintenance adds year 1; a SolarCare payment on a sale with no plan in
+     * force adds an Annual plan to the Extended Warranty tab. Rows already there are left alone.
+     */
+    void paidCover(String saleId, Map<String, Object> pay, String payKey, String by) {
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        Map<String, Object> sale = find(all, "Sales", "sale_id", saleId).orElse(null);
+        if (sale == null || "Cancelled".equalsIgnoreCase(str(sale, "status"))) return;
+        String type = str(pay, "payment_type"), payId = str(pay, "payment_id").isEmpty() ? payKey : str(pay, "payment_id");
+        Set<Integer> years = new HashSet<>();
+        for (Map<String, Object> m : all.getOrDefault("Maintenance", List.of()))
+            if (saleId.equalsIgnoreCase(str(m, "sale_id"))) years.add(Math.max(1, (int) num(m, "maintenance_year_1_2_3")));
+
+        if ("Maintenance fee".equalsIgnoreCase(type)) {
+            int y = (int) num(pay, "instalment_no_maintenance_year");
+            if (y <= 0) {
+                y = years.isEmpty() ? 1 : Collections.max(years) + 1;
+                // the payment says which year it pays, so the Maintenance row counts it as paid
+                service.systemUpdate("Payments", payKey, Map.of("instalment_no_maintenance_year", y), by);
+            }
+            if (!years.contains(y)) maintenanceRow(sale, y, str(pay, "invoice_no"), "Paid with " + payId, by);
+            return;
+        }
+        if (SOLARCARE_PAYMENT.equalsIgnoreCase(type)) {
+            String today = LocalDate.now(ZoneId.of("Africa/Lagos")).toString();
+            boolean inForce = all.getOrDefault("Extended_Warranty", List.of()).stream()
+                    .filter(e -> saleId.equalsIgnoreCase(str(e, "sale_id")) && !"Cancelled".equalsIgnoreCase(str(e, "plan_status")))
+                    .anyMatch(e -> str(e, "cover_ends").isEmpty() || str(e, "cover_ends").compareTo(today) >= 0);
+            if (inForce) return;
+            Map<String, Object> ew = new LinkedHashMap<>();
+            ew.put("date_sold_quoted", today);
+            ew.put("sale_id", saleId);
+            ew.put("plan_type", "Annual");
+            ew.put("notes", String.format(Locale.ROOT, "Paid with %s (₦%,.0f incl. VAT)", payId, num(pay, "amount")));
+            String no = service.systemCreate("Extended_Warranty", ew, by);
+            Audit.note("SolarCare plan added from a payment", "Extended_Warranty " + no, saleId + " " + payId);
+            return;
+        }
+        // year 1 of yearly maintenance comes with the money due before installation
+        boolean hasMaint = "Yes".equalsIgnoreCase(str(sale, "yearly_maintenance")) || num(sale, "maintenance_added_to_loan") > 0;
+        if (!hasMaint || years.contains(1)) return;
+        double paid = 0;
+        for (Map<String, Object> p : all.getOrDefault("Payments", List.of())) {
+            if (!saleId.equalsIgnoreCase(str(p, "sale_id")) || OpsCalculator.voided(p)) continue;
+            String ps = str(p, "payment_status"), t = str(p, "payment_type");
+            if (!ps.isEmpty() && !"Confirmed".equalsIgnoreCase(ps)) continue;
+            if ("Maintenance fee".equalsIgnoreCase(t) || "Default charge".equalsIgnoreCase(t)) continue;
+            paid += num(p, "amount");
+        }
+        boolean financed = "Financed".equalsIgnoreCase(str(sale, "sale_type"));
+        double due = financed ? num(sale, "upfront_due_incl_vat") : num(sale, "total_payable_by_customer_incl_vat");
+        if (due > 0 && paid >= due - 1) maintenanceRow(sale, 1, "", "Paid with the " + (financed ? "deposit (in the amount financed)" : "full payment"), by);
+    }
+
+    private void maintenanceRow(Map<String, Object> sale, int year, String invoice, String note, String by) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("sale_id", str(sale, "sale_id"));
+        m.put("maintenance_year_1_2_3", year);
+        if (!invoice.isEmpty()) m.put("invoice_no", invoice);
+        m.put("visit_report_notes", note);
+        String no = service.systemCreate("Maintenance", m, by);
+        Audit.note("Maintenance year added from a payment", "Maintenance " + no, str(sale, "sale_id") + " year " + year + ": " + note);
+    }
 
     private void paymentIn(String saleId, String paymentId, String by) {
         Map<String, List<Map<String, Object>>> all = service.computedAll();
@@ -430,7 +592,9 @@ public class OpsWorkflow {
             paid += num(p, "amount");
         }
         boolean financed = "Financed".equalsIgnoreCase(str(sale, "sale_type"));
-        double deposit = num(sale, "deposit_excl_vat") + num(sale, "vat"), total = num(sale, "total_payable_by_customer_incl_vat");
+        // before installation: financed pays the deposit, all the VAT and any SolarCare plan; cash pays the full total (SolarCare included)
+        double deposit = num(sale, "upfront_due_incl_vat") > 0 ? num(sale, "upfront_due_incl_vat") : num(sale, "deposit_excl_vat") + num(sale, "vat");
+        double total = num(sale, "total_payable_by_customer_incl_vat");
         if (financed) {
             // instalments: the deposit in, then a super admin authorises the installation
             if (deposit <= 0 || paid < deposit - 1) return;

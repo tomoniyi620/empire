@@ -40,53 +40,94 @@ function NeedsDraft({ sub }: { sub: Submission | null }) {
 
 /* ================================================================ customer: finance application */
 
-function Guarantor({ n, values, set, locked, docs, reloadDocs }: { n: 1 | 2 } & Pick<FormProps, 'values' | 'set' | 'locked' | 'docs' | 'reloadDocs'>) {
-  const g = `g${n}_`
+/** A guarantor's own Schedule D: their details and documents, filled in by the guarantor in their portal. */
+export function GuarantorForm({ values, set, locked, docs, reloadDocs, o }: FormProps) {
   const F = (label: string, k: string, extra: Partial<Parameters<typeof Field>[0]> = {}) =>
-    <Field label={label} name={g + k} values={values} set={set} disabled={locked} {...extra} />
+    <Field label={label} name={k} values={values} set={set} disabled={locked} {...extra} />
+  const g = (o.guarantee || {}) as Record<string, any>
   return (
-    <Section title={`Schedule D: Guarantor ${n}`} hint="Each guarantor must agree to be named. Empire may contact them to verify and, if you default, to collect.">
-      {F('Full name', 'full_name', { required: true })}
-      <div className="grid grid-cols-2 gap-3">
-        {F('NIN', 'nin', { required: true, type: 'number' })}
-        {F('BVN', 'bvn', { required: true, type: 'number' })}
-        {F('ID type', 'id_type', { options: ID_TYPES })}
-        {F('ID number', 'id_number')}
-        {F('Phone', 'phone', { required: true, type: 'tel' })}
-        {F('Alternative phone', 'alt_phone', { type: 'tel' })}
-        {F('WhatsApp', 'whatsapp', { type: 'tel' })}
-        {F('Email', 'email', { type: 'email' })}
-      </div>
-      {F('Home address (with landmark)', 'address', { required: true, type: 'textarea' })}
-      <div className="grid grid-cols-2 gap-3">
-        {F('Occupation / job title', 'occupation')}
-        {F('Employer or business', 'employer')}
-        {F('Length of employment', 'employment_length')}
-        {F('Monthly net income', 'income', { options: INCOME })}
-        {F('Salary bank', 'salary_bank')}
-        {F('Business reg. no. (if self-employed)', 'business_reg')}
-      </div>
-      {F('Work address', 'work_address', { type: 'textarea' })}
-      <div className="grid grid-cols-2 gap-3">
-        {F('Relationship to you', 'relationship', { required: true })}
-        {F('Years known you', 'years_known', { type: 'number' })}
-        {F('Related by blood, marriage, work or friendship?', 'related', { options: YES_NO })}
-        {F('Can confirm your workplace?', 'confirm_workplace', { options: YES_NO })}
-        {F('You have lived at your address 2+ years?', 'lived_2yrs', { options: ['Yes', 'No', 'Not sure'] })}
-        {F('Owns their residence?', 'owns_residence', { options: YES_NO })}
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        {F('Next of kin name', 'nok_name')}
-        {F('Next of kin relationship', 'nok_relationship')}
-        {F('Next of kin phone', 'nok_phone', { type: 'tel' })}
-        {F('Next of kin address', 'nok_address')}
-      </div>
-      <DocUpload docType={`G${n}_ID`} label={`Guarantor ${n}: government ID and NIN slip`} docs={docs} onChange={reloadDocs} disabled={locked} required />
-      <DocUpload docType={`G${n}_ADDRESS`} label={`Guarantor ${n}: utility bill or proof of address`} docs={docs} onChange={reloadDocs} disabled={locked} />
-      <DocUpload docType={`G${n}_STATEMENT`} label={`Guarantor ${n}: 3 months' bank statement`} docs={docs} onChange={reloadDocs} disabled={locked} />
-      <DocUpload docType={`G${n}_EMPLOYMENT`} label={`Guarantor ${n}: employment letter or business proof`} docs={docs} onChange={reloadDocs} disabled={locked} />
-      <Check name={g + 'consent'} values={values} set={set} disabled={locked}
-        label={`Guarantor ${n} knows me, agrees to act as guarantor, and consents to Empire verifying their NIN, BVN, identity and employment and processing their data under the Nigeria Data Protection Act 2023.`} />
+    <>
+      <Section title="What you are guaranteeing" hint="Agreement clause 5.7 and Schedule D. Empire may contact you to verify, and if the customer defaults, to collect.">
+        <p className="text-sm text-gray-800">You are guarantor {g.guarantor_no || ''} for <b>{g.customer || 'the customer'}</b>{g.package ? `: ${g.package} solar system on finance` : ''}.</p>
+        {g.financed ? (
+          <ul className="text-sm text-gray-700 space-y-0.5">
+            <li>Deposit (paid by the customer): {fmtMoney(g.deposit)}</li>
+            <li>Amount financed: {fmtMoney(g.financed)}</li>
+            <li>Monthly instalment: {fmtMoney(g.instalment)} for {g.term} months</li>
+          </ul>
+        ) : <p className="text-xs text-gray-500">The amounts show here once Empire has prepared the customer&apos;s quotation.</p>}
+      </Section>
+      <Section title="About you">
+        {F('Full name', 'full_name', { required: true })}
+        <div className="grid grid-cols-2 gap-3">
+          {F('NIN', 'nin', { required: true, type: 'number' })}
+          {F('BVN', 'bvn', { required: true, type: 'number' })}
+          {F('ID type', 'id_type', { required: true, options: ID_TYPES })}
+          {F('ID number', 'id_number', { required: true })}
+          {F('Phone', 'phone', { required: true, type: 'tel' })}
+          {F('Alternative phone', 'alt_phone', { type: 'tel' })}
+          {F('WhatsApp', 'whatsapp', { type: 'tel' })}
+          {F('Email', 'email', { type: 'email' })}
+        </div>
+        {F('Home address (with landmark)', 'address', { required: true, type: 'textarea' })}
+      </Section>
+      <Section title="Employment or business">
+        <div className="grid grid-cols-2 gap-3">
+          {F('Occupation / job title', 'occupation', { required: true })}
+          {F('Employer or business', 'employer')}
+          {F('Length of employment', 'employment_length')}
+          {F('Monthly net income', 'income', { options: INCOME })}
+          {F('Salary bank', 'salary_bank')}
+          {F('Business reg. no. (if self-employed)', 'business_reg')}
+        </div>
+        {F('Work address', 'work_address', { type: 'textarea' })}
+      </Section>
+      <Section title="You and the customer">
+        <div className="grid grid-cols-2 gap-3">
+          {F('Relationship to the customer', 'relationship', { required: true })}
+          {F('Years you have known them', 'years_known', { type: 'number' })}
+          {F('Related by blood, marriage, work or friendship?', 'related', { options: YES_NO })}
+          {F('Can you confirm their workplace?', 'confirm_workplace', { options: YES_NO })}
+          {F('Have they lived at their address 2+ years?', 'lived_2yrs', { options: ['Yes', 'No', 'Not sure'] })}
+          {F('Do you own your residence?', 'owns_residence', { options: YES_NO })}
+        </div>
+      </Section>
+      <Section title="Next of kin">
+        <div className="grid grid-cols-2 gap-3">
+          {F('Name', 'nok_name')}
+          {F('Relationship', 'nok_relationship')}
+          {F('Phone', 'nok_phone', { type: 'tel' })}
+          {F('Address', 'nok_address')}
+        </div>
+      </Section>
+      <Section title="Your documents (Schedule D, D6)" hint="PDF or clear photos, up to 10 MB each. Kept private: seen only by Empire's Finance team.">
+        <DocUpload docType="ID" label="Government ID and NIN slip" docs={docs} onChange={reloadDocs} disabled={locked} required />
+        <DocUpload docType="PROOF_OF_ADDRESS" label="Recent utility bill or proof of address" docs={docs} onChange={reloadDocs} disabled={locked} />
+        <DocUpload docType="BANK_STATEMENT" label="3 months' bank statement" docs={docs} onChange={reloadDocs} disabled={locked} />
+        <DocUpload docType="EMPLOYMENT_LETTER" label="Employment letter or business proof" docs={docs} onChange={reloadDocs} disabled={locked} />
+        <p className="text-[11px] text-gray-500">You will also give Empire post-dated cheques covering the full balance of the finance. Empire verifies with your bank that your account balance covers them.</p>
+      </Section>
+      <Section title="Your consent (Schedule D, D7)">
+        <Check name="consent" values={values} set={set} disabled={locked}
+          label="I know the customer personally and agree to act as guarantor for this finance. I authorise Empire International Limited to contact me for verification and, if the customer defaults, for collection. The information above is true and complete, and I consent to Empire verifying my NIN, BVN, identity and employment and processing my data under the Nigeria Data Protection Act 2023." />
+        <SignBlock values={values} set={set} locked={locked} />
+      </Section>
+    </>
+  )
+}
+
+/** The customer names their 2 guarantors; each then fills in their own Schedule D in their own portal. */
+function GuarantorNames({ values, set, locked }: Pick<FormProps, 'values' | 'set' | 'locked'>) {
+  return (
+    <Section title="Your 2 guarantors" hint="Each guarantor must agree to be named. Empire gives each one a login to fill in their own details and documents (Schedule D).">
+      {[1, 2].map((n) => (
+        <div key={n} className="grid grid-cols-2 gap-3">
+          <Field label={`Guarantor ${n}: full name`} name={`g${n}_full_name`} values={values} set={set} disabled={locked} required />
+          <Field label="Phone / WhatsApp" name={`g${n}_phone`} type="tel" values={values} set={set} disabled={locked} required />
+          <Field label="Email" name={`g${n}_email`} type="email" values={values} set={set} disabled={locked} />
+          <Field label="How they know you" name={`g${n}_relationship`} values={values} set={set} disabled={locked} required />
+        </div>
+      ))}
     </Section>
   )
 }
@@ -150,9 +191,10 @@ export function FinanceApplication(p: FormProps) {
         <DocUpload docType="PROOF_OF_ADDRESS" label="Proof of address (lease, certified statement or utility bill under 3 months)" docs={docs} onChange={reloadDocs} disabled={locked} required />
         <DocUpload docType="BANK_STATEMENT" label="Certified bank statements, last 6 months, showing salary" docs={docs} onChange={reloadDocs} disabled={locked} required />
         <DocUpload docType="HR_LETTER" label="Letter from your employer's HR confirming employment and salary account" docs={docs} onChange={reloadDocs} disabled={locked} required />
+        <DocUpload docType="STANDING_ORDER" label="Standing order: your bank's confirmation of the monthly standing order to Empire (you can add it later)" docs={docs} onChange={reloadDocs} disabled={locked} />
+        <p className="text-[11px] text-gray-500">To buy on finance you also set up a monthly standing order with your bank for the instalments, pay at least 60% deposit plus VAT, and each guarantor gives post-dated cheques for the balance. Empire verifies each of these before approving.</p>
       </Section>
-      <Guarantor n={1} {...p} />
-      <Guarantor n={2} {...p} />
+      <GuarantorNames values={values} set={set} locked={locked} />
       <Section title="Consent">
         <Check name="consent" values={values} set={set} disabled={locked}
           label="The information above is true. I consent to Empire verifying my identity, BVN and employment, contacting my employer and bank for this purpose, and processing my data under the Nigeria Data Protection Act 2023. I understand finance is subject to approval." />
@@ -623,7 +665,7 @@ function SolarLeadForm(props: FormProps) {
         <Field label="Area or address (with landmark)" name="location_address" type="textarea" values={values} set={set} disabled={locked} />
         <Field label="Package of interest" name="package_interest" values={values} set={set} disabled={locked}
           options={[...Object.keys(prices), 'Custom']}
-          hint={values.package_interest && prices[values.package_interest] ? `Cash price ${fmtMoney(prices[values.package_interest])} excl. VAT` : undefined} />
+          hint={values.package_interest && prices[values.package_interest] ? `Cash price ${fmtMoney(prices[values.package_interest])} ${o.vatSuspended ? 'no VAT on solar equipment' : 'excl. VAT'}` : undefined} />
         <Field label="Notes (best time to call, building type, current power source)" name="notes" type="textarea" values={values} set={set} disabled={locked} />
         <Check name="consent" values={values} set={set} disabled={locked} label="This person agreed that Empire may contact them." />
       </Section>

@@ -1,5 +1,141 @@
 [
  {
+  "version": "2026-12-29d",
+  "date": "2026-12-29",
+  "title": "VAT suspended on solar equipment: applied everywhere",
+  "notes": [
+   "When Settings → VAT suspended on solar equipment is Yes, sales no longer keep a VAT figure saved earlier: a sale opened and saved used to keep full VAT. Maintenance and the SolarCare extended warranty still carry VAT.",
+   "The website, fliers, booklets, chat assistant, cost calculator, solar needs sizer, staff loan simulator and printed quote and invoice terms say there is no VAT on solar equipment while it is suspended, and go back to 'excluding VAT' when it is set to No.",
+   "The quote builder applies the suspension by the quote's date. Prospect pitches and competitor comparisons use our price without VAT while it is suspended.",
+   "Smaller fixes: a pick-list from a tab your login cannot open no longer shows 'loading' for ever, and the Report page opened without a report points you to Reports instead of showing a server error."
+  ]
+ },
+ {
+  "version": "2026-12-29c",
+  "date": "2026-12-29",
+  "title": "Control switch (SD-CTRL) on every quote with an inverter",
+  "notes": [
+   "A quotation put together line by line now gets the SD-CTRL control switch automatically: one for each inverter Empire supplies, so at least one. Quotes from the quote builder and package quotes already had it.",
+   "Quotes saved before today, and accepted quotes, are left as they are. Quotes where the customer keeps their own inverter do not get it."
+  ]
+ },
+ {
+  "version": "2026-12-29b",
+  "date": "2026-12-29",
+  "title": "Automobile documents: Empire International Limited",
+  "notes": [
+   "Automobile quotations, invoices, receipts, vouchers and statements are now headed Empire International Limited, like the solar documents. The bank account name on them is unchanged."
+  ]
+ },
+ {
+  "version": "2026-12-29a",
+  "date": "2026-12-29",
+  "title": "Tax ID for Automobile customers",
+  "notes": [
+   "Automobile Customers have a new Tax ID field (NIN for a person, CAC RC number for a company), needed for e-invoices.",
+   "Automobile invoices and car buyers' receipts show the customer's Tax ID under their name when it is filled in."
+  ]
+ },
+ {
+  "version": "2026-12-28d",
+  "date": "2026-12-28",
+  "title": "Website address corrected",
+  "notes": [
+   "The website's address now reads Kado Estate, Abuja (it said Kano Estate)."
+  ]
+ },
+ {
+  "version": "2026-12-28c",
+  "date": "2026-12-28",
+  "title": "Customer Tax ID on invoices and receipts",
+  "notes": [
+   "Printed and emailed invoices and receipts now show the customer's Tax ID (NIN or CAC RC number) under their name, when it is filled in on the customer's record. Customers without one print as before."
+  ]
+ },
+ {
+  "version": "2026-12-28b",
+  "date": "2026-12-28",
+  "title": "Customer Tax ID; proof of payment on deliveries; service requests reach the technician and the customer",
+  "notes": [
+   "Customers: a new Tax ID field (a person's NIN, or a company's CAC RC number), ready for NRS e-invoicing from 1 July 2027. Please fill it in for customers as you get it.",
+   "Service requests (Warranty Claims): when a technician is set on a claim, they are told in their portal with the customer, phone, address, the problem and the best time to visit, and the claim shows under Service requests in their portal with Call and Map buttons.",
+   "The customer is told when a technician is assigned to their service request, and when its status changes (with the supplier, resolved, not covered, or open again).",
+   "A test account's site assessment or service request is only ever sent to a test technician, never a real one.",
+   "Deliveries: each delivery's form now takes the proof of payment (receipt or transfer slip) for what the carrier was paid. It is filed with the other payment documents as Solar money out, \"Delivery cost (carrier)\", and checked against the delivery's actual cost. The delivery's dates are not changed by it."
+  ]
+ },
+ {
+  "version": "2026-12-28a",
+  "date": "2026-12-28",
+  "title": "Super admin can delete any login (and its uploads); info@ on every letterhead",
+  "notes": [
+   "Fixed: deleting a login could fail with \"Cannot delete this user\" when it had activity history or had uploaded pictures. A super admin can now delete any login. Its history is kept, marked with its username.",
+   "Deleting a login (a test login especially) now also deletes everything it uploaded: pictures, files on records, payment and portal documents, site and label photos, marketing materials and voice clips. A picture still used on the website is kept. Its notices and saved signature are deleted too, and its portal forms and messages are kept for staff but no longer under its username, so a new login that later gets the same username sees nothing of the old one. Logins deleted before today are cleaned up the same way once. The Users page says what was deleted.",
+   "You cannot delete your own login, or the only super admin login; the Users page now says why when a delete is refused.",
+   "Fixed: portal notices (a new purchase order for a supplier, a new job or site assessment for a technician, a quote, payment or assessment notice for a customer, a payment for a marketer) were skipped when the portal belonged to the same login that made the change, e.g. a super admin who also opens the test supplier's or test technician's portal. They now always arrive. For purchase orders, the \"Emailed to supplier\" column now also says which portal login was told (or that no portal login is linked to that supplier).",
+   "Fixed: the Recent activity list on the admin dashboard and the Users page could not load. A website visit could sometimes go uncounted; that is fixed.",
+   "The letterhead of every printed document (quotes, invoices, receipts, purchase orders, work orders and the Automobile documents) now shows info@empireinvestmentsintl.com as the email address."
+  ]
+ },
+ {
+  "version": "2026-12-27j",
+  "date": "2026-12-27",
+  "title": "Purchase orders emailed to suppliers; maintenance and SolarCare rows from payments",
+  "notes": [
+   "New: when a purchase order's Order state is set to Sent, the app emails the PO as a PDF to the email on the supplier's record, from support@, files it in the supplier's portal and tells the supplier there. The person who sent it is told whether the email went. A new column, Emailed to supplier, shows when and to whom, or why it was not emailed (for example, no email address in Suppliers).",
+   "On a purchase order's print page, Send has a new button, Email it to the supplier now (from support@), which sends the PDF shown and marks a draft order as Sent.",
+   "A test order is only ever sent to a test supplier, never to a real one.",
+   "Fixed: a technician set up as a test account was never told about the work orders given to them. Real technicians are still never told about test jobs.",
+   "New: a confirmed payment now fills in the Maintenance and Extended Warranty tabs. A Maintenance fee payment adds that maintenance year; paying what is due before installation on a sale with yearly maintenance adds year 1; and a payment of the new type SolarCare (extended warranty) adds an Annual SolarCare plan when the sale has none in force.",
+   "The fliers, booklets and website now show info@empireinvestmentsintl.com as the email address, and the website's contact email in Site Settings is changed to it."
+  ]
+ },
+ {
+  "version": "2026-12-27i",
+  "date": "2026-12-27",
+  "title": "Fliers and booklets made from today's prices; financing switch reaches everywhere",
+  "notes": [
+   "Fixed: with Customer financing switched on, the homepage campaign and the staff \"Website, flier and booklet\" panel still gave the cash-only flier. Now, when financing is on, the flier and booklet with finance plans are used everywhere (homepage campaign, staff panel, customer and marketer portals); when it is off, the cash-only versions. The campaign wording follows the switch too.",
+   "With financing on, the package prices on the website also show the minimum deposit and the monthly payment (worked out the same way as a financed sale, from Settings), and the website chat gives them too.",
+   "New: the app now makes the Own Your Power flier and booklet itself from today's package prices, maintenance fees and finance terms. When a price change is approved under Business insights, Pricing, the flier and booklet are made again, so the website, the staff \"Website, flier and booklet\" panel and the customer and marketer portals always show the current figures. There is a cash version and a version with finance plans; which one is shown follows the Customer financing switch.",
+   "Site Settings, Customer financing has a new \"Fliers made by the app\" switch (On to start) with links to see each version. A flier or booklet you upload is still used instead. With the switch off, the fixed built-in files are used and Site Settings warns when their printed figures are out of date.",
+   "While Customer financing is on, the loan simulator is always shown on the staff Tools tab (its own switch only applies when financing is off)."
+  ]
+ },
+ {
+  "version": "2026-12-27h",
+  "date": "2026-12-27",
+  "title": "Email in the Automobile app and Admin",
+  "notes": [
+   "The Email envelope, with its unread count, is now on the Automobile app's top bar and on the Admin pages too, for logins that have a mailbox.",
+   "Automobile staff open their email inside the Automobile app, and a new-email notification opens the email there."
+  ]
+ },
+ {
+  "version": "2026-12-27g",
+  "date": "2026-12-27",
+  "title": "Adding a mailbox fixed, and clearer messages",
+  "notes": [
+   "Fixed: adding a mailbox under Settings, Email failed with \"Could not add the mailbox\". The app now reaches the mail server directly on our own server, and still checks the mail server's certificate. Please try adding the mailboxes again.",
+   "If your sign-in has run out (after 24 hours), the app now takes you to the sign-in page instead of an action failing with no reason.",
+   "When something cannot be saved and the server gives no reason, the message now says what kind of problem it was (no connection, not allowed, too slow)."
+  ]
+ },
+ {
+  "version": "2026-12-27f",
+  "date": "2026-12-27",
+  "title": "Staff email in the app, and SolarCare paid before installation",
+  "notes": [
+   "New: Email. Staff can read, send, reply to and forward company email inside the app, with attachments. Each login sees only the mailboxes an admin gives it, and one login can have several (for example a personal address and support@). New emails arrive as notifications, and the envelope at the top shows how many are unread.",
+   "Admins: add mailboxes under Settings, Email. The app checks the password with the mail server and keeps it encrypted. Add sales@, finance@, support@ and info@ there: emails the app sends go out from sales@ for leads, customers, quotes and marketers, finance@ for invoices, payments and financing, support@ for maintenance, warranty, site assessments, deliveries, purchase orders and work orders, and info@ for enquiries, RFQs and anything else.",
+   "SolarCare: when a customer chooses a SolarCare plan, its price (with VAT) is now paid in full before installation: with the deposit on a financed sale, and with the full price on a cash sale. The sale, the work order's amount due, the customer portal and the printed terms show it.",
+   "Financed sales: Finance can now record the customer's standing order and confirm it with the bank from the finance checklist. If financing is switched off, a finance application is not sent and Sales and Finance are told why.",
+   "Payments are linked to the sale's invoice automatically when there is only one, and a sale moves to Installed when its work order is done.",
+   "Competitor prices is now under Reference instead of Sales.",
+   "Settings: when a change cannot be saved, the message now says why (signed out, not allowed, or the server's reason)."
+  ]
+ },
+ {
   "version": "2026-12-27e",
   "date": "2026-12-27",
   "title": "Label reader switch now works",

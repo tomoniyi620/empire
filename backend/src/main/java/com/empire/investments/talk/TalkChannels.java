@@ -44,7 +44,8 @@ public final class TalkChannels {
 
     static final Map<User.Role, String> ROLE_LABEL = Map.of(User.Role.CUSTOMER, "Customer", User.Role.TECHNICIAN, "Technician",
             User.Role.SUPPLIER, "Supplier", User.Role.MARKETER, "Marketer", User.Role.AUTO_CUSTOMER, "Car buyer",
-            User.Role.AUTO_CLIENT, "Fleet client", User.Role.AUTO_VENDOR, "Fleet operator", User.Role.AUTO_MARKETER, "Automobile marketer");
+            User.Role.AUTO_CLIENT, "Fleet client", User.Role.AUTO_VENDOR, "Fleet operator", User.Role.AUTO_MARKETER, "Automobile marketer",
+            User.Role.GUARANTOR, "Guarantor");
 
     /** The departments that answer a portal role's helpdesk line. */
     static Set<User.Department> helpDesk(User.Role r) {
@@ -53,6 +54,7 @@ public final class TalkChannels {
             // technicians: Operations and Safety first; Sales is told if nobody has listened within 5 minutes
             case TECHNICIAN -> EnumSet.of(User.Department.OPERATIONS, User.Department.SAFETY, User.Department.SALES);
             case SUPPLIER -> EnumSet.of(User.Department.OPERATIONS);
+            case GUARANTOR -> EnumSet.of(User.Department.FINANCE);
             case AUTO_CUSTOMER, AUTO_CLIENT, AUTO_VENDOR, AUTO_MARKETER -> EnumSet.of(User.Department.AUTO_SALES, User.Department.AUTOMOBILE);
             default -> EnumSet.noneOf(User.Department.class);
         };

@@ -131,7 +131,7 @@ public class DocViewService {
                 // the customer sees it in their portal, to accept or reject there
                 if (!"Accepted".equalsIgnoreCase(st) && !"Rejected".equalsIgnoreCase(st)) {
                     String customer = q.get("customer") == null ? "" : String.valueOf(q.get("customer")).trim();
-                    notifier.send(notifier.portalOf(User.Role.CUSTOMER, customer), u.getUsername(), "Your quotation " + key + " is ready",
+                    notifier.send(notifier.portalOf(User.Role.CUSTOMER, customer), null, "Your quotation " + key + " is ready",
                             "Open it to read it, then accept or reject it in your portal.", "/portal/quotes/");
                 }
             });
@@ -141,6 +141,40 @@ public class DocViewService {
         out.put("token", token);
         out.put("path", "/view/?t=" + token);
         return out;
+    }
+
+    /**
+     * A PDF the app made itself (e.g. a purchase order emailed to the supplier): filed for the person's portal, as when
+     * staff print or save it, replacing the copy filed before.
+     */
+    @Transactional
+    public void keepMade(String by, String doc, String key, String docName, String fileName, byte[] bytes) throws IOException {
+        String sheet = SHEETS.get(doc);
+        if (sheet == null || bytes == null || bytes.length == 0) return;
+        LocalDateTime now = LocalDateTime.now(LAGOS);
+        DocLink last = repo.findBySheetAndRecordKey(sheet, key).stream().max(Comparator.comparing(DocLink::getCreatedAt)).orElse(null);
+        if (last != null && "keep".equals(last.getPurpose())) {
+            storage.put(last.getStorageKey(), bytes, "application/pdf");
+            last.setCreatedAt(now);
+            last.setCreatedBy(by);
+            repo.save(last);
+            return;
+        }
+        String token = token();
+        String storageKey = "doc-links/" + now.getYear() + "/" + token + ".pdf";
+        storage.put(storageKey, bytes, "application/pdf");
+        DocLink d = new DocLink();
+        d.setToken(token);
+        d.setDocType(doc);
+        d.setSheet(sheet);
+        d.setRecordKey(key);
+        d.setDocName(cut(docName, 60));
+        d.setFileName(cut(fileName.replaceAll("[^A-Za-z0-9._-]", "_"), 160));
+        d.setStorageKey(storageKey);
+        d.setCreatedBy(by);
+        d.setCreatedAt(now);
+        d.setPurpose("keep");
+        repo.save(d);
     }
 
     /** Anyone with the link: what the document is. Counts the opening unless it is a staff check (preview). */

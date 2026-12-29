@@ -14,6 +14,7 @@ import { shareOrigin } from '@/lib/site'
 const PARTY_TAB: Record<string, string> = {
   CUSTOMER: 'Customers', TECHNICIAN: 'Technicians', SUPPLIER: 'Suppliers', MARKETER: 'Marketers',
   AUTO_CUSTOMER: 'Automobile Customers', AUTO_CLIENT: 'Automobile Clients', AUTO_VENDOR: 'Automobile Vendors', AUTO_MARKETER: 'Automobile Marketers',
+  GUARANTOR: 'Guarantors',
 }
 
 export default function PortalAccounts() {

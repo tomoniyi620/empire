@@ -27,7 +27,7 @@ public class RecordDocController {
 
     /** The tabs whose forms take documents. */
     static final Set<String> SHEETS = Set.of("Compliance_Register", "Legal_Contracts", "Legal_Matters", "HR_Leave",
-            "HR_Discipline", "HR_Training", "HSE_Incidents", "Data_Protection_Log");
+            "HR_Discipline", "HR_Training", "HSE_Incidents", "Data_Protection_Log", "RFQs", "Customers");
 
     /** PDF, pictures, Word, Excel and plain text. */
     static final Set<String> EXTENSIONS = Set.of("pdf", "jpg", "jpeg", "png", "webp", "heic", "doc", "docx", "xls", "xlsx", "txt");

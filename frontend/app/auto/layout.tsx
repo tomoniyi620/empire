@@ -7,6 +7,7 @@ import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
 import NotificationBell from '@/components/NotificationBell'
 import TalkIcon from '@/components/talk/TalkIcon'
+import MailIcon from '@/components/mail/MailIcon'
 import StaffAssistant from '@/components/StaffAssistant'
 import { CalendarClock, FileBarChart, Home, Inbox, LayoutGrid, LogOut, Settings2 } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
@@ -90,6 +91,7 @@ export default function AutoLayout({ children }: { children: React.ReactNode }) 
               <Link href="/staff/account/" className="tap text-xs text-gray-300 px-1.5 py-1 hover:text-empire-gold">My account</Link>
             </div>
             <SiteShare withDocs />
+            <MailIcon base="/auto" />
             <TalkIcon base="/auto" />
             <NotificationBell home="/auto/" />
             <button onClick={handleLogout} aria-label="Sign out" className="p-2 text-gray-300 hover:text-empire-gold"><LogOut size={18} /></button>

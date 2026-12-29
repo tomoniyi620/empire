@@ -23,14 +23,14 @@ public class AnalyticsService {
 
     @Async
     @Transactional
-    public void recordVisit(VisitRequest req, HttpServletRequest httpRequest) {
-        String ip = getClientIp(httpRequest);
+    public void recordVisit(VisitRequest req, String ip, String userAgent) {
+        // ip and userAgent are read in the request: the request is gone by the time this runs in the background
         VisitorLog log = new VisitorLog();
         log.setIpAddress(ip);
         log.setPagePath(req.getPagePath());
         log.setReferrer(req.getReferrer());
         log.setSessionId(req.getSessionId());
-        log.setUserAgent(httpRequest.getHeader("User-Agent"));
+        log.setUserAgent(userAgent);
 
         geoLocationService.lookup(ip).ifPresent(geo -> {
             log.setCountry(geo.country());
@@ -113,7 +113,7 @@ public class AnalyticsService {
         }).toList();
     }
 
-    private String getClientIp(HttpServletRequest request) {
+    public String getClientIp(HttpServletRequest request) {
         String ip = request.getHeader("X-Forwarded-For");
         if (ip == null || ip.isBlank()) ip = request.getHeader("X-Real-IP");
         if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();

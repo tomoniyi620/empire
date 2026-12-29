@@ -20,7 +20,7 @@ public class AnalyticsController {
     @PostMapping("/api/visit")
     public ResponseEntity<Void> recordVisit(@RequestBody VisitRequest req,
                                              HttpServletRequest httpRequest) {
-        analyticsService.recordVisit(req, httpRequest);
+        analyticsService.recordVisit(req, analyticsService.getClientIp(httpRequest), httpRequest.getHeader("User-Agent"));
         return ResponseEntity.ok().build();
     }
 

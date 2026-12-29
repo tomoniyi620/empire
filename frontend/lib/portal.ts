@@ -53,7 +53,7 @@ api.interceptors.response.use(
 
 export type FormType =
   | 'FINANCE_APPLICATION' | 'SCHEDULE_C_CUSTOMER' | 'MOU_ACCEPTANCE' | 'QAQC' | 'SCHEDULE_C_INSTALLER'
-  | 'PO_CONFIRMATION' | 'MARKETER_PROFILE' | 'LEAD' | 'ISSUE_REPORT' | 'FEEDBACK' | 'SITE_ASSESSMENT' | 'MARKETER_REFERRAL'
+  | 'PO_CONFIRMATION' | 'MARKETER_PROFILE' | 'LEAD' | 'ISSUE_REPORT' | 'FEEDBACK' | 'SITE_ASSESSMENT' | 'MARKETER_REFERRAL' | 'GUARANTOR_FORM'
 
 export type FormStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'
 
@@ -95,7 +95,7 @@ export interface PortalDoc {
 }
 
 export type Overview = Record<string, any> & {
-  role: 'CUSTOMER' | 'TECHNICIAN' | 'SUPPLIER' | 'MARKETER' | 'AUTO_CUSTOMER' | 'AUTO_CLIENT' | 'AUTO_VENDOR' | 'AUTO_MARKETER'
+  role: 'CUSTOMER' | 'TECHNICIAN' | 'SUPPLIER' | 'MARKETER' | 'AUTO_CUSTOMER' | 'AUTO_CLIENT' | 'AUTO_VENDOR' | 'AUTO_MARKETER' | 'GUARANTOR'
   business?: 'SOLAR' | 'AUTOMOBILE'
   partyName: string
   username: string
@@ -116,6 +116,7 @@ export const FORM_TITLES: Record<FormType, string> = {
   FEEDBACK: 'Feedback',
   SITE_ASSESSMENT: 'Site assessment',
   MARKETER_REFERRAL: 'Refer a marketer',
+  GUARANTOR_FORM: 'Guarantor form (Schedule D)',
 }
 
 /** Forms where each one sent is new (not one per record). */
@@ -304,6 +305,7 @@ export const setAccountActive = (id: number, active: boolean) =>
 export const ROLE_LABEL: Record<string, string> = {
   CUSTOMER: 'Customer', TECHNICIAN: 'Technician', SUPPLIER: 'Supplier', MARKETER: 'Marketer',
   AUTO_CUSTOMER: 'Car buyer', AUTO_CLIENT: 'Fleet client', AUTO_VENDOR: 'Fleet operator', AUTO_MARKETER: 'Automobile marketer',
+  GUARANTOR: 'Guarantor',
 }
 
 /** A fleet client's monthly statement (Automobile), once Empire has sent it. month is YYYY-MM. */

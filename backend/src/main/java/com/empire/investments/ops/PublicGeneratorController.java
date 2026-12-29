@@ -21,21 +21,33 @@ public class PublicGeneratorController {
     private volatile Map<String, Object> cached;
     private volatile long cachedAt = 0;
 
-    public PublicGeneratorController(OpsService service, OpsSchema schema) {
+    private final com.empire.investments.repository.SiteContentRepository content;
+
+    public PublicGeneratorController(OpsService service, OpsSchema schema, com.empire.investments.repository.SiteContentRepository content) {
         this.service = service;
         this.schema = schema;
+        this.content = content;
     }
 
     private volatile Map<String, Object> pricesCached;
     private volatile long pricesAt = 0;
 
-    /** Today's package cash prices (excl. VAT), with any price change the owner approved, for the public site. */
+    /**
+     * Today's package cash prices (excl. VAT), with any price change the owner approved, for the public site; with
+     * Site Settings → Customer financing on, each package's standard finance plan too.
+     */
     @GetMapping("/api/public/package-prices")
     public Map<String, Object> prices() {
         long now = System.currentTimeMillis();
-        if (pricesCached != null && now - pricesAt < 5 * 60 * 1000) return pricesCached;   // a price change shows within 5 minutes
+        boolean fin = content.findBySectionAndContentKey("features", "financing")
+                .map(c -> c.getValue() != null && "on".equalsIgnoreCase(c.getValue().trim())).orElse(false);
+        // an approved price change shows within a minute (as on the flier and booklet); the financing switch at once
+        if (pricesCached != null && now - pricesAt < 60 * 1000 && fin == pricesCached.containsKey("finance")) return pricesCached;
         Map<String, Object> out = new java.util.LinkedHashMap<>();
         out.put("prices", new java.util.LinkedHashMap<>(service.packagePrices()));
+        // VAT on solar equipment suspended today (Nigeria Tax Act 2025): the site says so instead of "excluding VAT"
+        out.put("vatSuspended", OpsCalculator.vatSuspendedOn(service.settings(), java.time.LocalDate.now(java.time.ZoneId.of("Africa/Lagos"))));
+        if (fin) out.put("finance", new java.util.LinkedHashMap<>(service.packageFinance()));
         pricesCached = out;
         pricesAt = now;
         return out;

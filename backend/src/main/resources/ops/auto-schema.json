@@ -5,11 +5,11 @@
   "autoVatRate": 0.075,
   "autoVatOff": "No",
   "autoVatOffFrom": "",
-  "autoCompanyName": "Empire Investments International Limited",
+  "autoCompanyName": "Empire International Limited",
   "autoRcNumber": "RC 1224024",
   "autoAddress": "11 Crescent C Close, House 7, Kado Estate, Abuja",
   "autoPhone": "09066059936",
-  "autoEmail": "empireinvestmentsinternational@gmail.com",
+  "autoEmail": "info@empireinvestmentsintl.com",
   "autoBankName": "UBA",
   "autoAccountName": "Empire Investments International Limited",
   "autoAccountNumber": "1018827533",
@@ -2221,6 +2221,14 @@
      "label": "ID type and number (NIN, licence, passport)",
      "col": "F",
      "input": true,
+     "type": "text"
+    },
+    {
+     "key": "tax_id",
+     "label": "Tax ID (NIN for a person, CAC RC number for a company; for e-invoices)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
      "type": "text"
     },
     {

@@ -39,6 +39,8 @@ function ReportView() {
     enabled: !!id,
   })
 
+  // opened without a report chosen (e.g. a bookmark): send them to the list, not a server error
+  if (!id) return <p className="text-sm text-gray-600">No report chosen. <Link href={`${base}/reports/`} className="underline font-medium">Choose one from Reports</Link>.</p>
   if (isLoading) return <p className="text-sm text-gray-500">Working it out…</p>
   if (error || !report) return <p className="text-sm text-red-600">{errorMessage(error, 'Could not load this report.')}</p>
 

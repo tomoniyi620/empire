@@ -1,0 +1,650 @@
+{
+ "version": "2026-12-27",
+ "title": "Empire SolarCare Extended Warranty Agreement",
+ "blocks": [
+  {
+   "meta": true
+  },
+  {
+   "h": "1. PARTIES",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "This Extended Warranty Agreement is made between:"
+  },
+  {
+   "b": "{company}, {rc}, of {co_address} (hereinafter called \"Empire\" or \"the Company\");"
+  },
+  {
+   "x": "AND"
+  },
+  {
+   "b": "Customer's Full Name: {customer}"
+  },
+  {
+   "b": "Residential/Installation Address: {address}"
+  },
+  {
+   "b": "Telephone: {phone}"
+  },
+  {
+   "b": "Email: {email}"
+  },
+  {
+   "x": "(hereinafter called \"the Customer\")."
+  },
+  {
+   "h": "2. PURPOSE OF THIS AGREEMENT",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "Empire operates the Empire SolarCare Extended Warranty Programme to provide eligible customers with additional equipment repair and replacement protection after the applicable manufacturer's warranty expires."
+  },
+  {
+   "x": "Under this Agreement, Empire agrees to provide the additional protection described in the Warranty Certificate and Equipment Schedule, subject to the terms and conditions set out below."
+  },
+  {
+   "x": "This is an Empire contractual extended warranty and service commitment. It is not represented as an insurance policy."
+  },
+  {
+   "h": "3. WARRANTY PLAN SELECTED",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The Customer has selected the following plan:"
+  },
+  {
+   "x": "[X] {warranty_plan_text}"
+  },
+  {
+   "b": "Warranty Purchase Price: ₦{warranty_price}"
+  },
+  {
+   "b": "Applicable taxes, if any: ₦{warranty_vat}"
+  },
+  {
+   "b": "Total Amount Payable: ₦{warranty_total}"
+  },
+  {
+   "b": "Payment Reference: __________________________"
+  },
+  {
+   "b": "Payment Date: ______________________________"
+  },
+  {
+   "h": "4. COVERAGE PERIOD",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The applicable manufacturer's warranty will remain responsible for claims during its stated validity, subject to the manufacturer's own terms."
+  },
+  {
+   "x": "Empire's extended warranty shall commence on the date stated in the Warranty Certificate, normally immediately after the applicable manufacturer's warranty expires."
+  },
+  {
+   "x": "Where different components have different manufacturer warranty expiry dates, each component shall have its own extended warranty commencement and expiry date."
+  },
+  {
+   "b": "Extended Warranty Commencement Date: __________________"
+  },
+  {
+   "b": "Extended Warranty Expiry Date: __________________________"
+  },
+  {
+   "x": "No claim shall be covered under this Agreement for a fault that existed before the relevant extended warranty commencement date, unless Empire expressly agrees otherwise in writing."
+  },
+  {
+   "h": "5. COVERED EQUIPMENT",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "Only equipment specifically identified in the signed Equipment Schedule is covered."
+  },
+  {
+   "x": "The schedule shall contain:"
+  },
+  {
+   "table": [
+    [
+     "Equipment",
+     "Brand and Model",
+     "Serial Number",
+     "Quantity"
+    ],
+    [
+     "Solar panels",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Hybrid inverter",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Lithium battery",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Accessories expressly included",
+     "",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "x": "The schedule shall also identify each component's manufacturer warranty period and the dates on which Empire's extended warranty applies."
+  },
+  {
+   "h": "6. SCOPE OF COVER",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "Subject to the agreed coverage schedule, Empire shall provide repair or replacement for eligible failures arising from internal component or manufacturing defects occurring during the extended warranty period."
+  },
+  {
+   "x": "Covered services may include:"
+  },
+  {
+   "h": "6.1 Inverter protection",
+   "lvl": "Heading2"
+  },
+  {
+   "n": "•",
+   "x": "Eligible internal electrical or electronic component failure."
+  },
+  {
+   "n": "•",
+   "x": "Failure of an internal control or power-conversion component."
+  },
+  {
+   "n": "•",
+   "x": "Eligible internal manufacturing defects."
+  },
+  {
+   "n": "•",
+   "x": "Repair or replacement of a covered inverter where repair is not reasonably practical."
+  },
+  {
+   "h": "6.2 Battery protection",
+   "lvl": "Heading2"
+  },
+  {
+   "n": "•",
+   "x": "Eligible internal battery-management-system failure."
+  },
+  {
+   "n": "•",
+   "x": "Covered cell or internal electrical failure."
+  },
+  {
+   "n": "•",
+   "x": "Other specified internal defects that prevent the battery from operating within its warranted specifications."
+  },
+  {
+   "x": "Normal battery ageing and capacity reduction within the manufacturer's stated degradation limits are not automatically covered."
+  },
+  {
+   "h": "6.3 Solar panel protection",
+   "lvl": "Heading2"
+  },
+  {
+   "x": "Solar panel cover applies only where expressly selected in the Equipment Schedule. It covers only the defects and performance failures expressly stated in that schedule and does not replace or duplicate any remaining manufacturer performance warranty."
+  },
+  {
+   "h": "6.4 Installation workmanship",
+   "lvl": "Heading2"
+  },
+  {
+   "x": "Where installation was carried out by Empire, this Agreement may cover defective workmanship in the original installation, including eligible faults involving:"
+  },
+  {
+   "n": "•",
+   "x": "Electrical connections and wiring."
+  },
+  {
+   "n": "•",
+   "x": "Mounting and installation workmanship."
+  },
+  {
+   "n": "•",
+   "x": "Protection devices and associated installation connections."
+  },
+  {
+   "n": "•",
+   "x": "Other installation defects expressly included in the Warranty Certificate."
+  },
+  {
+   "h": "6.5 Labour and approved replacement",
+   "lvl": "Heading2"
+  },
+  {
+   "x": "For an approved claim, Empire shall provide the labour and eligible replacement parts required to complete the covered repair or replacement, subject to the agreed coverage limits."
+  },
+  {
+   "h": "7. WHAT IS NOT COVERED",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "Unless expressly agreed in writing, this extended warranty does not cover:"
+  },
+  {
+   "n": "•",
+   "x": "Physical damage caused by fire, flood, lightning, theft, vandalism or other external events. Such risks may be insured separately."
+  },
+  {
+   "n": "•",
+   "x": "Damage caused by deliberate misuse, negligence or unauthorised interference."
+  },
+  {
+   "n": "•",
+   "x": "Damage caused by installation, modification or repairs carried out by an unauthorised person after commissioning."
+  },
+  {
+   "n": "•",
+   "x": "Damage arising from operation outside the equipment manufacturer's specified voltage, temperature, load or environmental limits."
+  },
+  {
+   "n": "•",
+   "x": "Damage caused by unauthorised overloading, improper wiring or incompatible equipment connected by a third party."
+  },
+  {
+   "n": "•",
+   "x": "Normal wear and tear and consumable items."
+  },
+  {
+   "n": "•",
+   "x": "Cosmetic damage that does not affect equipment operation."
+  },
+  {
+   "n": "•",
+   "x": "Battery capacity reduction within the applicable manufacturer's permitted degradation limits."
+  },
+  {
+   "n": "•",
+   "x": "Faults resulting from failure to follow reasonable maintenance and operating instructions."
+  },
+  {
+   "n": "•",
+   "x": "Equipment not listed in the signed Equipment Schedule."
+  },
+  {
+   "n": "•",
+   "x": "Equipment purchased from an unauthorised source or whose serial number or authenticity cannot reasonably be verified."
+  },
+  {
+   "n": "•",
+   "x": "Damage caused by an external event that is not included in this Agreement."
+  },
+  {
+   "x": "An exclusion shall not apply where the relevant damage was caused by Empire's own defective workmanship or failure to perform an obligation under this Agreement, to the extent required by applicable law."
+  },
+  {
+   "h": "8. CUSTOMER RESPONSIBILITIES",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The Customer agrees to:"
+  },
+  {
+   "n": "•",
+   "x": "Operate the system in accordance with the manufacturer's instructions and Empire's handover guidance."
+  },
+  {
+   "n": "•",
+   "x": "Avoid unauthorised alterations, repairs or modifications."
+  },
+  {
+   "n": "•",
+   "x": "Keep the installation area reasonably safe, dry and ventilated as appropriate to the equipment."
+  },
+  {
+   "n": "•",
+   "x": "Notify Empire promptly when a fault is detected."
+  },
+  {
+   "n": "•",
+   "x": "Provide reasonable access to the installation for inspection and repair."
+  },
+  {
+   "n": "•",
+   "x": "Retain the purchase receipt, commissioning report and Warranty Certificate."
+  },
+  {
+   "n": "•",
+   "x": "Avoid connecting additional loads that exceed the system's rated capacity."
+  },
+  {
+   "n": "•",
+   "x": "Keep the equipment and installation area reasonably protected from preventable damage."
+  },
+  {
+   "x": "A failure to meet a customer responsibility will affect a claim only where the failure materially caused or contributed to the fault or prevented a reasonable assessment."
+  },
+  {
+   "h": "9. CLAIMS PROCEDURE",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The Customer shall report a suspected fault through:"
+  },
+  {
+   "b": "Telephone/WhatsApp: {co_phone}   Email: {co_email}"
+  },
+  {
+   "x": "The Customer should provide:"
+  },
+  {
+   "n": "•",
+   "x": "Warranty reference number."
+  },
+  {
+   "n": "•",
+   "x": "Customer's name and installation address."
+  },
+  {
+   "n": "•",
+   "x": "Equipment description and serial number, where available."
+  },
+  {
+   "n": "•",
+   "x": "Description of the problem."
+  },
+  {
+   "n": "•",
+   "x": "Photographs, videos or error codes, where available."
+  },
+  {
+   "n": "•",
+   "x": "Proof of purchase or Warranty Certificate."
+  },
+  {
+   "x": "Empire shall:"
+  },
+  {
+   "n": "•",
+   "x": "Acknowledge the claim within one business day."
+  },
+  {
+   "n": "•",
+   "x": "Carry out remote troubleshooting where appropriate."
+  },
+  {
+   "n": "•",
+   "x": "Arrange a technical inspection where necessary."
+  },
+  {
+   "n": "•",
+   "x": "Assess whether the fault falls within the agreed coverage."
+  },
+  {
+   "n": "•",
+   "x": "Inform the Customer of the claim decision and proposed remedy."
+  },
+  {
+   "n": "•",
+   "x": "Carry out approved repairs or replacement in accordance with this Agreement."
+  },
+  {
+   "x": "Empire shall aim to complete an approved repair or replacement within 7–14 business days after diagnosis and approval, subject to parts availability, access and circumstances outside its reasonable control. Empire shall keep the Customer informed of material delays."
+  },
+  {
+   "h": "10. REPAIR OR REPLACEMENT",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "For an approved claim, Empire may:"
+  },
+  {
+   "n": "•",
+   "x": "Repair the defective component;"
+  },
+  {
+   "n": "•",
+   "x": "Replace the defective component with a new component; or"
+  },
+  {
+   "n": "•",
+   "x": "Supply an equivalent or technically compatible replacement where the original model is unavailable or repair is not reasonably practical."
+  },
+  {
+   "x": "Any replacement shall have equivalent or better functional specifications for the intended system application."
+  },
+  {
+   "x": "A replacement component shall be covered for the unexpired portion of the original extended warranty period, or any longer period expressly stated in writing."
+  },
+  {
+   "x": "Empire shall record the repair or replacement in the Customer's warranty file."
+  },
+  {
+   "h": "11. WARRANTY LIMITS",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The coverage limit for each component shall be stated in the Equipment Schedule."
+  },
+  {
+   "b": "Maximum claim value per component: ₦________________"
+  },
+  {
+   "b": "Maximum aggregate claim value, if applicable: ₦_____________"
+  },
+  {
+   "x": "These limits shall be disclosed to the Customer before purchase and shall not be used to exclude or restrict any statutory rights or liabilities that cannot lawfully be limited."
+  },
+  {
+   "x": "Where the Agreement does not specify a separate monetary limit, the scope of Empire's obligation shall be determined by the stated repair and replacement commitments and applicable law."
+  },
+  {
+   "h": "12. WARRANTY TRANSFER",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "This warranty is issued to the named Customer and applies to the registered installation address."
+  },
+  {
+   "x": "A transfer to a new property owner may be considered where:"
+  },
+  {
+   "n": "•",
+   "x": "The system remains at the original installation address or the transfer is approved by Empire;"
+  },
+  {
+   "n": "•",
+   "x": "The new owner accepts the remaining warranty terms;"
+  },
+  {
+   "n": "•",
+   "x": "The system has not been improperly altered or relocated; and"
+  },
+  {
+   "n": "•",
+   "x": "Empire receives the required transfer details."
+  },
+  {
+   "x": "Empire shall confirm any approved transfer in writing."
+  },
+  {
+   "h": "13. CANCELLATION AND REFUNDS",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "Any cancellation or refund request shall be handled in accordance with applicable law and the circumstances of the purchase."
+  },
+  {
+   "x": "Where a Customer has paid for the extended warranty but the warranty has not commenced, the Customer may request cancellation and a refund, subject to any lawful and reasonable charges disclosed before purchase."
+  },
+  {
+   "x": "Once the warranty has commenced, any refund or cancellation shall be assessed in accordance with applicable law, the extent of services already provided and the terms disclosed at the time of purchase."
+  },
+  {
+   "x": "Nothing in this clause removes any non-excludable statutory right."
+  },
+  {
+   "h": "14. RELATIONSHIP WITH MANUFACTURER WARRANTIES",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "This Agreement supplements, and does not replace, the original manufacturer's warranty."
+  },
+  {
+   "x": "Where a manufacturer warranty remains valid, Empire may assist the Customer in submitting a claim to the manufacturer."
+  },
+  {
+   "x": "Empire shall not misrepresent a manufacturer's warranty as its own or represent that a manufacturer has accepted a claim until confirmation has been received."
+  },
+  {
+   "h": "15. COMPLAINTS AND DISPUTE RESOLUTION",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The Customer may submit a complaint to Empire through its telephone, WhatsApp or email contacts."
+  },
+  {
+   "x": "Empire shall acknowledge the complaint and make reasonable efforts to resolve it promptly."
+  },
+  {
+   "x": "Where a dispute cannot be resolved through discussion, either party may seek resolution through the appropriate Nigerian dispute-resolution mechanism or a court of competent jurisdiction."
+  },
+  {
+   "x": "Nothing in this Agreement prevents the Customer from exercising any right available under applicable Nigerian consumer protection law."
+  },
+  {
+   "h": "16. GENERAL TERMS",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "•",
+   "x": "This Agreement and its signed Warranty Certificate and Equipment Schedule constitute the extended warranty arrangement between the parties."
+  },
+  {
+   "n": "•",
+   "x": "Any amendment must be made in writing and accepted by both parties."
+  },
+  {
+   "n": "•",
+   "x": "If any provision is found to be unenforceable, the remaining provisions shall continue to apply to the extent permitted by law."
+  },
+  {
+   "n": "•",
+   "x": "The Customer confirms that the cover, price, commencement date, expiry date, coverage limits and exclusions have been made available before purchase."
+  },
+  {
+   "n": "•",
+   "x": "This Agreement shall be governed by the laws of the Federal Republic of Nigeria."
+  },
+  {
+   "h": "17. CUSTOMER ACKNOWLEDGEMENT",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "I confirm that I have read and understood this Extended Warranty Agreement, including the coverage, exclusions, claims procedure, price and warranty period."
+  },
+  {
+   "x": "Accepted in the customer portal: the Customer accepted this Agreement by accepting Quotation {quote_no} in the Empire customer portal. Empire records the date and time of acceptance and the portal account used."
+  },
+  {
+   "b": "Customer's Name: ______________________________"
+  },
+  {
+   "b": "Customer's Signature: ___________________________"
+  },
+  {
+   "b": "Date: ________________________________________"
+  },
+  {
+   "b": "For Empire International Limited"
+  },
+  {
+   "x": "Authorised Representative: _________________________"
+  },
+  {
+   "x": "Position: ________________________________________"
+  },
+  {
+   "x": "Signature: _______________________________________"
+  },
+  {
+   "x": "Date: ___________________________________________"
+  },
+  {
+   "h": "SCHEDULE A — WARRANTY CERTIFICATE",
+   "lvl": "Heading1"
+  },
+  {
+   "b": "Warranty Reference: {number}"
+  },
+  {
+   "b": "Customer: {customer}"
+  },
+  {
+   "b": "Installation Address: {address}"
+  },
+  {
+   "b": "Empire Package: {package}"
+  },
+  {
+   "b": "Installation/Commissioning Date: _________________"
+  },
+  {
+   "b": "Warranty Plan: {warranty_plan_text}"
+  },
+  {
+   "b": "Warranty Purchase Price: ₦{warranty_price}"
+  },
+  {
+   "table": [
+    [
+     "Component",
+     "Manufacturer warranty expiry",
+     "Empire cover starts",
+     "Empire cover ends"
+    ],
+    [
+     "Inverter",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Battery",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Solar panels, if included",
+     "",
+     "",
+     ""
+    ],
+    [
+     "Installation workmanship",
+     "",
+     "",
+     ""
+    ]
+   ]
+  },
+  {
+   "b": "Covered components and limits:"
+  },
+  {
+   "b": "Special conditions:"
+  },
+  {
+   "b": "Issued by: Empire International Limited"
+  },
+  {
+   "b": "Authorised Signature: __________________________"
+  },
+  {
+   "b": "Date Issued: __________________________________"
+  }
+ ]
+}

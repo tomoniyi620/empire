@@ -289,7 +289,9 @@ public class User {
     }
 
     public enum Role {
-        SUPER_ADMIN, ADMIN, STAFF, CUSTOMER, TECHNICIAN, SUPPLIER, MARKETER, AUTO_CUSTOMER, AUTO_CLIENT, AUTO_VENDOR, AUTO_MARKETER;
+        SUPER_ADMIN, ADMIN, STAFF, CUSTOMER, TECHNICIAN, SUPPLIER, MARKETER, AUTO_CUSTOMER, AUTO_CLIENT, AUTO_VENDOR, AUTO_MARKETER,
+        /** A finance customer's guarantor: fills in their own Schedule D and documents (Agreement clause 5.7). */
+        GUARANTOR;
 
         public boolean isPortal() {
             return this != SUPER_ADMIN && this != ADMIN && this != STAFF;

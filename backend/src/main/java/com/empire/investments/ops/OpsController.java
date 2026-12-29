@@ -193,6 +193,7 @@ public class OpsController {
         ArrayNode depArr = u.putArray("departments");
         for (User.Department dep : user.departments()) depArr.add(dep.name());
         u.put("admin", access.isAdmin(user));
+        u.put("manager", user.manages());
         out.set("departments", schema.departments());
         Set<String> view = access.viewable(user), edit = access.editable(user);
         ArrayNode sheets = out.putArray("sheets");

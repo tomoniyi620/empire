@@ -83,7 +83,8 @@ public class DueReminderJob {
             Map<String, Object> sale = sales.get(str(inv, "sale_id").toUpperCase(Locale.ROOT));
             if (sale != null && "Cancelled".equalsIgnoreCase(str(sale, "status"))) continue;
             if (sale != null && "Financed".equalsIgnoreCase(str(sale, "sale_type")) && "Sale invoice".equalsIgnoreCase(str(inv, "invoice_type")))
-                amount = Math.min(amount, num(sale, "deposit_excl_vat") + num(sale, "vat") - num(sale, "paid_to_date"));
+                amount = Math.min(amount, (num(sale, "upfront_due_incl_vat") > 0 ? num(sale, "upfront_due_incl_vat")
+                        : num(sale, "deposit_excl_vat") + num(sale, "vat")) - num(sale, "paid_to_date"));
             if (amount < 1) continue;
             out.add(new Due("inv|" + str(inv, "invoice_no") + "|" + due, str(inv, "customer"), "invoice " + str(inv, "invoice_no"), round0(amount), due));
         }
@@ -277,7 +278,7 @@ public class DueReminderJob {
                         + (has(a, "phone") ? ". Call " + str(a, "phone") + " to confirm" : "")
                         + (has(a, "site_contact_name") || has(a, "site_contact_phone") ? ". On site: " + (str(a, "site_contact_name") + " " + str(a, "site_contact_phone")).trim() : "")
                         + " (" + id + ").";
-                if (has(a, "assessor_technician"))
+                if (has(a, "assessor_technician") && (!ops.testRow("Site_Assessments", "assessment_id", id) || ops.testRow("Technicians", "name", str(a, "assessor_technician"))))
                     notifier.send(notifier.portalOf(User.Role.TECHNICIAN, str(a, "assessor_technician")), null, "Site assessment tomorrow", body, "/portal/?as=TECHNICIAN");
                 if (has(a, "customer_name"))
                     notifier.send(notifier.portalOf(User.Role.CUSTOMER, str(a, "customer_name")), null, "Your site assessment is tomorrow",

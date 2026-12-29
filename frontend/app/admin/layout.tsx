@@ -1,5 +1,6 @@
 'use client'
 import NotificationBell from '@/components/NotificationBell'
+import MailIcon from '@/components/mail/MailIcon'
 import { useEffect, useState } from 'react'
 import { useRouter, usePathname } from 'next/navigation'
 import Link from 'next/link'
@@ -164,6 +165,7 @@ export default function AdminLayout({ children }: Readonly<{ children: React.Rea
             <h1 className="font-heading font-semibold text-empire-navy truncate">{currentLabel}</h1>
           </div>
           <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            <MailIcon tone="light" />
             <NotificationBell tone="light" home="/admin" />
             <AlertsBell />
             <div className="flex items-center gap-2">

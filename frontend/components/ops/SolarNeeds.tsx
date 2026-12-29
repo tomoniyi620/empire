@@ -71,13 +71,14 @@ export default function SolarNeeds({ onFinance, canQuote, onAttach, attachText =
   const field = 'w-full border border-gray-200 rounded-md px-2 py-2 text-sm bg-white focus:outline-none focus:border-empire-gold'
   const r = result?.ready ? result : null
   const pkg = r?.package, custom = r?.custom
+  const exVat = r?.vatSuspended ? 'no VAT on solar equipment' : 'excl. VAT'
 
   const summary = r ? [
     'Empire International Limited: your solar energy audit',
     `Appliances: ${loads.filter((l) => Number(l.watts) > 0).map((l) => `${l.qty} × ${l.item || 'appliance'}`).join(', ')}`,
     `Power needs: ${(r.peak_w ?? 0).toLocaleString()} W at once, about ${r.daily_kwh} kWh a day`,
-    custom ? `Custom system (suggested): ${[custom.system.inverter, custom.system.battery, custom.system.panels].filter(Boolean).join('; ')}, ${fmtMoney(custom.price)} excl. VAT` : '',
-    pkg ? `Standard package (alternative): ${pkg.name}, ${fmtMoney(pkg.price)} excl. VAT (${pkg.inverter_kva} kVA inverter, ${pkg.battery_kwh} kWh battery${pkg.panels ? `, ${pkg.panels} panels` : ''})` : '',
+    custom ? `Custom system (suggested): ${[custom.system.inverter, custom.system.battery, custom.system.panels].filter(Boolean).join('; ')}, ${fmtMoney(custom.price)} ${exVat}` : '',
+    pkg ? `Standard package (alternative): ${pkg.name}, ${fmtMoney(pkg.price)} ${exVat} (${pkg.inverter_kva} kVA inverter, ${pkg.battery_kwh} kWh battery${pkg.panels ? `, ${pkg.panels} panels` : ''})` : '',
     'An estimate: a site assessment confirms the system before we quote.',
   ].filter(Boolean).join('\n') : ''
 
@@ -173,7 +174,7 @@ export default function SolarNeeds({ onFinance, canQuote, onAttach, attachText =
 
           <div className="grid gap-3 sm:grid-cols-2">
             <Option title="Custom system" best={r.recommend === 'custom'}
-              name={custom ? 'Sized to this load' : undefined} price={custom?.price}
+              name={custom ? 'Sized to this load' : undefined} price={custom?.price} exVat={exVat}
               lines={custom ? [custom.system.inverter, custom.system.battery, custom.system.panels].filter(Boolean) as string[] : []}
               empty="Items has no inverter or battery to build one from."
               action={custom && onFinance ? () => onFinance({ label: 'Custom system', price: custom.price }) : undefined}
@@ -183,7 +184,7 @@ export default function SolarNeeds({ onFinance, canQuote, onAttach, attachText =
                 </Link>
               ) : undefined} />
             <Option title="Standard package (alternative)" best={r.recommend === 'package'}
-              name={pkg?.name} price={pkg?.price}
+              name={pkg?.name} price={pkg?.price} exVat={exVat}
               lines={pkg ? [`${pkg.inverter_kva} kVA inverter`, `${pkg.battery_kwh} kWh battery`, pkg.panels ? `${pkg.panels} panels (${pkg.panel_kwp} kWp)` : 'No panels'] : []}
               empty="No standard package is big enough."
               action={pkg && onFinance ? () => onFinance({ label: pkg.name, price: pkg.price, pkg: pkg.name }) : undefined} />
@@ -191,7 +192,7 @@ export default function SolarNeeds({ onFinance, canQuote, onAttach, attachText =
           {r.why && r.recommend && <p className="text-xs text-empire-navy"><b>Suggested: the {r.recommend === 'package' ? 'standard package' : 'custom system'}.</b> {r.why}</p>}
           {r.notes?.map((n) => <p key={n} className="text-xs text-amber-700">{n}</p>)}
           {custom?.warnings?.map((w) => <p key={w} className="text-[11px] text-amber-700">{w}</p>)}
-          <p className="text-[11px] text-gray-500">Prices excl. VAT, supply and installation included. {r.basis} An estimate: a site assessment confirms the system.</p>
+          <p className="text-[11px] text-gray-500">Prices {exVat}{r.vatSuspended ? ' (Nigeria Tax Act 2025)' : ''}, supply and installation included. {r.basis} An estimate: a site assessment confirms the system.</p>
           {onAttach && (
             <button type="button" className="btn-gold w-full justify-center py-2.5 text-sm"
               onClick={() => onAttach({
@@ -217,8 +218,8 @@ function Need({ icon: Icon, label, value }: { icon: React.ElementType; label: st
   )
 }
 
-function Option({ title, best, name, price, lines, empty, action, extra }: {
-  title: string; best: boolean; name?: string; price?: number; lines: string[]; empty: string; action?: () => void; extra?: React.ReactNode
+function Option({ title, best, name, price, lines, empty, action, extra, exVat = 'excl. VAT' }: {
+  title: string; best: boolean; name?: string; price?: number; exVat?: string; lines: string[]; empty: string; action?: () => void; extra?: React.ReactNode
 }) {
   return (
     <div className={`rounded-lg border-2 bg-white p-3 ${best ? 'border-emerald-500' : 'border-gray-100'}`}>
@@ -229,7 +230,7 @@ function Option({ title, best, name, price, lines, empty, action, extra }: {
       {name ? (
         <>
           <p className="mt-1 font-heading font-bold text-empire-navy">{name}</p>
-          {price ? <p className="text-lg font-extrabold text-empire-navy">{fmtMoney(price)} <span className="text-[11px] font-normal text-gray-500">excl. VAT</span></p> : null}
+          {price ? <p className="text-lg font-extrabold text-empire-navy">{fmtMoney(price)} <span className="text-[11px] font-normal text-gray-500">{exVat}</span></p> : null}
           <ul className="mt-1 space-y-0.5 text-xs text-gray-700">{lines.map((l) => <li key={l}>• {l}</li>)}</ul>
           <div className="mt-2 flex flex-wrap items-center gap-3">
             {action && <button type="button" onClick={action} className="btn-gold px-3 py-1.5 text-xs">Finance this</button>}

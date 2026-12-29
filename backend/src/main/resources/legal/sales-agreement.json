@@ -1,0 +1,236 @@
+{
+ "version": "2026-12-27",
+ "title": "Sales Agreement",
+ "blocks": [
+  {
+   "meta": true
+  },
+  {
+   "h": "1. Parties",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "This Agreement is made between:"
+  },
+  {
+   "n": "(1)",
+   "x": "{company}, a company registered in Nigeria under {rc}, of {co_address} (telephone/chat {co_phone}, email {co_email}) (\"Empire\"); and"
+  },
+  {
+   "n": "(2)",
+   "x": "the Client: {customer}, of {address}, phone {phone}, email {email} (the \"Client\")."
+  },
+  {
+   "h": "2. What Is Sold",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "2.1",
+   "x": "Empire shall supply, deliver, install and commission the package and items listed on Quotation {quote_no} (the \"Package\") at the Client's address above (the \"Premises\")."
+  },
+  {
+   "n": "2.2",
+   "x": "Brands and specifications. Unless the Client agrees otherwise in writing, inverters shall be SRNE, Mercy View, Itel or C-Worth, or equal; batteries shall be C-Worth or Itel, or equal; and solar panels (where included) shall be Jinko, Longi, Aiko or Solar Plus Grade A 620W bifacial or equal. \"Or equal\" means a product of equivalent or better rating and quality chosen by Empire."
+  },
+  {
+   "n": "2.3",
+   "x": "The Basic Series (Basic Lite, Basic Plus and Basic Max) includes an inverter and battery only. Solar panels are not included in the Basic Series."
+  },
+  {
+   "n": "2.4",
+   "x": "Estimated daily energy use and the appliances listed for each Package are guides based on assumed load ratings. Actual performance depends on the Client's appliances, usage habits, sunlight and weather. Solar output can fall by 25% to 40% in the rainy season."
+  },
+  {
+   "h": "3. Price and Payment",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "3.1",
+   "x": "The price is shown on Quotation {quote_no}. Prices are in Naira and may change for new orders without notice, but the price on an accepted quotation is fixed for that order."
+  },
+  {
+   "n": "3.2",
+   "x": "The Client shall pay the full price before delivery, or on the date agreed on the quotation or invoice."
+  },
+  {
+   "n": "3.3",
+   "x": "VAT. VAT at the rate in force, where it applies, is shown on the quotation and invoice and is payable by the Client in addition to the price. VAT is due in full, in cleared funds, together with the price (for a cash purchase) or together with the deposit (for a financed purchase). VAT is not financed."
+  },
+  {
+   "n": "3.4",
+   "x": "The Client shall pay by bank transfer to Empire's account shown on the invoice, and quote the invoice number. Payment to any other account is not payment to Empire unless Empire confirms that account in writing. A payment is made only when it reaches Empire in cleared funds."
+  },
+  {
+   "h": "4. Ownership and Risk",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "4.1",
+   "x": "Ownership of the Package passes to the Client when Empire receives the full price in cleared funds."
+  },
+  {
+   "n": "4.2",
+   "x": "Risk of loss, theft or damage passes to the Client on delivery. The Client shall keep the Package safe."
+  },
+  {
+   "n": "4.3",
+   "x": "If the Premises are rented, the Client confirms that the landlord has consented to the installation."
+  },
+  {
+   "h": "5. Delivery, Installation and Commissioning",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "5.1",
+   "x": "Empire shall deliver and install the Package within the time agreed, subject to events outside Empire's control (including supply delays, weather and access problems)."
+  },
+  {
+   "n": "5.2",
+   "x": "The Client shall provide safe, timely access to the Premises and a suitable installation location, and shall tell Empire about any hidden hazards, structural limits or special wiring."
+  },
+  {
+   "n": "5.3",
+   "x": "On completion, Empire shall test the Package, demonstrate its operation and give the Client a commissioning note. The Client shall sign it to confirm delivery and installation. If the Client does not report a defect within 7 days of installation, the Package is treated as accepted, without affecting warranty rights. The commissioning note shall also record the make, model and serial number of each solar panel, inverter and battery installed."
+  },
+  {
+   "h": "6. Warranty",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "6.1",
+   "x": "Subject to this clause, Empire passes on or provides the following warranties from the date of installation: solar panels (where included): 10 years; batteries: 5 years; inverters: 1 year."
+  },
+  {
+   "n": "6.2",
+   "x": "The warranty covers manufacturing defects under normal use. It does not cover damage caused by misuse, overloading, wrong appliances, unauthorized repair or modification, lightning or power surges, flood, fire, theft, vandalism, pests, poor ventilation, accident or normal wear."
+  },
+  {
+   "n": "6.3",
+   "x": "A warranty claim must be reported to Empire promptly. Empire may repair or replace the affected item at its choice. Replacement parts are covered for the remainder of the original warranty period."
+  },
+  {
+   "h": "7. Access for Service",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "7.1",
+   "x": "The Client grants Empire, its employees, installers and agents the right to enter the Premises and to access the Package, on reasonable notice (and without notice in an emergency), for installation, commissioning, maintenance, inspection and warranty service."
+  },
+  {
+   "n": "7.2",
+   "x": "The Client shall ensure that Empire's personnel can reach the Package, shall not obstruct them, and shall arrange for a representative to be present or give them keys and gate access when asked. Empire's personnel shall carry identification and shall take reasonable care of the Premises."
+  },
+  {
+   "n": "7.3",
+   "x": "The Client shall obtain any consent needed from landlords, estate managers or neighbors for this access, and confirms that the Client has the authority to give it."
+  },
+  {
+   "n": "7.4",
+   "x": "Data. Empire will use the Client's contact details only to supply, service and bill the Package, to collect sums due, and as the law requires. Empire shall handle personal data in line with the Nigeria Data Protection Act 2023."
+  },
+  {
+   "h": "8. Client's Obligations",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "The Client shall:"
+  },
+  {
+   "n": "(a)",
+   "x": "use the Package only for its intended purpose, within its rated capacity, and with appliances suited to it;"
+  },
+  {
+   "n": "(b)",
+   "x": "keep the Package clean, ventilated and protected from water, impact and unauthorized use;"
+  },
+  {
+   "n": "(c)",
+   "x": "tell Empire immediately of any fault, theft or damage; and"
+  },
+  {
+   "n": "(d)",
+   "x": "comply with all laws, estate rules and safety instructions that apply to the Package."
+  },
+  {
+   "h": "9. Cancellation",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "Either party may end this Agreement before installation by written notice, and Empire may keep a reasonable sum for costs already incurred (including special orders and transport), refunding the rest of any money paid."
+  },
+  {
+   "h": "10. Limitation of Liability",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "10.1",
+   "x": "Empire is not liable for indirect or consequential losses, loss of profit, loss of business or loss of data."
+  },
+  {
+   "n": "10.2",
+   "x": "Empire's total liability for any claim relating to the Package is limited to the amount the Client has paid for that Package, except where the law does not allow a limit (including for death or personal injury caused by negligence)."
+  },
+  {
+   "n": "10.3",
+   "x": "Empire is not liable for failure or delay caused by events outside its reasonable control."
+  },
+  {
+   "h": "11. Notices",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "Notices shall be written and sent by email, message (including WhatsApp), hand delivery or courier to the details in clause 1. A notice is treated as received on the day after it is sent by email or message, and when delivered if by hand or courier. Each party shall tell the other promptly of any change in its details."
+  },
+  {
+   "h": "12. Governing Law and Disputes",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "12.1",
+   "x": "This Agreement is governed by the laws of the Federal Republic of Nigeria."
+  },
+  {
+   "n": "12.2",
+   "x": "The parties shall first try to settle any dispute by discussion within 14 days of written notice of the dispute. If it is not settled, either party may refer it to mediation in Abuja, and if that fails, to the courts of the Federal Capital Territory, Abuja."
+  },
+  {
+   "h": "13. Financed Purchases",
+   "lvl": "Heading1"
+  },
+  {
+   "x": "If the Client buys the Package on finance, the Supply, Installation, Finance and Access Agreement also applies. It must be signed by the Client, with the 2 guarantors, before installation. Where the two agreements differ, the Supply, Installation, Finance and Access Agreement prevails."
+  },
+  {
+   "h": "14. General",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "14.1",
+   "x": "This Agreement, with the Quotation, is the whole agreement between the parties on this subject and replaces earlier discussions."
+  },
+  {
+   "n": "14.2",
+   "x": "If any part is found unenforceable, the rest continues in force."
+  },
+  {
+   "n": "14.3",
+   "x": "A delay by Empire in using a right does not waive it."
+  },
+  {
+   "h": "15. Acceptance",
+   "lvl": "Heading1"
+  },
+  {
+   "n": "15.1",
+   "x": "The Client accepts this Agreement by accepting Quotation {quote_no} in the Empire customer portal. Accepting the quotation is accepting this Agreement, and has the same effect as signing it."
+  },
+  {
+   "n": "15.2",
+   "x": "Empire records the date and time of acceptance and the portal account used, and keeps a copy of this Agreement with the record."
+  },
+  {
+   "n": "15.3",
+   "x": "The Client confirms that the Client has read this Agreement, understands it, has had the chance to take independent legal advice, and accepts it freely."
+  }
+ ]
+}

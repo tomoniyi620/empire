@@ -12,7 +12,7 @@ export function shareOrigin(): string {
 }
 export const SITE_NAME = 'Empire International Limited'
 export const PHONE = '+2349066059936'
-export const EMAIL = 'Empireoyop@gmail.com'
+export const EMAIL = 'info@empireinvestmentsintl.com'
 export const ADDRESS = {
   street: '11 Crescent C Close, House 7, Kado Estate',
   city: 'Abuja',

@@ -73,7 +73,7 @@ export interface OpsPackage {
 }
 
 export interface OpsMeta {
-  user: { username: string; role: string; department: string | null; departments?: string[]; admin: boolean }
+  user: { username: string; role: string; department: string | null; departments?: string[]; admin: boolean; manager?: boolean }
   departments: Record<string, OpsDepartment>
   sheets: OpsSheet[]
   settings: Record<string, any>
@@ -135,7 +135,16 @@ export async function downloadCsv(sheet: string) {
 
 export function errorMessage(e: any, fallback = 'Something went wrong') {
   const d = e?.response?.data
-  return (typeof d === 'object' && (d?.message || d?.error)) || fallback
+  const m = typeof d === 'object' && d ? (d.message || d.error) : ''
+  if (m) return m
+  // no reason from the server: say what kind of failure it was
+  const st = e?.response?.status
+  if (!e?.response) return `${fallback}: no answer from the server. Check the connection and try again.`
+  if (st === 401) return `${fallback}: your sign-in has run out. Sign in again.`
+  if (st === 403) return `${fallback}: this login is not allowed to do that (or its sign-in has run out: sign out and in again).`
+  if (st === 413) return `${fallback}: it is too big.`
+  if ([502, 503, 504, 520, 522, 524].includes(st)) return `${fallback}: the server took too long to answer (error ${st}). Try again in a minute.`
+  return `${fallback} (error ${st}).`
 }
 
 /* ---------- formatting ---------- */
@@ -352,6 +361,7 @@ export interface SizeResult {
   custom?: { price: number; price_incl_vat: number; system: { inverter?: string; battery?: string; panels?: string }; input: Record<string, any>; warnings: string[] } | null
   package?: SizedPackage | null
   recommend?: 'package' | 'custom' | ''; why?: string; notes?: string[]; basis?: string
+  vatSuspended?: boolean  // VAT on solar equipment suspended today (Nigeria Tax Act 2025)
 }
 export const sizeSystem = (body: Record<string, any>) => ops.post('/size-system', body).then((r) => r.data as SizeResult)
 export const buildCustomQuote = (body: Record<string, any>) => ops.post('/custom-quote', body).then((r) => r.data as CqResult)

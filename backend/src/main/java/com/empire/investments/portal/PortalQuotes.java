@@ -6,13 +6,18 @@ import com.empire.investments.docview.DocLinkRepository;
 import com.empire.investments.model.User;
 import com.empire.investments.notify.Notifier;
 import com.empire.investments.ops.OpsService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
 
@@ -28,11 +33,13 @@ public class PortalQuotes {
     private final OpsService ops;
     private final Notifier notifier;
     private final DocLinkRepository links;
+    private final SalesAgreement agreement;
 
-    public PortalQuotes(OpsService ops, Notifier notifier, DocLinkRepository links) {
+    public PortalQuotes(OpsService ops, Notifier notifier, DocLinkRepository links, SalesAgreement agreement) {
         this.ops = ops;
         this.notifier = notifier;
         this.links = links;
+        this.agreement = agreement;
     }
 
     static String s(Map<String, Object> r, String k) {
@@ -70,9 +77,40 @@ public class PortalQuotes {
             // the PDF they were sent (the latest view link), to read before deciding
             links.findBySheetAndRecordKey("Quotations", s(q, "_key")).stream().max(Comparator.comparing(DocLink::getCreatedAt))
                     .ifPresent(d -> m.put("view", "/view/?t=" + d.getToken()));
+            m.put("agreements", SalesAgreement.list(q));
+            m.put("agreement_accepted", SalesAgreement.acceptedLine(q));
             out.add(m);
         }
         return out;
+    }
+
+    private Map<String, Object> theirQuote(User u, String no) {
+        return theirs(u).stream().filter(x -> no.trim().equalsIgnoreCase(s(x, "quote_no"))).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quotation not found"));
+    }
+
+    /** The agreements that go with one of their quotations, to read before accepting (each as a PDF). */
+    @GetMapping("/api/portal/quotes/{no}/agreements/{kind}.pdf")
+    public ResponseEntity<byte[]> agreementPdf(@PathVariable String no, @PathVariable String kind, @AuthenticationPrincipal UserDetails p) {
+        Map<String, Object> q = theirQuote(customer(p.getUsername()), no);
+        SalesAgreement.Kind k = kindOf(q, kind);
+        return pdfResponse(agreement.pdf(q, k, SalesAgreement.acceptedLine(q)), SalesAgreement.fileName(q, k, "pdf"));
+    }
+
+    /** One of the agreements that go with this quotation (and no other). */
+    static SalesAgreement.Kind kindOf(Map<String, Object> q, String kind) {
+        try {
+            SalesAgreement.Kind k = SalesAgreement.Kind.of(kind);
+            if (SalesAgreement.kinds(q).contains(k)) return k;
+        } catch (IllegalArgumentException ignored) { }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "That agreement does not go with this quotation");
+    }
+
+    static ResponseEntity<byte[]> pdfResponse(byte[] pdf, String fileName) {
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline().filename(fileName).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(pdf);
     }
 
     public record Decision(String decision, String note) {}
@@ -82,8 +120,7 @@ public class PortalQuotes {
         User u = customer(p.getUsername());
         String want = body == null || body.decision() == null ? "" : body.decision().trim();
         if (!want.equals("Accepted") && !want.equals("Rejected")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose accept or reject");
-        Map<String, Object> q = theirs(u).stream().filter(x -> no.trim().equalsIgnoreCase(s(x, "quote_no"))).findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quotation not found"));
+        Map<String, Object> q = theirQuote(u, no);
         String st = s(q, "status");
         if (!"Sent".equalsIgnoreCase(st)) throw new ResponseStatusException(HttpStatus.CONFLICT, "This quotation is already " + st.toLowerCase(Locale.ROOT));
         if (want.equals("Accepted") && "Expired".equalsIgnoreCase(s(q, "validity")))
@@ -96,11 +133,15 @@ public class PortalQuotes {
         Map<String, Object> set = new LinkedHashMap<>();
         set.put("status", want);
         String line = LocalDate.now(LAGOS) + ": " + (want.equals("Accepted") ? "accepted" : "rejected") + " by the customer in the portal" + (note.isEmpty() ? "" : " (" + note + ")");
+        // accepting the quotation accepts its agreement (cash: Sales Agreement clause 15; financed: the finance agreement): when, and which portal account
+        String agreed = want.equals("Accepted") ? SalesAgreement.acceptance(q, u, LocalDateTime.now(LAGOS)) : "";
+        if (!agreed.isEmpty()) line = line + "\n" + agreed;
         set.put("notes", s(q, "notes").isEmpty() ? line : s(q, "notes") + "\n" + line);
         ops.systemUpdate("Quotations", key, set, u.getUsername());
         Map<String, Object> now = new LinkedHashMap<>(q);
         now.putAll(set);
         ops.workflowAfter("Quotations", key, before, now, u.getUsername());  // accepted: the sale and its invoice are made
+        if (!agreed.isEmpty()) agreement.file(now, agreed, u);   // the accepted copy, on the Contracts register (Green Energy)
         Audit.note(want.equals("Accepted") ? "Customer accepted a quotation" : "Customer rejected a quotation", "Quotations " + key, who + (note.isEmpty() ? "" : ": " + note));
         Set<String> staff = new LinkedHashSet<>(notifier.staffOf(List.of(User.Department.SALES, User.Department.FINANCE), true));
         notifier.send(staff, u.getUsername(), (want.equals("Accepted") ? "Quote " + key + " accepted by " : "Quote " + key + " rejected by ") + s(q, "customer"),

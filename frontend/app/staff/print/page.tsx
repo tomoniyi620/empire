@@ -8,7 +8,7 @@ import toast from 'react-hot-toast'
 import { canShareFile, downloadFile, makePdf, shareFile, waNumber } from '@/lib/docPdf'
 import { emailUrl } from '@/lib/share'
 import RunningCostsBox from '@/components/ops/RunningCostsBox'
-import { ALWAYS_VAT, fmtDate, fmtMoney, fmtReport, getMeta, getReport, getRows, getRunningCosts, paymentConfirmed, type OpsMeta, type OpsRow, type ReportBlock } from '@/lib/ops'
+import { ALWAYS_VAT, vatSuspendedOn, errorMessage, fmtDate, fmtMoney, fmtReport, getMeta, getReport, getRows, getRunningCosts, paymentConfirmed, type OpsMeta, type OpsRow, type ReportBlock } from '@/lib/ops'
 import { useSiteImages } from '@/lib/siteImages'
 import api from '@/lib/api'
 import { shareOrigin } from '@/lib/site'
@@ -211,7 +211,15 @@ function PrintView() {
       </div>
 
       {sendOpen && pdf && (
-        <SendPanel file={pdf} to={to} docName={docName} message={message} onClose={() => setSendOpen(false)} />
+        <SendPanel file={pdf} to={to} docName={docName} message={message} onClose={() => setSendOpen(false)}
+          appEmail={doc === 'po' ? async () => {
+            const fd = new FormData()
+            fd.append('file', pdf)
+            const r = await api.post<{ emailed: boolean; message: string }>(`/ops/purchase-orders/${encodeURIComponent(id)}/email`, fd,
+              { headers: { 'Content-Type': 'multipart/form-data' } })
+            qc.invalidateQueries({ queryKey: ['ops-rows'] })
+            return r.data
+          } : undefined} />
       )}
 
       <div ref={paper} className="bg-white shadow-sm print:shadow-none mx-auto max-w-[210mm] p-6 sm:p-10 print:p-0 text-[12px] leading-relaxed text-gray-900 doc-print">
@@ -302,9 +310,13 @@ function receiptNumber(p: OpsRow): string {
   return p.reference_receipt_no ? String(p.reference_receipt_no) : p.payment_id ? `RCT-${String(p.payment_id).slice(4)}` : ''
 }
 
-function SendPanel({ file, to, docName, message, onClose }: Readonly<{
+function SendPanel({ file, to, docName, message, onClose, appEmail }: Readonly<{
   file: File; to: Recipient; docName: string; message: string; onClose: () => void
+  /** A purchase order: the app emails it to the supplier itself, from support@ */
+  appEmail?: () => Promise<{ emailed: boolean; message: string }>
 }>) {
+  const [emailing, setEmailing] = useState(false)
+  const [emailed, setEmailed] = useState('')
   const wa = waNumber(to.phone)
   const phoneShare = canShareFile(file)
   const subject = `${docName} ${to.number}`
@@ -320,6 +332,23 @@ function SendPanel({ file, to, docName, message, onClose }: Readonly<{
         </div>
         <button onClick={onClose} aria-label="Close" className="p-1 text-gray-400"><X size={18} /></button>
       </div>
+      {appEmail && (
+        <div className="mb-3">
+          <button className="btn-gold w-full justify-center text-sm py-2.5" disabled={emailing}
+            onClick={async () => {
+              setEmailing(true)
+              try {
+                const r = await appEmail()
+                setEmailed(r.message)
+                if (r.emailed) toast.success(r.message); else toast.error(r.message)
+              } catch (e) { toast.error(errorMessage(e)) }
+              setEmailing(false)
+            }}>
+            {emailing ? <Loader2 size={16} className="animate-spin" /> : <Mail size={16} />} Email it to the supplier now (from support@)
+          </button>
+          <p className="mt-1 text-[11px] text-gray-500">{emailed || 'Sends this PDF to the email on the supplier\'s record, files it in their portal and marks a draft order as Sent.'}</p>
+        </div>
+      )}
       <div className="grid gap-2 sm:grid-cols-3">
         {phoneShare && (
           <button className={`${btn} border-empire-gold bg-empire-gold/10 text-empire-navy`}
@@ -362,6 +391,12 @@ function Letterhead({ s, title }: { s: Record<string, any>; title: string }) {
       <div className="font-heading text-xl font-extrabold tracking-wide text-empire-navy">{title}</div>
     </div>
   )
+}
+
+/** The customer's Tax ID (NIN or CAC RC number) for invoices and receipts, only when it is on their record. */
+function taxIdField(cust: any): [string, any][] {
+  const t = String(cust?.tax_id || '').trim()
+  return t ? [['Customer Tax ID', t]] : []
 }
 
 function Fields({ items }: { items: [string, any][] }) {
@@ -421,14 +456,17 @@ function Bank({ s }: { s: Record<string, any> }) {
   )
 }
 
-const SALE_TERMS = 'VAT is payable in full with the deposit and is not financed. For financed sales, the balance is paid in monthly instalments as set out in the Supply, Installation, Finance and Access Agreement.'
+const SALE_TERMS = 'VAT is payable in full with the deposit and is not financed. A SolarCare extended warranty, if chosen, is paid in full before installation: with the deposit on a financed sale, or with the full price on a cash sale. For financed sales, the balance is paid in monthly instalments as set out in the Supply, Installation, Finance and Access Agreement.'
 const WARRANTY = ['Hybrid Inverters: 1 Year', 'Lithium Batteries: 5 Years', 'Solar Panels: 10 Years']
 
-function Terms() {
+/** With VAT on solar equipment suspended (Nigeria Tax Act 2025), only maintenance and the extended warranty carry VAT. */
+const SALE_TERMS_VAT_SUSPENDED = 'There is no VAT on the solar equipment and its installation (Nigeria Tax Act 2025). VAT on yearly maintenance and on the SolarCare extended warranty is paid with them. ' + SALE_TERMS.slice(SALE_TERMS.indexOf('A SolarCare'))
+
+function Terms({ suspended = false }: Readonly<{ suspended?: boolean }>) {
   return (
     <div className="mb-4">
       <p className="text-gray-500">Terms</p>
-      <p>{SALE_TERMS}</p>
+      <p>{suspended ? SALE_TERMS_VAT_SUSPENDED : SALE_TERMS}</p>
       <p className="mt-1 font-medium">Warranty</p>
       {WARRANTY.map((w) => <p key={w}>{w}</p>)}
       <p className="mt-1">We offer extended Warranties on our products</p>
@@ -490,6 +528,8 @@ function Quote({ s, d, id, meta }: P) {
   g.warranty.forEach((l) => one(l, false))
   pr.forEach((r) => rows.push(printRow(rows.length + 1, r)))
   const suspended = pr.some((r) => r.vat === 'Nil')
+  // the terms follow Settings → VAT suspended on solar equipment for the quote's date, whatever VAT its lines carry
+  const termsSuspended = vatSuspendedOn(meta.settings, q.quote_date)
   const bom = pkgDef ? (d.Package_BOM || []).filter((b) => Number(b[pkgDef.bomKey] || 0) > 0) : []
   return (
     <>
@@ -509,9 +549,43 @@ function Quote({ s, d, id, meta }: P) {
         </div>
       )}
       <Bank s={s} />
-      <Terms />
+      <Terms suspended={termsSuspended} />
+      <Agreements no={q.quote_no} />
       <p className="font-medium">Thank you for your business.</p>
     </>
+  )
+}
+
+type AgreementRef = { kind: string; number: string; title: string; accepted?: string }
+
+/** The agreement(s) that go with the quotation: named on the print (accepting the quotation accepts them), and for staff
+    the PDF (as the customer reads it) and the Word copy (as kept). */
+function Agreements({ no }: { no: string }) {
+  const { data = [] } = useQuery({ queryKey: ['quote-agreements', no], queryFn: () => api.get<AgreementRef[]>(`/agreements/quotes/${encodeURIComponent(no)}`).then((r) => r.data), retry: false })
+  const [busy, setBusy] = useState('')
+  if (!data.length) return null
+  async function get(a: AgreementRef, ext: 'pdf' | 'docx') {
+    setBusy(a.number + ext)
+    try {
+      const r = await api.get(`/agreements/quotes/${encodeURIComponent(no)}/${a.kind}.${ext}`, { responseType: 'blob', timeout: 0 })
+      const url = URL.createObjectURL(r.data as Blob)
+      const el = document.createElement('a'); el.href = url; el.download = `${a.number}-${a.title.replace(/[^A-Za-z0-9]+/g, '-')}.${ext}`
+      document.body.appendChild(el); el.click(); el.remove()
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+    } catch { toast.error('Could not get the agreement') } finally { setBusy('') }
+  }
+  const names = data.map((a) => `${a.title} (${a.number})`).join(' and ')
+  return (
+    <div className="mb-3 break-inside-avoid">
+      <p className="text-[11px] text-gray-700"><span className="font-semibold">Agreement{data.length > 1 ? 's' : ''}:</span> this quotation is issued with the {names}. Accepting this quotation accepts {data.length > 1 ? 'them' : 'it'}.</p>
+      <div className="mt-1 flex flex-wrap gap-2 print:hidden">
+        {data.map((a) => (['pdf', 'docx'] as const).map((ext) => (
+          <button key={a.kind + ext} onClick={() => get(a, ext)} disabled={!!busy} className="flex items-center gap-1 rounded-full border border-gray-300 bg-white px-3 py-1 text-xs text-empire-navy">
+            {busy === a.number + ext ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} {a.number} {ext === 'pdf' ? 'PDF' : 'Word'}
+          </button>
+        )))}
+      </div>
+    </div>
   )
 }
 
@@ -642,18 +716,19 @@ function Invoice({ s, d, id, meta }: P) {
   }
   const rows = pr.map((r, i) => printRow(i + 1, r))
   const suspended = pr.some((r) => r.vat === 'Nil')
+  const termsSuspended = vatSuspendedOn(meta.settings, inv.invoice_date)
   return (
     <>
       <Letterhead s={s} title="INVOICE" />
       <Fields items={[['Invoice no.', inv.invoice_no], ['Invoice date', fmtDate(inv.invoice_date)], ['Due date', fmtDate(inv.due_date)],
-        ['Bill to', inv.customer], ['Address', cust?.address_with_landmark], ['Phone', cust?.phone], ['Sale reference', inv.sale_id],
+        ['Bill to', inv.customer], ...taxIdField(cust), ['Address', cust?.address_with_landmark], ['Phone', cust?.phone], ['Sale reference', inv.sale_id],
         ['Invoice type', inv.invoice_type]]} />
       <Lines head={['No.', 'Description', 'Qty', 'Unit price (₦)', 'VAT', 'Line total (₦)']} rows={rows} right={[2, 3, 5]} />
       <Totals items={[['Subtotal excl. VAT', fmtMoney(inv.subtotal_excl_vat)], ['VAT', fmtMoney(inv.vat)], ['TOTAL', fmtMoney(inv.total), true],
         ['Paid to date', fmtMoney(inv.paid)], ['BALANCE DUE', fmtMoney(inv.balance), true]]} />
       {suspended && <p className="mb-3 text-[11px] text-gray-600">{VAT_SUSPENDED_NOTE}</p>}
       <Bank s={s} />
-      <Terms />
+      <Terms suspended={termsSuspended} />
       <p className="font-medium">Thank you for your business.</p>
     </>
   )
@@ -708,7 +783,7 @@ function Receipt({ s, d, id }: P) {
     <>
       <Letterhead s={s} title="RECEIPT" />
       <Fields items={[['Payment ID', p.payment_id], ['Receipt no.', receiptNo], ['Date', fmtDate(p.date)], ['Received from', p.customer],
-        ['Address', cust?.address_with_landmark], ['Phone', cust?.phone], ['Sale reference', p.sale_id], ['Payment for', forText],
+        ...taxIdField(cust), ['Address', cust?.address_with_landmark], ['Phone', cust?.phone], ['Sale reference', p.sale_id], ['Payment for', forText],
         ['Invoice no.', p.invoice_no], ['Payment method', p.method], ['Received by', p.received_by]]} />
       <div className="border-y-2 border-empire-navy py-2 mb-3 flex items-baseline justify-between">
         <span className="font-semibold">AMOUNT RECEIVED (₦)</span>
@@ -913,7 +988,7 @@ function AutoInvoice({ s, d, id }: P) {
     <>
       <Letterhead s={s} title="INVOICE" />
       <Fields items={[['Invoice no.', v.invoice_no], ['Date', fmtDate(v.invoice_date)], ['Due date', fmtDate(v.due_date)], ['Status', v.status],
-        ['Bill to', v.bill_to], ['Phone', v.phone], ['Address / email', v.address_email]]} />
+        ['Bill to', v.bill_to], ...taxIdField(find(d.Auto_Customers, 'full_name', v.bill_to)), ['Phone', v.phone], ['Address / email', v.address_email]]} />
       <Lines head={['Description', 'Amount (₦)']} rows={[[v.description || '', fmtMoney(v.amount)]]} right={[1]} />
       <Totals items={[['TOTAL', fmtMoney(v.amount), true],
         ...(Number(v.of_which_vat) ? [[`of which VAT${eq(v.vat_yes_no, 'Yes') && !v.vat_override ? ` (${pct(s.autoVatRate)})` : ''}`, fmtMoney(v.of_which_vat)] as [string, any],
@@ -971,7 +1046,8 @@ function BuyerVendorReceipt({ s, d, id }: P) {
     <>
       <Letterhead s={s} title="RECEIPT" />
       <Fields items={[['Receipt no.', p.receipt_no], ['Date', fmtDate(vendor ? p.date_received : p.payment_date)],
-        ['Received from', vendor ? p.vendor_operator : p.buyer_name], ['Being payment for', forText],
+        ['Received from', vendor ? p.vendor_operator : p.buyer_name],
+        ...(vendor ? [] : taxIdField(find(d.Auto_Customers, 'full_name', p.buyer_name))), ['Being payment for', forText],
         ['Payment type', vendor ? 'Fleet monthly payment' : p.payment_type], ['Payment method', p.payment_method],
         ['Reference', vendor ? p.reference : p.reference_receipt]]} />
       <div className="border-y-2 border-empire-navy py-2 mb-3 flex items-baseline justify-between">

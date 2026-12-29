@@ -42,18 +42,20 @@ public class PortalService {
             User.Role.AUTO_CUSTOMER, EnumSet.of(Type.FEEDBACK),
             User.Role.AUTO_CLIENT, EnumSet.of(Type.FEEDBACK),
             User.Role.AUTO_VENDOR, EnumSet.of(Type.FEEDBACK),
-            User.Role.AUTO_MARKETER, EnumSet.of(Type.MARKETER_PROFILE, Type.LEAD, Type.FEEDBACK));
+            User.Role.AUTO_MARKETER, EnumSet.of(Type.MARKETER_PROFILE, Type.LEAD, Type.FEEDBACK),
+            User.Role.GUARANTOR, EnumSet.of(Type.GUARANTOR_FORM));
 
     /** Automobile portal logins: car buyers, fleet car owners (clients) and fleet operators (vendors). */
     static final Set<User.Role> AUTO_ROLES = EnumSet.of(User.Role.AUTO_CUSTOMER, User.Role.AUTO_CLIENT, User.Role.AUTO_VENDOR, User.Role.AUTO_MARKETER);
 
     /** Every kind of portal login, solar and Automobile. */
     static final Set<User.Role> PORTAL_ROLES = EnumSet.of(User.Role.CUSTOMER, User.Role.TECHNICIAN, User.Role.SUPPLIER, User.Role.MARKETER,
-            User.Role.AUTO_CUSTOMER, User.Role.AUTO_CLIENT, User.Role.AUTO_VENDOR, User.Role.AUTO_MARKETER);
+            User.Role.AUTO_CUSTOMER, User.Role.AUTO_CLIENT, User.Role.AUTO_VENDOR, User.Role.AUTO_MARKETER, User.Role.GUARANTOR);
 
     /** Which department reviews each form. Admins review everything. */
     static final Map<Type, User.Department> REVIEWER = Map.ofEntries(
             Map.entry(Type.FINANCE_APPLICATION, User.Department.FINANCE),
+            Map.entry(Type.GUARANTOR_FORM, User.Department.FINANCE),
             Map.entry(Type.SCHEDULE_C_CUSTOMER, User.Department.OPERATIONS),
             Map.entry(Type.MOU_ACCEPTANCE, User.Department.OPERATIONS),
             Map.entry(Type.QAQC, User.Department.OPERATIONS),
@@ -95,7 +97,7 @@ public class PortalService {
     /** Which portal logins each department may create and manage. */
     static final Map<User.Department, Set<User.Role>> ACCOUNT_MANAGERS = Map.of(
             User.Department.SALES, EnumSet.of(User.Role.CUSTOMER, User.Role.MARKETER),
-            User.Department.FINANCE, EnumSet.of(User.Role.CUSTOMER),
+            User.Department.FINANCE, EnumSet.of(User.Role.CUSTOMER, User.Role.GUARANTOR),
             User.Department.OPERATIONS, EnumSet.of(User.Role.TECHNICIAN, User.Role.SUPPLIER),
             User.Department.AUTOMOBILE, EnumSet.copyOf(AUTO_ROLES),
             User.Department.AUTO_SALES, EnumSet.of(User.Role.AUTO_CUSTOMER, User.Role.AUTO_MARKETER),
@@ -110,7 +112,8 @@ public class PortalService {
             User.Role.AUTO_CUSTOMER, new String[]{"Auto_Customers", "full_name"},
             User.Role.AUTO_CLIENT, new String[]{"Auto_Clients", "client_name"},
             User.Role.AUTO_VENDOR, new String[]{"Auto_Vendors", "vendor_name"},
-            User.Role.AUTO_MARKETER, new String[]{"Auto_Marketers", "name"});
+            User.Role.AUTO_MARKETER, new String[]{"Auto_Marketers", "name"},
+            User.Role.GUARANTOR, new String[]{"Guarantors", "full_name"});
 
     static final Set<String> CONTENT_TYPES = Set.of("application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "image/heif");
     static final long MAX_BYTES = 10L * 1024 * 1024;
@@ -127,6 +130,11 @@ public class PortalService {
     private final SecureRandom random = new SecureRandom();
 
     private final SiteContentRepository content;
+
+    private FinanceApproval finance;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setFinance(@org.springframework.context.annotation.Lazy FinanceApproval f) { this.finance = f; }
 
     /** Site Settings → Customer financing. Off (the default) until a finance company is on board. */
     public boolean financingOn() {
@@ -164,6 +172,7 @@ public class PortalService {
             case FEEDBACK -> "feedback";
             case SITE_ASSESSMENT -> "a site assessment";
             case MARKETER_REFERRAL -> "a new marketer";
+            case GUARANTOR_FORM -> "a guarantor form (Schedule D)";
         };
     }
 
@@ -445,10 +454,11 @@ public class PortalService {
         }
 
         switch (u.getRole()) {
+            case GUARANTOR -> guarantorView(name, d, out);
             case CUSTOMER -> {
                 out.put("referralTiers", referralTiers()); // for the "Refer a friend" note
                 Map<String, Object> c = first(d.get("Customers"), "full_name", name);
-                out.put("profile", c == null ? null : pick(c, "customer_id", "full_name", "phone", "whatsapp", "email", "address_with_landmark", "type"));
+                out.put("profile", c == null ? null : pick(c, "customer_id", "full_name", "phone", "whatsapp", "email", "address_with_landmark", "type", "cash_or_finance"));
                 List<Map<String, Object>> sales = new ArrayList<>();
                 Set<String> saleIds = new HashSet<>();
                 for (Map<String, Object> r : where(d.get("Sales"), "customer", name)) {
@@ -456,7 +466,8 @@ public class PortalService {
                     saleIds.add(s(r, "sale_id"));
                     sales.add(pick(r, "sale_id", "sale_date", "package", "sale_type", "status", "net_price_excl_vat", "vat",
                             "total_incl_vat", "deposit_excl_vat", "amount_financed", "term_used_months", "monthly_instalment",
-                            "total_payable_by_customer_incl_vat", "paid_to_date", "balance_outstanding", "yearly_maintenance_fee"));
+                            "total_payable_by_customer_incl_vat", "paid_to_date", "balance_outstanding", "yearly_maintenance_fee",
+                            "solarcare_with_deposit_incl_vat", "upfront_due_incl_vat"));
                 }
                 out.put("sales", sales);
                 List<Map<String, Object>> pays = new ArrayList<>();
@@ -526,6 +537,26 @@ public class PortalService {
                 for (Map<String, Object> r : where(d.get("Site_Assessments"), "assessor_technician", name))
                     if (!same(r.get("status"), "Cancelled") && !same(r.get("status"), "No-show")) sas.add(assessmentView(r));
                 out.put("assessments", sas);
+                // service requests (warranty claims) given to them; a real technician never sees a test account's
+                List<Map<String, Object>> claims = new ArrayList<>();
+                boolean testTech = ops.testRow("Technicians", "name", name);
+                Map<String, List<Map<String, Object>>> all = testTech ? d : ops.computedAll();
+                for (Map<String, Object> r : where(d.getOrDefault("Warranty_Claims", List.of()), "technician", name)) {
+                    if (!testTech && ops.testClaim(r, all)) continue;
+                    Map<String, Object> c = pick(r, "claim_id", "date_reported", "serial_number", "item", "fault_description", "action",
+                            "status", "date_resolved", "supplier_rma_no");
+                    String cn = com.empire.investments.ops.OpsService.claimCustomer(r);
+                    Map<String, Object> cust = cn.isEmpty() ? null : first(d.get("Customers"), "full_name", cn);
+                    c.put("customer", cn);
+                    c.put("customer_phone", cust == null ? "" : s(cust, "phone"));
+                    c.put("site_address", cust == null ? "" : s(cust, "address_with_landmark"));
+                    claims.add(c);
+                }
+                claims.sort((a, b) -> {   // open ones first, newest first
+                    boolean ca = same(a.get("status"), "Resolved") || same(a.get("status"), "Rejected"), cb = same(b.get("status"), "Resolved") || same(b.get("status"), "Rejected");
+                    return ca != cb ? (ca ? 1 : -1) : s(b, "claim_id").compareTo(s(a, "claim_id"));
+                });
+                out.put("claims", claims);
                 // shutdown boxes they may set up and test: on their open jobs, or allowed by an admin
                 out.put("boxes", shutdown.fieldBoxes(d, name));
                 out.put("documents", List.of(Map.of("title", "Memorandum of Understanding (MOU)", "url", "/portal-docs/Empire_Technician_MOU.pdf")));
@@ -710,14 +741,25 @@ public class PortalService {
             // the flier and booklet show finance plans: with financing off, the cash-only versions are offered
             // (built in, or the ones uploaded in Site Settings → Customer financing)
             boolean fin = financingOn();
-            String flier = fin ? "/portal-docs/Own_Your_Power_Flier.pdf" : orDefault(setting("flier_url_no_finance"), "/portal-docs/Own_Your_Power_Flier_Cash.pdf");
-            String booklet = fin ? "/portal-docs/Own_Your_Power_Booklet.pdf" : orDefault(setting("booklet_url_no_finance"), "/portal-docs/Own_Your_Power_Booklet_Cash.pdf");
+            // financing on: the campaign flier uploaded in Site Settings if there is one (as on the website), else the built-in
+            String campaign = content.findBySectionAndContentKey("campaign", "flier_url").map(c -> c.getValue() == null ? "" : c.getValue().trim()).orElse("");
+            boolean ownFlier = !campaign.isEmpty() && !campaign.startsWith("/portal-docs/Own_Your_Power_Flier") && !campaign.startsWith("/api/public/sales-docs/");
+            // the built-in copies: made by the app from today's prices (Site Settings → Fliers made by the app), or the fixed files
+            boolean appDocs = !"off".equalsIgnoreCase(setting("auto_docs"));
+            String plan = fin ? "finance" : "cash";
+            String builtFlier = appDocs ? "/api/public/sales-docs/flier/pdf?plan=" + plan : fin ? "/portal-docs/Own_Your_Power_Flier.pdf" : "/portal-docs/Own_Your_Power_Flier_Cash.pdf";
+            String builtBooklet = appDocs ? "/api/public/sales-docs/booklet/pdf?plan=" + plan : fin ? "/portal-docs/Own_Your_Power_Booklet.pdf" : "/portal-docs/Own_Your_Power_Booklet_Cash.pdf";
+            String flier = fin ? (ownFlier ? campaign : builtFlier) : orDefault(setting("flier_url_no_finance"), builtFlier);
+            String booklet = fin ? builtBooklet : orDefault(setting("booklet_url_no_finance"), builtBooklet);
             List<Map<String, Object>> docsOut = new ArrayList<>();
             if (!flier.isEmpty()) docsOut.add(Map.of("title", "Own Your Power flier", "url", flier));
             if (!booklet.isEmpty()) docsOut.add(Map.of("title", "Own Your Power booklet (packages and prices)", "url", booklet));
             out.put("documents", docsOut);
             out.put("financing", fin);
-            if (u.getRole() == User.Role.MARKETER) out.put("packages", ops.packagePrices());
+            if (u.getRole() == User.Role.MARKETER) {
+                out.put("packages", ops.packagePrices());
+                out.put("vatSuspended", com.empire.investments.ops.OpsCalculator.vatSuspendedOn(ops.settings(), LocalDate.now(LAGOS)));
+            }
         }
         out.put("submissions", mine(u));
         out.put("unreadMessages", messages.countByThreadUsernameAndFromStaffTrueAndReadAtIsNull(u.getUsername()));
@@ -886,7 +928,7 @@ public class PortalService {
             String title = "Site assessment reopened: " + s(a, "assessment_id");
             String body = s(a, "customer_name") + ". To correct: " + why + ". Update the form and send it again.";
             if (User.Role.TECHNICIAN.name().equals(p.getOwnerRole()))
-                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, p.getPartyName()), staff.getUsername(), title, body, "/portal/?as=TECHNICIAN");
+                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, p.getPartyName()), null, title, body, "/portal/?as=TECHNICIAN");
             else
                 notifier.send(List.of(p.getOwnerUsername()), staff.getUsername(), title, body, "/staff/assessment/?sa=" + s(a, "assessment_id"));
         }
@@ -978,7 +1020,7 @@ public class PortalService {
                 Map<String, Object> a = first(d.get("Site_Assessments"), "assessment_id", ref);
                 yield a != null && same(a.get("assessor_technician"), name);
             }
-            case MOU_ACCEPTANCE, MARKETER_PROFILE, LEAD, MARKETER_REFERRAL -> true;
+            case MOU_ACCEPTANCE, MARKETER_PROFILE, LEAD, MARKETER_REFERRAL, GUARANTOR_FORM -> true;
         };
         if (!ok) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "That record is not linked to your account");
     }
@@ -1063,6 +1105,8 @@ public class PortalService {
             submissions.save(p);
             com.empire.investments.audit.Audit.note(finishedEdit ? "Edited a finished site assessment" : type == Type.SITE_ASSESSMENT ? "Finished a site assessment" : "Signed off a QA/QC checklist", ref, result);
         }
+        if (submit && type == Type.FINANCE_APPLICATION) guarantorsNamed(u, clean);
+        if (submit && type == Type.GUARANTOR_FORM) guarantorStatus(u.getPartyName(), "Form sent back");
         if (submit && type == Type.ISSUE_REPORT) logIssue(u, p, clean);
         if (submit && type == Type.FEEDBACK) recordFeedback(u, p, clean);
         if (submit && !field) noticeSubmitted(u, p, clean);
@@ -1103,6 +1147,92 @@ public class PortalService {
     /** Who may agree to be quoted on the website: every portal login (customers, technicians, suppliers, marketers, Automobile), never employees. */
     static final Set<User.Role> WEBSITE_REVIEWERS = PORTAL_ROLES;
 
+    // ================================================================== finance: the customer, 2 guarantors, a manager
+
+    /** The guarantor's row in the Guarantors tab. */
+    private Map<String, Object> guarantorRow(String name) {
+        return first(ops.computedAll().get("Guarantors"), "full_name", name);
+    }
+
+    private void guarantorStatus(String name, String status) {
+        ops.findKey("Guarantors", "full_name", name).ifPresent(k -> ops.systemUpdate("Guarantors", k, Map.of("status", status), "portal"));
+    }
+
+    /**
+     * The customer sent their application naming 2 guarantors: each goes on the Guarantors tab (if not there already),
+     * and Finance is asked to make each one a portal login and send them the sign-in code, so they can fill in their
+     * own Schedule D and upload their documents.
+     */
+    private void guarantorsNamed(User u, Map<String, Object> d) {
+        String customer = u.getPartyName();
+        List<String> added = new ArrayList<>();
+        for (int n = 1; n <= 2; n++) {
+            String g = "g" + n + "_", name = s(d, g + "full_name").replaceAll("\\s+", " ").trim();
+            if (name.isEmpty()) continue;
+            Map<String, Object> row = guarantorRow(name);
+            if (row != null && !same(row.get("customer"), customer)) {
+                added.add(name + " (already a guarantor for " + s(row, "customer") + ": check before making a login)");
+                continue;
+            }
+            if (row != null) continue;
+            Map<String, Object> v = new LinkedHashMap<>();
+            v.put("full_name", name);
+            v.put("phone", s(d, g + "phone"));
+            if (!s(d, g + "email").isEmpty()) v.put("email", s(d, g + "email"));
+            v.put("customer", customer);
+            v.put("guarantor_no", String.valueOf(n));
+            v.put("relationship", s(d, g + "relationship"));
+            v.put("status", "Waiting for their form");
+            ops.systemCreate("Guarantors", v, u.getUsername());
+            added.add(name + " (guarantor " + n + ", " + s(d, g + "phone") + ")");
+        }
+        if (added.isEmpty()) return;
+        notifier.send(notifier.staffOf(List.of(User.Department.FINANCE), true), null, "Guarantor logins to make: " + customer,
+                customer + " named their guarantors: " + String.join("; ", added) + ". Make each a Guarantor login (Staff → Portal accounts)"
+                        + " and send them the sign-in code by WhatsApp, so they can fill in their Schedule D and upload their documents.",
+                "/staff/portal/accounts/");
+    }
+
+    /** Once everything is verified: managers are asked for the final approval. */
+    private void readyForManager(String customer) {
+        if (finance != null) finance.notifyIfReady(customer, notifier);
+    }
+
+    /** A guarantor's portal: the finance they are guaranteeing (not the customer's private details), and their form. */
+    private void guarantorView(String name, Map<String, List<Map<String, Object>>> d, Map<String, Object> out) {
+        Map<String, Object> g = first(d.get("Guarantors"), "full_name", name);
+        if (g == null) return;
+        String customer = s(g, "customer");
+        Map<String, Object> view = new LinkedHashMap<>();
+        view.put("customer", customer);
+        view.put("guarantor_no", s(g, "guarantor_no"));
+        view.put("relationship", s(g, "relationship"));
+        view.put("status", s(g, "status"));
+        Map<String, Object> sale = null;
+        for (Map<String, Object> r : where(d.get("Sales"), "customer", customer))
+            if (same(r.get("sale_type"), "Financed") && !same(r.get("status"), "Cancelled")) sale = r;
+        if (sale != null) {
+            view.put("package", s(sale, "package"));
+            view.put("deposit", sale.get("deposit_excl_vat"));
+            view.put("financed", sale.get("amount_financed"));
+            view.put("instalment", sale.get("monthly_instalment"));
+            view.put("term", sale.get("term_used_months"));
+        } else {
+            Map<String, Object> q = null;
+            for (Map<String, Object> r : where(d.get("Quotations"), "customer", customer))
+                if (same(r.get("sale_type"), "Financed") && !same(r.get("status"), "Rejected")) q = r;
+            if (q != null) {
+                SalesAgreement.Terms t = SalesAgreement.terms(q, ops.settings());
+                view.put("package", s(q, "package"));
+                view.put("deposit", t.deposit());
+                view.put("financed", t.financed());
+                view.put("instalment", t.instalment());
+                view.put("term", t.term());
+            }
+        }
+        out.put("guarantee", view);
+    }
+
     /** Feedback needs no review: it is recorded in the Feedback tab at once. */
     private void recordFeedback(User u, PortalSubmission p, Map<String, Object> d) {
         Map<String, Object> v = new LinkedHashMap<>();
@@ -1134,7 +1264,7 @@ public class PortalService {
     static final Map<User.Role, String> ROLE_WORD = Map.of(
             User.Role.CUSTOMER, "Customer", User.Role.TECHNICIAN, "Technician", User.Role.SUPPLIER, "Supplier", User.Role.MARKETER, "Marketer",
             User.Role.AUTO_CUSTOMER, "Car buyer", User.Role.AUTO_CLIENT, "Fleet client", User.Role.AUTO_VENDOR, "Fleet operator",
-            User.Role.AUTO_MARKETER, "Automobile marketer");
+            User.Role.AUTO_MARKETER, "Automobile marketer", User.Role.GUARANTOR, "Guarantor");
 
     /** The minimum each form needs before it can be sent. Returns a message, or null when fine. */
     String validate(Type type, String ref, Map<String, Object> d, User u) {
@@ -1142,15 +1272,23 @@ public class PortalService {
             case FINANCE_APPLICATION -> {
                 for (String k : List.of("full_name", "phone", "address", "id_type", "id_number", "bvn", "employer", "monthly_income"))
                     if (s(d, k).isEmpty()) return "Fill in all the applicant details marked *";
-                for (String g : List.of("g1_", "g2_")) {
-                    for (String k : List.of("full_name", "phone", "address", "nin", "bvn", "relationship"))
-                        if (s(d, g + k).isEmpty()) return "Complete both guarantors' details marked *";
-                    if (!"true".equals(s(d, g + "consent"))) return "Each guarantor must give consent";
-                }
+                // the guarantors are named here; each fills in their own Schedule D and documents in their portal
+                for (String g : List.of("g1_", "g2_"))
+                    for (String k : List.of("full_name", "phone", "relationship"))
+                        if (s(d, g + k).isEmpty()) return "Name both guarantors, with their phone number and how they know you";
+                if (s(d, "g1_full_name").equalsIgnoreCase(s(d, "g2_full_name"))) return "The 2 guarantors must be different people";
                 if (!"true".equals(s(d, "consent")) || s(d, "signature_name").isEmpty()) return "Tick the consent box and type your full name to sign";
                 Set<String> have = docTypes(u.getUsername());
-                for (String req : List.of("ID", "PROOF_OF_ADDRESS", "BANK_STATEMENT", "HR_LETTER", "G1_ID", "G2_ID"))
+                for (String req : FinanceApproval.CUSTOMER_DOCS)
                     if (!have.contains(req)) return "Upload all required documents before sending (missing: " + req.replace('_', ' ').toLowerCase() + ")";
+            }
+            case GUARANTOR_FORM -> {
+                for (String k : List.of("full_name", "nin", "bvn", "id_type", "id_number", "phone", "address", "occupation", "relationship"))
+                    if (s(d, k).isEmpty()) return "Fill in the details marked *";
+                if (!"true".equals(s(d, "consent")) || s(d, "signature_name").isEmpty()) return "Tick the consent box and type your full name to sign";
+                Set<String> have = docTypes(u.getUsername());
+                for (String req : FinanceApproval.GUARANTOR_DOCS)
+                    if (!have.contains(req)) return "Upload your government ID and NIN slip before sending";
             }
             case SCHEDULE_C_CUSTOMER -> {
                 PortalSubmission inst = latest(Type.SCHEDULE_C_INSTALLER, ref);
@@ -1460,6 +1598,8 @@ public class PortalService {
         submissions.save(p);
         com.empire.investments.audit.Audit.note("Approved a portal form", p.getType() + " #" + p.getId() + " from " + p.getPartyName(), result);
         noticeDecided(p, true);
+        if (p.getType() == Type.FINANCE_APPLICATION) readyForManager(p.getPartyName());
+        if (p.getType() == Type.GUARANTOR_FORM) readyForManager(s(guarantorRow(p.getPartyName()), "customer"));
         Map<String, Object> out = view(p, true);
         if (login != null) { // only the reviewer sees the new marketer's temporary password, never the recruiter
             out = new LinkedHashMap<>(out);
@@ -1551,17 +1691,18 @@ public class PortalService {
                 v.put("guarantor_1_phone", s(d, "g1_phone"));
                 v.put("guarantor_2_name", s(d, "g2_full_name"));
                 v.put("guarantor_2_phone", s(d, "g2_phone"));
-                Set<String> have = docTypes(p.getOwnerUsername());
-                boolean complete = have.containsAll(List.of("ID", "PROOF_OF_ADDRESS", "BANK_STATEMENT", "HR_LETTER", "G1_ID", "G2_ID"));
-                v.put("kyc_and_both_guarantors_documents_complete", complete ? "Yes" : "No");
                 v.values().removeIf(x -> x == null || String.valueOf(x).isBlank());
                 Optional<String> key = ops.findKey("Customers", "full_name", party);
                 if (key.isPresent()) {
                     ops.systemUpdate("Customers", key.get(), v, by);
-                    done.add("Updated customer " + key.get() + " contact, guarantors and KYC = " + (complete ? "Yes" : "No"));
+                    done.add("Updated customer " + key.get() + " contact and guarantors' names. Verified: the manager's approval follows once both guarantors' forms are verified");
                 } else {
                     done.add("Customer row not found for " + party + ": nothing copied");
                 }
+            }
+            case GUARANTOR_FORM -> {
+                guarantorStatus(party, "Verified");
+                done.add("Guarantor " + party + " verified. The manager's approval follows once the customer and both guarantors are verified");
             }
             case SCHEDULE_C_CUSTOMER -> {
                 Optional<String> wo = ops.findKey("Work_Orders", "wo_no", ref);

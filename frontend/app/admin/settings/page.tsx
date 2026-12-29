@@ -3,8 +3,8 @@ import { useState, useEffect } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Save, Globe, Phone, Mail, MapPin, Clock, ImageIcon, X, Megaphone, Upload, Landmark } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { bulkUpsertContent, uploadMedia } from '@/lib/api'
-import { CAMPAIGN_DEFAULTS, CASH_FLIER } from '@/components/public/Campaign'
+import api, { bulkUpsertContent, uploadMedia } from '@/lib/api'
+import { BUILT_IN_FIGURES, CAMPAIGN_DEFAULTS, CASH_FLIER, salesDocLinks, useSalesDocs } from '@/components/public/Campaign'
 import type { SiteContent } from '@/lib/types'
 import MediaPicker from '@/components/admin/MediaPicker'
 import { IMAGE_SLOTS } from '@/lib/siteImages'
@@ -17,7 +17,7 @@ const STORY_KEYS = ['title', ...[1, 2, 3].flatMap((i) => [`item${i}_name`, `item
 const CAMPAIGN_KEYS = ['enabled', 'button_label', 'title', 'text', 'flier_url', 'preview_url', 'preview2_url'] as const
 
 /** Customer financing switch and the flier / booklet versions without finance plans (site_content section 'features'). */
-const FEATURE_KEYS = ['financing', 'flier_url_no_finance', 'preview_url_no_finance', 'preview2_url_no_finance', 'booklet_url_no_finance'] as const
+const FEATURE_KEYS = ['financing', 'auto_docs', 'flier_url_no_finance', 'preview_url_no_finance', 'preview2_url_no_finance', 'booklet_url_no_finance'] as const
 const NO_FINANCE_FILES = [
   ['flier_url_no_finance', 'Flier without finance plans (PDF or image)', 'application/pdf,image/*', CASH_FLIER.flier_url],
   ['preview_url_no_finance', 'Picture of that flier, for the homepage pop-up', 'image/*', CASH_FLIER.preview_url],
@@ -130,7 +130,13 @@ export default function SiteSettingsPage() {
       setDirty(new Set())
       toast.success('Settings saved!')
     },
-    onError: () => toast.error('Failed to save settings'),
+    onError: (e: unknown) => {
+      const r = (e as { response?: { status?: number; data?: { message?: string; error?: string } } })?.response
+      const why = r?.status === 401 ? 'you were signed out: sign in again and save'
+        : r?.status === 403 ? 'only an admin or the super admin can change settings'
+        : r?.data?.message || r?.data?.error || (r ? `error ${r.status}` : 'no connection to the server')
+      toast.error(`Failed to save settings: ${why}`, { duration: 8000 })
+    },
   })
 
   function get(section: string, key: string) {
@@ -278,7 +284,24 @@ export default function SiteSettingsPage() {
             are used instead. Leave the boxes below blank to use the built-in cash versions, or upload newer ones. Staff tools
             such as the loan simulator keep working.
           </p>
+          <p className="text-sm text-gray-500 mt-1">
+            When on, the flier and booklet with finance plans are used everywhere: the homepage campaign, the staff
+            &quot;Website, flier and booklet&quot; panel and the customer and marketer portals; the package prices on the
+            website show the deposit and monthly payment; and the loan simulator is shown on the staff Tools tab. A flier uploaded under Current campaign is used instead of the
+            built-in one.
+          </p>
         </div>
+        <div className="max-w-xs">
+          <label className="block text-sm font-medium text-gray-700 mb-1">Fliers made by the app</label>
+          <select value={(get('features', 'auto_docs') || 'On').toLowerCase() === 'off' ? 'Off' : 'On'}
+            onChange={(e) => set('features', 'auto_docs', e.target.value)}
+            className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold">
+            <option value="On">On (made from today&apos;s prices)</option>
+            <option value="Off">Off (use the fixed built-in files)</option>
+          </select>
+          {dirty.has('features.auto_docs') && <p className="text-xs text-yellow-600 mt-0.5">Unsaved</p>}
+        </div>
+        <SalesDocsPreview autoOff={(get('features', 'auto_docs') || '').toLowerCase() === 'off'} />
         <div className="max-w-xs">
           <label className="block text-sm font-medium text-gray-700 mb-1">Offer financed packages to customers</label>
           <select value={(get('features', 'financing') || 'Off').toLowerCase() === 'on' ? 'On' : 'Off'}
@@ -600,6 +623,58 @@ function Field({
         className="w-full border border-gray-200 rounded px-3 py-2 text-sm focus:outline-none focus:border-empire-gold"
       />
       {dirty && <p className="text-xs text-yellow-600 mt-0.5">Unsaved</p>}
+    </div>
+  )
+}
+
+/**
+ * The flier and booklet the app makes from today's prices (and an approved price change): links to each version.
+ * With the app-made copies turned off, the check on the fixed files' printed figures is shown instead.
+ */
+function SalesDocsPreview({ autoOff }: Readonly<{ autoOff: boolean }>) {
+  const { data } = useSalesDocs()
+  if (!data) return null
+  if (autoOff || !data.auto) return <BuiltInFliersCheck />
+  const link = (doc: 'flier' | 'booklet', fin: boolean, label: string) => (
+    <a href={salesDocLinks(data, doc, fin).pdf.replace('?', `?plan=${fin ? 'finance' : 'cash'}&`)} target="_blank" rel="noreferrer"
+      className="text-empire-navy underline hover:text-empire-gold">{label}</a>
+  )
+  return (
+    <div className="rounded border border-green-200 bg-green-50 p-3 text-sm text-green-900">
+      <p>The flier and booklet are made by the app from today&apos;s prices, maintenance fees and finance terms. When a
+        price change is approved, they are made again, so the website, the staff panel and the portals always show the
+        current figures. Uploaded fliers and booklets are still used instead where you add them.</p>
+      <p className="mt-2 text-xs flex flex-wrap gap-x-4 gap-y-1">
+        <span className="font-semibold">See them:</span>
+        {link('flier', false, 'Flier (cash)')}{link('booklet', false, 'Booklet (cash)')}
+        {link('flier', true, 'Flier (with finance)')}{link('booklet', true, 'Booklet (with finance)')}
+      </p>
+    </div>
+  )
+}
+
+/**
+ * The built-in fliers and booklets have the December 2026 figures printed in them: warn when today's package prices
+ * (or, with financing on, the monthly payments) no longer match, so nobody shares out-of-date figures.
+ */
+function BuiltInFliersCheck() {
+  const { data } = useQuery({
+    queryKey: ['package-prices-check'],
+    queryFn: () => api.get('/public/package-prices').then((r) => r.data as { prices?: Record<string, number>; finance?: Record<string, { monthly: number }> }),
+    staleTime: 60_000,
+  })
+  if (!data?.prices) return null
+  const off: string[] = []
+  for (const [name, fig] of Object.entries(BUILT_IN_FIGURES)) {
+    const price = data.prices[name], monthly = data.finance?.[name]?.monthly
+    if (price && Math.abs(price - fig.price) > 1) off.push(`${name}: price now ₦${Math.round(price).toLocaleString('en-NG')} (printed ₦${fig.price.toLocaleString('en-NG')})`)
+    else if (monthly && Math.abs(monthly - fig.monthly) > 1) off.push(`${name}: monthly now ₦${Math.round(monthly).toLocaleString('en-NG')} (printed ₦${fig.monthly.toLocaleString('en-NG')})`)
+  }
+  if (!off.length) return <p className="text-xs text-green-700">The built-in flier and booklet match today&apos;s prices{data.finance ? ' and finance plans' : ''}.</p>
+  return (
+    <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+      <p className="font-semibold">The built-in flier and booklet show older figures. Upload updated versions before they are shared.</p>
+      <ul className="list-disc ml-5 mt-1 text-xs">{off.map((x) => <li key={x}>{x}</li>)}</ul>
     </div>
   )
 }

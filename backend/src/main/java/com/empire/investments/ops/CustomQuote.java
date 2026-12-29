@@ -246,7 +246,11 @@ public class CustomQuote {
         for (Map<String, Object> l : lines) { totalCost += num(l, "lineCost"); linesPrice += num(l, "linePrice"); }
         double cash = totalCost == 0 ? 0 : round0(totalCost * (1 + markup) / rounding) * rounding;
         // renewable energy equipment is VAT-suspended when Settings says so (maintenance and warranty still carry VAT)
-        boolean vatSuspended = OpsCalculator.vatSuspendedOn(settings, LocalDate.now(ZoneId.of("Africa/Lagos")));
+        // (by the quote's date when one is given, as the saved quotation is worked out; else today)
+        LocalDate quoteDay = LocalDate.now(ZoneId.of("Africa/Lagos"));
+        if (in.get("quote") instanceof Map<?, ?> qm && qm.get("quote_date") != null)
+            try { quoteDay = LocalDate.parse(String.valueOf(qm.get("quote_date")).trim().substring(0, 10)); } catch (Exception ignored) { }
+        boolean vatSuspended = OpsCalculator.vatSuspendedOn(settings, quoteDay);
         double vat = vatYes && !vatSuspended ? round0(cash * vatRate) : 0;
         double roundingAdj = round0(cash - linesPrice);
         double maint = has(in, "maintFee") ? num(in, "maintFee")

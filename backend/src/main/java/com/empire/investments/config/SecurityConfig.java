@@ -36,6 +36,18 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // a sign-in token that has run out (24 hours) or is no longer valid: 401 with a reason, so the app
+                // signs the person out and asks them to sign in again (before, it was an empty 403 and the action
+                // just failed). With no token at all it stays a 403, as before.
+                .exceptionHandling(e -> e.authenticationEntryPoint((req, res, ex) -> {
+                    String h = req.getHeader("Authorization");
+                    boolean hadToken = h != null && h.startsWith("Bearer ") && h.length() > 7;
+                    res.setStatus(hadToken ? 401 : 403);
+                    res.setContentType("application/json");
+                    res.setCharacterEncoding("UTF-8");
+                    res.getWriter().write(hadToken ? "{\"message\":\"Your sign-in has run out. Sign in again.\"}"
+                            : "{\"message\":\"Sign in first.\"}");
+                }))
                 .authorizeHttpRequests(auth -> auth
                         // Public API endpoints
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
@@ -49,6 +61,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/public/marketing/file/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/generator-vs-solar").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/package-prices").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/public/sales-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/public/automobile-contact").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/public/chat-lead").permitAll()
                         // Admin endpoints

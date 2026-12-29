@@ -6,6 +6,7 @@ import api, { getGeneratorVsSolar, type GeneratorVsSolar } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { DAYS, backupFor, bedNote, dailyKwh, round100, fuelMonth as fuelCost, litresPerHour, naira, plan, solarFor, type Pkg, type Plan } from '@/lib/powerCost'
 import { getRef } from '@/lib/referral'
+import { useVatOff } from '@/components/public/PackagesGlance'
 
 const PHONE = '09066059936'
 const num = (s: string) => { const n = Number(String(s).replace(/[^0-9.]/g, '')); return Number.isFinite(n) && n > 0 ? n : 0 }
@@ -26,6 +27,7 @@ export default function CostCalculator() {
 }
 
 function Calc({ data, catalogue }: { data: GeneratorVsSolar; catalogue: Pkg[] }) {
+  const vatOff = useVatOff()
   // the home
   const [bedrooms, setBedrooms] = useState(2)
   const [fridges, setFridges] = useState(1)
@@ -184,7 +186,7 @@ function Calc({ data, catalogue }: { data: GeneratorVsSolar; catalogue: Pkg[] })
 
         <p className="mt-6 max-w-3xl text-xs text-gray-500">
           Estimates only. A generator is taken to burn about {r.lph.toFixed(1)} litres an hour at {kva} kVA{data.petrol || data.diesel ? ', and fuel starts at today’s price from our market figures' : ''}.
-          Daily use is a rough guide from your appliances; our site assessment measures it properly before you buy. Prices exclude VAT and
+          Daily use is a rough guide from your appliances; our site assessment measures it properly before you buy. Prices {vatOff ? 'carry no VAT on solar equipment (Nigeria Tax Act 2025) and' : 'exclude VAT and'}
           include supply, installation and set-up. Savings count the package&apos;s optional yearly maintenance.
         </p>
       </div>
@@ -201,6 +203,7 @@ type Result = {
 function Results({ r, bedrooms, hasGen, hasGrid, countGrid, setCountGrid, summary }: Readonly<{
   r: Result; bedrooms: number; hasGen: boolean; hasGrid: boolean; countGrid: boolean; setCountGrid: (v: boolean) => void; summary: string
 }>) {
+  const vatOff = useVatOff()
   const [showPrice, setShowPrice] = useState(false)
   const [asking, setAsking] = useState(false)
   const m = r.main
@@ -261,7 +264,7 @@ function Results({ r, bedrooms, hasGen, hasGrid, countGrid, setCountGrid, summar
 
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {showPrice ? (
-              <p className="text-sm text-gray-700">Price: <b className="text-lg text-empire-navy">{naira(m.p.price)}</b> <span className="text-gray-500">excl. VAT</span></p>
+              <p className="text-sm text-gray-700">Price: <b className="text-lg text-empire-navy">{naira(m.p.price)}</b> <span className="text-gray-500">{vatOff ? 'no VAT on solar equipment' : 'excl. VAT'}</span></p>
             ) : (
               <button type="button" onClick={() => setShowPrice(true)}
                 className="inline-flex items-center gap-1 rounded-full border border-empire-gold/60 bg-empire-gold/10 px-3 py-1 text-xs font-semibold text-empire-gold-dark hover:bg-empire-gold/20">

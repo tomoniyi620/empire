@@ -18,6 +18,7 @@ const DEPT_LABELS: Record<string, string> = { SALES: 'Sales', FINANCE: 'Finance'
 const PORTAL_LABELS: Record<string, string> = {
   CUSTOMER: 'Solar customer', MARKETER: 'Solar marketer', TECHNICIAN: 'Technician', SUPPLIER: 'Supplier',
   AUTO_CUSTOMER: 'Car buyer', AUTO_CLIENT: 'Car owner (fleet)', AUTO_VENDOR: 'Fleet operator', AUTO_MARKETER: 'Auto marketer',
+  GUARANTOR: 'Guarantor',
 }
 const csv = (s?: string | null) => (s || '').split(/[,\s]+/).filter(Boolean)
 type Form = { fullName: string; phone: string; username: string; email: string; password: string; role: UserRole; department: string; extraDepartments: string[]; manager: boolean; partyName: string; extraRoles: string[]; active: boolean }
@@ -78,8 +79,13 @@ function UsersContent({ me }: { me: any }) {
 
   const { mutate: remove } = useMutation({
     mutationFn: deleteUser,
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['admin-users'] }); setDeleteId(null); toast.success('User deleted') },
-    onError: () => toast.error('Cannot delete this user'),
+    onSuccess: (r: any) => {
+      qc.invalidateQueries({ queryKey: ['admin-users'] }); setDeleteId(null)
+      const gone: Record<string, number> = r?.data?.uploadsDeleted || {}
+      const list = Object.entries(gone).map(([k, n]) => `${k}: ${n}`).join(', ')
+      toast.success(list ? `User deleted. Uploads: ${list}` : 'User deleted', { duration: list ? 8000 : 4000 })
+    },
+    onError: (e: any) => toast.error(e?.response?.data?.message || 'Cannot delete this user'),
   })
 
   function openCreate() {
@@ -435,7 +441,7 @@ function UsersContent({ me }: { me: any }) {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-4">
           <div className="bg-white rounded-lg p-6 max-w-sm w-full shadow-2xl">
             <h3 className="font-heading font-semibold text-empire-navy mb-2">Delete User</h3>
-            <p className="text-gray-600 text-sm mb-6">This will permanently delete this admin account.</p>
+            <p className="text-gray-600 text-sm mb-6">This permanently deletes this login and everything it uploaded (pictures, documents, photos, voice clips), its notices and its saved signature. Pictures still used on the website are kept. Its activity history, portal forms and messages are kept for staff, so a new login with the same username sees none of them.</p>
             <div className="flex gap-3">
               <button onClick={() => setDeleteId(null)} className="flex-1 btn-outline-gold text-sm py-2">Cancel</button>
               <button onClick={() => remove(deleteId)} className="flex-1 bg-red-600 text-white rounded-sm py-2 text-sm font-medium hover:bg-red-700">Delete</button>

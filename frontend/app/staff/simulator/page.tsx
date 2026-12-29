@@ -1,10 +1,11 @@
 'use client'
+import { useFinancing } from '@/lib/financing'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ShoppingCart, ChevronDown, UserPlus } from 'lucide-react'
 import ShareButtons from '@/components/share/ShareButtons'
-import { getMeta, fmtMoney, fmtDate, saveSettings, errorMessage } from '@/lib/ops'
+import { getMeta, fmtMoney, fmtDate, saveSettings, errorMessage, vatSuspendedOn } from '@/lib/ops'
 import toast from 'react-hot-toast'
 import { simulate } from '@/lib/loan'
 import SolarNeeds, { type FinancePick, type Simulation } from '@/components/ops/SolarNeeds'
@@ -25,7 +26,9 @@ export default function SimulationPage() {
   const [preset, setPreset] = useState<(FinancePick & { at: number }) | null>(null)
   const canQuote = !!meta?.sheets.find((s) => s.name === 'Quotations')?.canEdit
   const canLead = !!meta?.sheets.find((s) => s.name === 'Leads')?.canEdit
-  const loanOn = String(meta?.settings.loanSimulator ?? 'Yes').toLowerCase() !== 'no'
+  // Site Settings → Customer financing on: the loan simulator is always shown (its own switch only matters when off)
+  const financing = useFinancing()
+  const loanOn = financing || String(meta?.settings.loanSimulator ?? 'Yes').toLowerCase() !== 'no'
   const [sim, setSim] = useState<(Simulation & { at: number }) | null>(null)
   const qc = useQueryClient()
   const [switching, setSwitching] = useState(false)
@@ -41,7 +44,9 @@ export default function SimulationPage() {
       setSwitching(false)
     }
   }
-  const loanSwitch = meta?.user.admin ? (
+  const loanSwitch = meta?.user.admin ? financing ? (
+    <p className="text-xs text-gray-500">Shown because Customer financing is on (Site Settings).</p>
+  ) : (
     <label className="flex items-center gap-2 text-xs text-gray-600">
       <input type="checkbox" checked={loanOn} disabled={switching} onChange={(e) => setLoan(e.target.checked)} className="w-4 h-4 accent-empire-gold" />
       Show the loan simulator (admins)
@@ -127,7 +132,9 @@ function LoanSimulator({ preset, canLead }: { preset: (FinancePick & { at: numbe
     if (selected) setMaintFee(String(selected.maintFee ?? 0))
   }, [selected])
 
-  const vatRate = Number(meta?.settings.vatRate ?? 0.075)
+  // no VAT on solar equipment while Settings → VAT suspended is on (Nigeria Tax Act 2025), from its start date
+  const vatOff = vatSuspendedOn(meta?.settings, today())
+  const vatRate = vatOff ? 0 : Number(meta?.settings.vatRate ?? 0.075)
   const minDeposit = Number(meta?.settings.minDeposit ?? 0.6)
   const basePrice = pkg === CUSTOM ? Number(customPrice || 0) : selected?.cashPrice ?? 0
   const price = Math.max(0, basePrice - Number(discount || 0))
@@ -154,11 +161,12 @@ function LoanSimulator({ preset, canLead }: { preset: (FinancePick & { at: numbe
   function summaryText() {
     return [
       `${meta!.settings.companyName || 'Empire International Limited'}: Own Your Power`,
-      `${pkgLabel}: ${fmtMoney(price)} (excl. VAT)`,
-      `Pay before installation: ${fmtMoney(result.upfront)} (${+(dep * 100).toFixed(2)}% deposit ${fmtMoney(result.deposit)} + VAT ${fmtMoney(result.vat)})`,
+      `${pkgLabel}: ${fmtMoney(price)} (${vatOff ? 'no VAT on solar equipment' : 'excl. VAT'})`,
+      vatOff ? `Pay before installation: ${fmtMoney(result.upfront)} (${+(dep * 100).toFixed(2)}% deposit)`
+        : `Pay before installation: ${fmtMoney(result.upfront)} (${+(dep * 100).toFixed(2)}% deposit ${fmtMoney(result.deposit)} + VAT ${fmtMoney(result.vat)})`,
       `Then ${n} monthly payments of ${fmtMoney(result.instalment)}`,
       `Interest: ${+(rate * 100).toFixed(2)}% a year on the reducing balance${result.maintenanceAdded ? `; includes year-1 maintenance ${fmtMoney(result.maintenanceAdded)}` : ''}`,
-      `Total you pay: ${fmtMoney(result.totalPayable)} (cash price incl. VAT: ${fmtMoney(result.cashTotal)})`,
+      `Total you pay: ${fmtMoney(result.totalPayable)} (cash price${vatOff ? '' : ' incl. VAT'}: ${fmtMoney(result.cashTotal)})`,
       'This is an estimate. Final terms depend on approval and the signed agreement.',
     ].join('\n')
   }
@@ -260,11 +268,13 @@ function LoanSimulator({ preset, canLead }: { preset: (FinancePick & { at: numbe
         <div className="text-xs text-gray-300 mt-0.5">for {n} months, from {fmtDate(start)}</div>
         <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
           <div><dt className="text-[11px] text-gray-300">Pay before installation</dt><dd className="font-semibold">{fmtMoney(result.upfront)}</dd></div>
-          <div><dt className="text-[11px] text-gray-300">Deposit + VAT</dt><dd>{fmtMoney(result.deposit)} + {fmtMoney(result.vat)}</dd></div>
+          {vatOff
+            ? <div><dt className="text-[11px] text-gray-300">Deposit (no VAT on solar equipment)</dt><dd>{fmtMoney(result.deposit)}</dd></div>
+            : <div><dt className="text-[11px] text-gray-300">Deposit + VAT</dt><dd>{fmtMoney(result.deposit)} + {fmtMoney(result.vat)}</dd></div>}
           <div><dt className="text-[11px] text-gray-300">Amount financed</dt><dd>{fmtMoney(result.financed)}</dd></div>
           <div><dt className="text-[11px] text-gray-300">Total interest</dt><dd>{fmtMoney(result.totalInterest)}</dd></div>
           <div><dt className="text-[11px] text-gray-300">Total customer pays</dt><dd className="font-semibold">{fmtMoney(result.totalPayable)}</dd></div>
-          <div><dt className="text-[11px] text-gray-300">Cash price incl. VAT</dt><dd>{fmtMoney(result.cashTotal)}</dd></div>
+          <div><dt className="text-[11px] text-gray-300">{vatOff ? 'Cash price (no VAT)' : 'Cash price incl. VAT'}</dt><dd>{fmtMoney(result.cashTotal)}</dd></div>
         </dl>
         {result.maintenanceAdded > 0 && (
           <p className="text-[11px] text-gray-300 mt-3">Financed amount includes year-1 maintenance of {fmtMoney(result.maintenanceAdded)}.</p>

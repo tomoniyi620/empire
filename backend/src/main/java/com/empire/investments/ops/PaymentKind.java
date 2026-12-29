@@ -24,8 +24,9 @@ public final class PaymentKind {
         if (total <= 0) total = num(sale, "total_incl_vat");
         double paid = Math.max(0, num(sale, "paid_to_date"));
         double balance = has(sale, "balance_outstanding") ? num(sale, "balance_outstanding") : total - paid;
-        double deposit = num(sale, "deposit_excl_vat"), vat = num(sale, "vat");
         boolean financed = "Financed".equalsIgnoreCase(str(sale, "sale_type"));
+        // the SolarCare plan is paid with the deposit (financed) or the full price (cash), so it counts as part of "Deposit + VAT"
+        double vat = num(sale, "vat"), deposit = num(sale, "deposit_excl_vat") + num(sale, "solarcare_with_deposit_incl_vat");
         boolean depositDone = financed && deposit + vat > 0 && paid + 1 >= deposit + vat;
 
         if (same(amount, balance) || same(amount, total) || amount > balance && balance > 0) return "Full payment";

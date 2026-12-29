@@ -115,6 +115,8 @@ final class RunningCosts {
         if (list.isEmpty()) return off(out, "No packages to compare");
         list.sort(Comparator.comparingDouble(m -> (double) m.get("price")));
         out.put("available", true);
+        LocalDate asOf = latestMonth(d, "petrol_price");
+        if (asOf != null) out.put("fuel_as_of", asOf.toString());
         out.put("petrol", petrol);
         out.put("diesel", diesel);
         out.put("hours", hours);
@@ -160,6 +162,16 @@ final class RunningCosts {
         out.put("available", false);
         out.put("reason", reason);
         return out;
+    }
+
+    /** The month of the latest figure for k (null when there is none). */
+    static LocalDate latestMonth(Map<String, List<Map<String, Object>>> d, String k) {
+        LocalDate best = null;
+        for (Map<String, Object> r : d.getOrDefault("Market_Indicators", List.of())) {
+            LocalDate m = date(r, "month");
+            if (m != null && has(r, k) && num(r, k) > 0 && (best == null || m.isAfter(best))) best = m;
+        }
+        return best;
     }
 
     private static double latest(Map<String, List<Map<String, Object>>> d, String k) {

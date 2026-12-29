@@ -19,6 +19,9 @@ const BADGES: Record<string, [string, string, string]> = {
   Inventory: ['OPERATIONS', 'duplicateSerials', 'duplicate serials'],
 }
 
+/** Tabs used to look things up, not day-to-day sales work: listed under Reference. */
+const REFERENCE = ['Competitor_Prices']
+
 export default function TabsPage() {
   const { data: meta, isLoading } = useQuery({ queryKey: ['ops-meta'], queryFn: getMeta })
   const { data: dash } = useQuery({ queryKey: ['ops-dashboard'], queryFn: getDashboard, staleTime: 60_000 })
@@ -27,11 +30,12 @@ export default function TabsPage() {
     if (!meta) return []
     const byName = new Map<string, OpsSheet>(meta.sheets.map((s): [string, OpsSheet] => [s.name, s]))
     const raw: { label: string; names: string[] }[] = meta.user.admin
-      ? DEPT_ORDER.map((d) => ({ label: meta.departments[d].label, names: meta.departments[d].edit.filter((n) => n !== 'Lessons_Learnt') }))
+      ? DEPT_ORDER.map((d) => ({ label: meta.departments[d].label, names: meta.departments[d].edit.filter((n) => !['Lessons_Learnt', ...REFERENCE].includes(n)) }))
           .concat([
             { label: 'Learning from what went wrong', names: ['Lessons_Learnt'] },
+            { label: 'Buying from suppliers (admins only)', names: ['RFQs'] },
             { label: 'Payroll and company (admins only)', names: ['Payroll', 'Employees', 'Loans', 'Loan_Payments'] },
-            { label: 'Reference', names: ['Items', 'Package_BOM', 'Employees'] },
+            { label: 'Reference', names: ['Items', 'Package_BOM', 'Employees', ...REFERENCE] },
           ])
       : isAccounts(meta)
       ? [
@@ -42,8 +46,9 @@ export default function TabsPage() {
           { label: 'Your other tabs', names: myTabs(meta, 'edit').filter((n) => !byName.get(n)?.book && !['Payroll'].includes(n)) },
         ]
       : [
-          { label: 'You can add and change', names: myTabs(meta, 'edit') },
-          { label: 'View only (from other departments)', names: myTabs(meta, 'view').filter((n) => !myTabs(meta, 'edit').includes(n)) },
+          { label: 'You can add and change', names: myTabs(meta, 'edit').filter((n) => !REFERENCE.includes(n)) },
+          { label: 'View only (from other departments)', names: myTabs(meta, 'view').filter((n) => !myTabs(meta, 'edit').includes(n) && !REFERENCE.includes(n)) },
+          { label: 'Reference', names: myTabs(meta, 'view').filter((n) => REFERENCE.includes(n)) },
         ]
 
     const badge = (name: string) => {

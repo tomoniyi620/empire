@@ -12,7 +12,7 @@ import { StatusBanner, FormActions } from '../ui'
 import type { FormProps } from './forms'
 import Tagline from '@/components/Tagline'
 import {
-  FinanceApplication, CustomerScheduleC, MouAcceptance, QaqcChecklist, InstallerScheduleC, PoConfirmation, MarketerProfile, LeadForm, MarketerReferralForm,
+  FinanceApplication, GuarantorForm, CustomerScheduleC, MouAcceptance, QaqcChecklist, InstallerScheduleC, PoConfirmation, MarketerProfile, LeadForm, MarketerReferralForm,
   IssueReport, FeedbackForm, SiteAssessmentForm,
 } from './forms'
 
@@ -101,6 +101,7 @@ export default function FormView({ field = false }: { field?: boolean }) {
       <StatusBanner sub={sub} />
       {superEdit && <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">Super admin: change anything below and tap Save changes. The assessment stays finished.</p>}
       {type === 'FINANCE_APPLICATION' && <FinanceApplication {...props} />}
+      {type === 'GUARANTOR_FORM' && <GuarantorForm {...props} />}
       {type === 'SCHEDULE_C_CUSTOMER' && <CustomerScheduleC {...props} />}
       {type === 'MOU_ACCEPTANCE' && <MouAcceptance {...props} />}
       {type === 'QAQC' && <QaqcChecklist {...props} />}

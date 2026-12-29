@@ -12,7 +12,7 @@
   "rcNumber": "RC 1224024",
   "address": "11 Crescent C Close, House 7, Kado Estate, Abuja",
   "phone": "09066059936",
-  "email": "Empireoyop@gmail.com",
+  "email": "info@empireinvestmentsintl.com",
   "bankName": "UBA",
   "accountName": "Empire Investments International Limited",
   "accountNumber": "1018827533",
@@ -309,7 +309,8 @@
     "Lessons_Learnt",
     "Build_Rules",
     "Competitor_Prices",
-    "Prospects"
+    "Prospects",
+    "Guarantors"
    ]
   },
   "FINANCE": {
@@ -324,7 +325,8 @@
     "Misc_Costs",
     "Shutdown_Boxes",
     "Lessons_Learnt",
-    "Technician_Bonuses"
+    "Technician_Bonuses",
+    "Guarantors"
    ],
    "view": [
     "Customers",
@@ -351,7 +353,8 @@
     "Shutdown_Boxes",
     "Lessons_Learnt",
     "Technician_Bonuses",
-    "Supplier_Prices"
+    "Supplier_Prices",
+    "Guarantors"
    ]
   },
   "OPERATIONS": {
@@ -761,6 +764,25 @@
      "type": "select"
     },
     {
+     "key": "tax_id",
+     "label": "Tax ID (NIN for a person, CAC RC number for a company; for e-invoices)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "cash_or_finance",
+     "label": "Cash or finance",
+     "col": "",
+     "input": true,
+     "type": "select",
+     "options": [
+      "Cash",
+      "Finance"
+     ]
+    },
+    {
      "key": "referred_by_marketer",
      "label": "Referred by / marketer",
      "col": "H",
@@ -822,6 +844,46 @@
      "type": "yesno"
     },
     {
+     "key": "standing_order",
+     "label": "Standing order with their bank (bank, amount, start date, reference)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "standing_order_verified",
+     "label": "Standing order verified with the bank?",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "finance_approval",
+     "label": "Manager's finance approval (after the customer and both guarantors are verified)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Approved",
+      "Declined"
+     ]
+    },
+    {
+     "key": "finance_approved_by",
+     "label": "Finance approved by",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
      "key": "date_added",
      "label": "Date added",
      "col": "N",
@@ -872,6 +934,109 @@
       "col": "A"
      },
      "type": "ref"
+    }
+   ]
+  },
+  {
+   "name": "Guarantors",
+   "title": "Guarantors (finance)",
+   "prefix": "GUA-",
+   "digits": 4,
+   "trigger": "full_name",
+   "appOnly": true,
+   "cards": [
+    "full_name",
+    "customer",
+    "guarantor_no",
+    "status"
+   ],
+   "columns": [
+    {
+     "key": "guarantor_id",
+     "label": "Guarantor ID",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "full_name",
+     "label": "Full name",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "customer",
+     "label": "Guarantor for (customer)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Customers",
+      "col": "B"
+     }
+    },
+    {
+     "key": "guarantor_no",
+     "label": "Guarantor 1 or 2",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "1",
+      "2"
+     ]
+    },
+    {
+     "key": "relationship",
+     "label": "Relationship to the customer",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Waiting for their form",
+      "Form sent back",
+      "Verified",
+      "Rejected"
+     ]
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
     }
    ]
   },
@@ -1895,6 +2060,22 @@
      "type": "money"
     },
     {
+     "key": "solarcare_with_deposit_incl_vat",
+     "label": "SolarCare plan, paid before installation (incl. VAT, ₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "upfront_due_incl_vat",
+     "label": "Due before installation, incl. VAT and any SolarCare (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
      "key": "yearly_maintenance",
      "label": "Yearly maintenance (optional for cash; in the loan when financed)",
      "col": "",
@@ -2887,6 +3068,7 @@
       "Instalment",
       "Full payment",
       "Maintenance fee",
+      "SolarCare (extended warranty)",
       "Other",
       "Default charge"
      ],
@@ -3070,6 +3252,27 @@
      "type": "number"
     },
     {
+     "key": "drawer",
+     "label": "Cheque from",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Customer",
+      "Guarantor 1",
+      "Guarantor 2"
+     ]
+    },
+    {
+     "key": "drawer_name",
+     "label": "Name on the cheque",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
      "key": "cheque_no",
      "label": "Cheque no.",
      "col": "E",
@@ -3096,6 +3299,26 @@
      "col": "H",
      "input": true,
      "type": "money"
+    },
+    {
+     "key": "balance_verified",
+     "label": "Account balance verified to cover it?",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "balance_verified_on",
+     "label": "Balance verified on",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
     },
     {
      "key": "status",
@@ -3965,6 +4188,12 @@
       "Cancelled"
      ],
      "type": "select"
+    },
+    {
+     "key": "emailed_to_supplier",
+     "label": "Emailed to supplier",
+     "input": false,
+     "type": "text"
     },
     {
      "key": "receipt_status",
@@ -8641,6 +8870,313 @@
      "col": "R",
      "input": true,
      "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "RFQs",
+   "title": "Requests for quotation (RFQ)",
+   "prefix": "RFQ-",
+   "digits": 4,
+   "trigger": "supplier",
+   "appOnly": true,
+   "cards": [
+    "supplier",
+    "date_issued",
+    "closing_date",
+    "status"
+   ],
+   "columns": [
+    {
+     "key": "rfq_no",
+     "label": "RFQ no.",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text",
+     "id": true
+    },
+    {
+     "key": "date_issued",
+     "label": "Date issued",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "supplier",
+     "label": "Supplier",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Suppliers",
+      "col": "B"
+     }
+    },
+    {
+     "key": "supplier_contact",
+     "label": "Supplier contact person and phone",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "supplier_email",
+     "label": "Supplier email",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "supplier_address",
+     "label": "Supplier address",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "closing_date",
+     "label": "Closing date for quotations",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "closing_time",
+     "label": "Closing time (e.g. 12:00 noon)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "questions_by",
+     "label": "Questions to Empire by",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "empire_contact",
+     "label": "Empire contact person and phone (blank: the company phone)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "status",
+     "label": "Status",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Draft",
+      "Issued",
+      "Returned",
+      "Awarded",
+      "Not awarded",
+      "Cancelled"
+     ]
+    },
+    {
+     "key": "date_returned",
+     "label": "Date the supplier's quotation came back",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "date"
+    },
+    {
+     "key": "prices_include_vat",
+     "label": "Supplier's prices include VAT?",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "Excluded",
+      "Included"
+     ]
+    },
+    {
+     "key": "delivery_cost",
+     "label": "Delivery cost quoted (₦)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "vat_quoted",
+     "label": "VAT quoted (₦)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "lines_total",
+     "label": "Items total quoted (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "quoted_total",
+     "label": "Total quotation value (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "lines_priced",
+     "label": "Lines priced",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "po_no",
+     "label": "Purchase order raised from it",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Purchase_Orders",
+      "col": "A"
+     }
+    },
+    {
+     "key": "notes",
+     "label": "Notes",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    }
+   ]
+  },
+  {
+   "name": "RFQ_Lines",
+   "title": "RFQ lines",
+   "prefix": null,
+   "digits": 4,
+   "trigger": null,
+   "appOnly": true,
+   "parent": [
+    "RFQs",
+    "rfq_no"
+   ],
+   "columns": [
+    {
+     "key": "rfq_no",
+     "label": "RFQ no.",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "RFQs",
+      "col": "A"
+     }
+    },
+    {
+     "key": "line_key",
+     "label": "Line key",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "text",
+     "hidden": true
+    },
+    {
+     "key": "item_code",
+     "label": "Item code (optional)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "ref",
+     "ref": {
+      "sheet": "Items",
+      "col": "A"
+     }
+    },
+    {
+     "key": "description",
+     "label": "Description and minimum specification",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "unit",
+     "label": "Unit",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "select",
+     "options": [
+      "pc",
+      "set",
+      "lot",
+      "m",
+      "roll"
+     ]
+    },
+    {
+     "key": "qty",
+     "label": "Qty",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
+     "key": "brand_model_offered",
+     "label": "Brand, model and warranty offered (supplier)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
+     "key": "unit_price",
+     "label": "Unit price quoted (₦)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "line_total",
+     "label": "Total (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "lead_time_days",
+     "label": "Lead time (days)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
     }
    ]
   }

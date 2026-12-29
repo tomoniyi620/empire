@@ -1,0 +1,423 @@
+{
+ "version": "2026-12-26",
+ "title": "Request for Quotation",
+ "subtitle": "Form RFQ-01 · Supply of solar panels, inverters, batteries and accessories",
+ "defaultLines": [
+  {
+   "description": "Solar panel, Grade A, 620W bifacial. Brands: Jinko, Longi, Aiko, Solar Plus or equal. Warranty: 10 years minimum",
+   "unit": "pc"
+  },
+  {
+   "description": "Inverter, 3 kVA. Brands: SRNE, Mercy View, Itel, C-Worth or equal. Warranty: 1 year minimum",
+   "unit": "pc"
+  },
+  {
+   "description": "Inverter, 5 kVA. Same brands and warranty as the 3 kVA inverter",
+   "unit": "pc"
+  },
+  {
+   "description": "Inverter, 6 kVA. Same brands and warranty as the 3 kVA inverter",
+   "unit": "pc"
+  },
+  {
+   "description": "Inverter, 8 kVA. Same brands and warranty as the 3 kVA inverter",
+   "unit": "pc"
+  },
+  {
+   "description": "Inverter, 10 kVA. Same brands and warranty as the 3 kVA inverter",
+   "unit": "pc"
+  },
+  {
+   "description": "Inverter, 11 kVA. Same brands and warranty as the 3 kVA inverter",
+   "unit": "pc"
+  },
+  {
+   "description": "Inverter, 12 kVA. Same brands and warranty as the 3 kVA inverter",
+   "unit": "pc"
+  },
+  {
+   "description": "Lithium battery, 5 kWh. Brands: C-Worth, Itel or equal. Warranty: 5 years minimum",
+   "unit": "pc"
+  },
+  {
+   "description": "Lithium battery, 10 kWh. Same brands and warranty as the 5 kWh battery",
+   "unit": "pc"
+  },
+  {
+   "description": "Lithium battery, 15 kWh. Same brands and warranty as the 5 kWh battery",
+   "unit": "pc"
+  },
+  {
+   "description": "Lithium battery, 16 kWh. Same brands and warranty as the 5 kWh battery",
+   "unit": "pc"
+  },
+  {
+   "description": "Remote shut-off device, to Empire's specification [attach specification]",
+   "unit": "pc"
+  },
+  {
+   "description": "Parallel kit for two inverters",
+   "unit": "set"
+  },
+  {
+   "description": "DC and AC breakers and isolators (state ratings)",
+   "unit": "lot"
+  },
+  {
+   "description": "Surge protectors, DC and AC",
+   "unit": "lot"
+  },
+  {
+   "description": "Solar cable and MC4 connectors",
+   "unit": "lot"
+  },
+  {
+   "description": "Mounting rails, hooks and clamps",
+   "unit": "set"
+  },
+  {
+   "description": "Earthing and lightning arrester kit",
+   "unit": "set"
+  },
+  {
+   "description": "Distribution board and changeover switch",
+   "unit": "set"
+  },
+  {
+   "description": "Battery rack or stand",
+   "unit": "set"
+  }
+ ],
+ "blocks": [
+  {
+   "table": [
+    [
+     "Request for quotation",
+     ""
+    ],
+    [
+     "RFQ number",
+     "{rfq_no}"
+    ],
+    [
+     "Date issued",
+     "{date_issued}"
+    ],
+    [
+     "Closing date and time for quotations",
+     "{closing}"
+    ],
+    [
+     "Quotation valid for",
+     "At least 30 days from the closing date"
+    ],
+    [
+     "Issued by",
+     "{company}, {rc}"
+    ],
+    [
+     "Empire contact person and phone",
+     "{empire_contact}"
+    ],
+    [
+     "Send quotations to",
+     "{co_email} (subject line: RFQ number and supplier name)"
+    ]
+   ]
+  },
+  {
+   "h": "1. To the supplier"
+  },
+  {
+   "table": [
+    [
+     "Supplier",
+     ""
+    ],
+    [
+     "Supplier name",
+     "{supplier}"
+    ],
+    [
+     "Contact person and phone",
+     "{supplier_contact}"
+    ],
+    [
+     "Email",
+     "{supplier_email}"
+    ],
+    [
+     "Address",
+     "{supplier_address}"
+    ]
+   ]
+  },
+  {
+   "h": "2. Purpose"
+  },
+  {
+   "x": "{company} (\"Empire\") sells solar panel, inverter and battery systems to homes and businesses in Abuja under the \"Own Your Power\" brand, for cash or on a 12-month finance plan. Empire invites you to quote for the supply of the equipment listed in Schedule 1, for delivery to Empire in Abuja."
+  },
+  {
+   "x": "Empire may place an order for all, or part, of the items quoted. Empire is not bound to accept the lowest or any quotation."
+  },
+  {
+   "h": "3. Instructions to suppliers"
+  },
+  {
+   "n": "3.1",
+   "x": "Complete Schedule 1 (price table) and Schedule 3 (supplier information) and sign the declaration in Section 8."
+  },
+  {
+   "n": "3.2",
+   "x": "Quote in Naira (₦). If your price depends on an exchange rate, state the rate and date used and how long the price is held."
+  },
+  {
+   "n": "3.3",
+   "x": "State clearly whether prices include or exclude VAT, import duty, freight and insurance. Quote prices delivered to Empire's premises in Abuja unless you say otherwise."
+  },
+  {
+   "n": "3.4",
+   "x": "Quote for the brand and model you offer. Where Schedule 1 lists brands \"or equal\", give the full specification and datasheet of the equal product."
+  },
+  {
+   "n": "3.5",
+   "x": "Attach manufacturer datasheets, warranty terms and any certificates that apply to the products."
+  },
+  {
+   "n": "3.6",
+   "x": "Send questions to Empire by email before {questions_by}. Empire will send its answers to every supplier who received this RFQ."
+  },
+  {
+   "n": "3.7",
+   "x": "Quotations received after the closing time may not be considered. You bear your own cost of preparing the quotation."
+  },
+  {
+   "h": "4. Items required"
+  },
+  {
+   "x": "The items, specifications and required warranties are in Schedule 1. Schedule 2 shows how Empire's packages are built, so that you can see the mix of panels, inverters and batteries Empire uses."
+  },
+  {
+   "h": "5. Technical and quality requirements"
+  },
+  {
+   "n": "5.1",
+   "x": "All equipment must be new, genuine, unused and in the manufacturer's original sealed packaging."
+  },
+  {
+   "n": "5.2",
+   "x": "Solar panels must be Grade A, 620W bifacial or equal, with a manufacturer warranty of at least 10 years."
+  },
+  {
+   "n": "5.3",
+   "x": "Inverters (3, 6 and 10 kVA) must have a warranty of at least 1 year. Lithium batteries (5, 10 and 15 kWh) must have a warranty of at least 5 years."
+  },
+  {
+   "n": "5.4",
+   "x": "Inverters and batteries must work together without special modification. Say which communication protocol the battery uses and whether parallel operation of two inverters is supported."
+  },
+  {
+   "n": "5.5",
+   "x": "Every panel, inverter and battery must carry a visible serial number. The packing list and delivery note must list the serial numbers of each unit, because Empire records them in the Installed Equipment Record for each customer."
+  },
+  {
+   "n": "5.6",
+   "x": "Warranty must be honoured in Nigeria. Say where warranty claims are handled, how long a replacement takes, and who pays freight on a warranty return."
+  },
+  {
+   "n": "5.7",
+   "x": "Supply installation manuals, datasheets and wiring diagrams with the equipment, and say whether you offer product training to Empire's technicians."
+  },
+  {
+   "h": "6. Delivery requirements"
+  },
+  {
+   "n": "6.1",
+   "x": "Deliver to {company}, {co_address}, or to another place in Abuja that Empire confirms in writing."
+  },
+  {
+   "n": "6.2",
+   "x": "Deliver in the batches and on the dates in the Delivery Schedule that Empire will agree with the successful supplier. State the earliest dates you can deliver each item and whether you can supply in batches."
+  },
+  {
+   "n": "6.3",
+   "x": "Pack goods to avoid damage in transit. Each delivery must come with a delivery note and packing list."
+  },
+  {
+   "n": "6.4",
+   "x": "Empire will inspect goods on delivery. Goods that are damaged, incomplete or not as ordered may be rejected, and the supplier shall replace them at its own cost within the time agreed."
+  },
+  {
+   "h": "7. Payment terms and evaluation"
+  },
+  {
+   "n": "7.1",
+   "x": "Terms Empire asks for: 70% on release or dispatch of the goods, and 30% within 30 days after delivery. Say whether you accept these terms or what you propose instead."
+  },
+  {
+   "n": "7.2",
+   "x": "Empire will compare quotations on:"
+  },
+  {
+   "table": [
+    [
+     "Criterion",
+     "What Empire looks at"
+    ],
+    [
+     "Price and total cost",
+     "Delivered price, VAT, duty, freight, insurance, exchange-rate terms"
+    ],
+    [
+     "Quality and brand",
+     "Grade, brand reputation, datasheets and certificates"
+    ],
+    [
+     "Warranty and support",
+     "Warranty length, claims handling in Nigeria, replacement time"
+    ],
+    [
+     "Delivery",
+     "Lead time, ability to deliver in batches, reliability"
+    ],
+    [
+     "Payment terms",
+     "Deposit needed and credit offered"
+    ],
+    [
+     "Supplier standing",
+     "Years trading, references, authorised dealer status, experience with similar orders"
+    ]
+   ]
+  },
+  {
+   "h": "8. Supplier declaration"
+  },
+  {
+   "x": "We confirm that the information in our quotation is true, that the prices are valid for the period stated, and that we will supply the goods quoted on the terms stated if Empire accepts. We confirm that we have not offered or given, and will not offer or give, any improper payment or gift in connection with this RFQ. We will keep Empire's information in this RFQ confidential."
+  },
+  {
+   "table": [
+    [
+     "",
+     "Supplier",
+     "Empire (received by)"
+    ],
+    [
+     "Name",
+     "",
+     ""
+    ],
+    [
+     "Title",
+     "",
+     ""
+    ],
+    [
+     "Signature",
+     "",
+     ""
+    ],
+    [
+     "Date",
+     "",
+     ""
+    ]
+   ],
+   "widths": [
+    1.2,
+    3,
+    3
+   ]
+  },
+  {
+   "x": "Terms: This RFQ is an invitation to quote and is not an offer or a contract. Empire may negotiate with any supplier, change the quantities, or cancel the RFQ without liability. Any order will be made in writing and is governed by the laws of the Federal Republic of Nigeria."
+  },
+  {
+   "h": "SCHEDULE 1: Items required and price table"
+  },
+  {
+   "x": "Empire completes the description and quantity columns. The supplier completes the remaining columns. Prices in ₦; state whether they include VAT: {vat_box}."
+  },
+  {
+   "table": "items",
+   "widths": [
+    0.5,
+    4,
+    0.7,
+    0.6,
+    2.4,
+    1.4,
+    1.4,
+    0.9
+   ]
+  },
+  {
+   "b": "Total quotation value (₦): {lines_total}   Delivery cost (₦): {delivery_cost}   VAT (₦): {vat_quoted}"
+  },
+  {
+   "h": "SCHEDULE 2: How Empire's packages are built (for reference)"
+  },
+  {
+   "table": "packages",
+   "widths": [
+    2.2,
+    1.4,
+    1.4,
+    1.4
+   ]
+  },
+  {
+   "h": "SCHEDULE 3: Supplier information"
+  },
+  {
+   "table": [
+    [
+     "Supplier information",
+     ""
+    ],
+    [
+     "Registered company name and RC no.",
+     ""
+    ],
+    [
+     "Tax identification no. and VAT registration",
+     ""
+    ],
+    [
+     "Year started trading",
+     ""
+    ],
+    [
+     "Registered address and warehouse address",
+     ""
+    ],
+    [
+     "Authorised dealer or distributor of (brands)",
+     ""
+    ],
+    [
+     "Brands and models offered",
+     ""
+    ],
+    [
+     "Warranty claims contact in Nigeria",
+     ""
+    ],
+    [
+     "Two trade references (name, company, phone)",
+     ""
+    ],
+    [
+     "Recent similar supplies (customer, items, date)",
+     ""
+    ],
+    [
+     "Documents attached",
+     "[ ] CAC certificate  [ ] Tax clearance  [ ] Dealer authorisation  [ ] Datasheets  [ ] Warranty terms  [ ] Product certificates"
+    ]
+   ]
+  }
+ ]
+}

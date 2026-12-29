@@ -55,7 +55,7 @@ export function isStaff(user: AuthUser | null): boolean {
   return user?.role === 'STAFF'
 }
 
-export const PORTAL_ROLES = ['CUSTOMER', 'TECHNICIAN', 'SUPPLIER', 'MARKETER', 'AUTO_CUSTOMER', 'AUTO_CLIENT', 'AUTO_VENDOR', 'AUTO_MARKETER']
+export const PORTAL_ROLES = ['CUSTOMER', 'TECHNICIAN', 'SUPPLIER', 'MARKETER', 'AUTO_CUSTOMER', 'AUTO_CLIENT', 'AUTO_VENDOR', 'AUTO_MARKETER', 'GUARANTOR']
 
 /** Staff and admins who still have a temporary password go to the welcome page first (the super admin never does). */
 export function needsWelcome(user: { role?: string; mustChangePassword?: boolean } | null): boolean {

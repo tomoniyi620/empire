@@ -19,6 +19,7 @@ public class ActivityLog {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})  // the lazy login loads as plain JSON
     private User user;
 
     @Enumerated(EnumType.STRING)

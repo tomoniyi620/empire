@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { errorMessage, fmtMoney, getMeta, saveSettings } from '@/lib/ops'
 import { BooksCard } from '@/components/ops/AccountsPanel'
 import RenameEverywhere from '@/components/ops/RenameEverywhere'
+import MailboxAdmin from '@/components/mail/MailboxAdmin'
 
 type Field = { key: string; label: string; kind: 'text' | 'number' | 'percent' | 'yesno' | 'date' }
 
@@ -22,7 +23,7 @@ const GROUPS: { title: string; fields: Field[] }[] = [
       { key: 'apr', label: 'Interest rate per year (reducing balance)', kind: 'percent' },
       { key: 'termMonths', label: 'Standard loan term (months)', kind: 'number' },
       { key: 'maintInLoan', label: 'Add year-1 maintenance to the financed amount', kind: 'yesno' },
-      { key: 'loanSimulator', label: 'Show the loan simulator on the Tools tab (No hides it and its "Finance this" button; saves at once)', kind: 'yesno' },
+      { key: 'loanSimulator', label: 'Show the loan simulator on the Tools tab (No hides it and its "Finance this" button; saves at once). Always shown while Customer financing is on in Site Settings', kind: 'yesno' },
       { key: 'referralPct', label: 'Referral commission and bonus: rate on a referrer\'s first sales', kind: 'percent' },
       { key: 'referralTier2From', label: 'Referral: second rate starts when their sales total reaches (₦)', kind: 'number' },
       { key: 'referralPct2', label: 'Referral: second rate', kind: 'percent' },
@@ -283,6 +284,7 @@ export default function SettingsPage() {
       <button type="submit" disabled={saving} className="btn-gold w-full">{saving ? 'Saving…' : 'Save settings'}</button>
     </form>
     <RenameEverywhere />
+    <div className="mt-5"><MailboxAdmin /></div>
     </>
   )
 }
