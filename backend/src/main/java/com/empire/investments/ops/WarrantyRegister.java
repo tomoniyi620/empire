@@ -170,6 +170,11 @@ public class WarrantyRegister {
                     "Thank you for choosing Empire. Your system was installed on " + installed + " and " + units + " item" + (units == 1 ? " is" : "s are")
                             + " now on our warranty register" + (ew.isEmpty() ? "" : ", with your " + String.join(" and ", ew))
                             + ". We will check in with you over the coming weeks. Questions? Call or chat 09066059936.", "/portal/");
+            // Finance and Sales: the job is done (a financed sale's instalments and shutdown box; the customer's thank-you call)
+            notifier.send(notifier.staffOf(List.of(User.Department.FINANCE, User.Department.SALES), true), null, "Installation complete: " + str(wo, "customer"),
+                    "Work order " + woNo + (has(wo, "sale_id") ? " (sale " + str(wo, "sale_id") + ")" : "") + " was installed on " + installed + "."
+                            + " Finance: for a financed sale, check the instalment dates and the shutdown box. Sales: call to thank the customer and ask for referrals.",
+                    "/staff/sheet/?s=Work_Orders&k=" + woNo);
         }
         // the units are installed now
         for (Map<String, Object> u : d.getOrDefault("Inventory", List.of())) {

@@ -1,7 +1,7 @@
 'use client'
 import { useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { FileText, Paperclip, Trash2 } from 'lucide-react'
+import { Camera, FileText, Paperclip, Trash2 } from 'lucide-react'
 import ClearDate from '@/components/ClearDate'
 import { errorMessage } from '@/lib/ops'
 import { markPasswordChanged } from '@/lib/auth'
@@ -90,11 +90,14 @@ export function StatusBanner({ sub }: { sub?: Submission | null }) {
 
 /** Upload one kind of document; shows what is already uploaded. */
 export function DocUpload({
-  docType, label, docs, onChange, submissionId, disabled, required, accept = 'application/pdf,image/*',
+  docType, label, docs, onChange, submissionId, disabled, required, accept = 'application/pdf,image/*', camera = false,
 }: {
   docType: string; label: string; docs: PortalDoc[]; onChange: () => void; submissionId?: number | null; disabled?: boolean; required?: boolean; accept?: string
+  /** Also a Take photo button: opens the camera on a phone or tablet (Upload still picks saved pictures). */
+  camera?: boolean
 }) {
   const ref = useRef<HTMLInputElement>(null)
+  const cam = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const mine = docs.filter((d) => d.docType === docType)
 
@@ -130,13 +133,22 @@ export function DocUpload({
           {mine.length > 0 && <span className="ml-1 text-green-700">✓</span>}
         </span>
         {!disabled && (
-          <>
+          <span className="flex items-center gap-1.5">
+            {camera && (
+              <>
+                <button type="button" onClick={() => cam.current?.click()} disabled={busy}
+                  className="flex items-center gap-1 text-xs border border-gray-300 rounded px-2 py-1 bg-white">
+                  <Camera size={13} /> Take photo
+                </button>
+                <input ref={cam} type="file" accept="image/*" capture="environment" className="hidden" onChange={pick} />
+              </>
+            )}
             <button type="button" onClick={() => ref.current?.click()} disabled={busy}
               className="flex items-center gap-1 text-xs border border-gray-300 rounded px-2 py-1 bg-white">
               <Paperclip size={13} /> {busy ? 'Uploading…' : mine.length ? 'Add more' : 'Upload'}
             </button>
             <input ref={ref} type="file" accept={accept} multiple className="hidden" onChange={pick} />
-          </>
+          </span>
         )}
       </div>
       {mine.length > 0 && (

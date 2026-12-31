@@ -134,14 +134,16 @@ public class SalesAgreement {
 
     static Terms terms(Map<String, Object> quote, JsonNode settings) {
         double maint = num(quote, "maintenance_price_excl_vat");
+        // maintenance years prepaid after the first are paid upfront, outside the loan
+        double extra = num(quote, "maintenance_extra_years_excl_vat");
         double cash = num(quote, "subtotal_excl_vat");
-        double net = cash - maint;
+        double net = cash - maint - extra;
         double deposit = Math.round(net * settings.path("minDeposit").asDouble(0.6));
         double financedAmt = net - deposit + maint;
         int term = Math.max(1, settings.path("termMonths").asInt(12));
         double r = settings.path("apr").asDouble(0.25) / 12;
         double inst = Math.round(r == 0 ? financedAmt / term : financedAmt * r * Math.pow(1 + r, term) / (Math.pow(1 + r, term) - 1));
-        double total = deposit + inst * term;
+        double total = deposit + extra + inst * term;
         return new Terms(cash, deposit, financedAmt, term, inst, total, total - cash);
     }
 
@@ -248,7 +250,9 @@ public class SalesAgreement {
         rows.add(List.of("Amount financed", money(t.financed())));
         rows.add(List.of("Instalments", t.term() + " monthly"));
         rows.add(List.of("Monthly payment", money(t.instalment())));
-        rows.add(List.of("Total payable (deposit plus instalments)", money(t.total())));
+        double extra = num(quote, "maintenance_extra_years_excl_vat");
+        if (extra > 0) rows.add(List.of("Yearly maintenance, years 2 to " + com.empire.investments.ops.OpsCalculator.maintYears(quote) + ", prepaid with the deposit", money(extra)));
+        rows.add(List.of(extra > 0 ? "Total payable (deposit, prepaid maintenance and instalments)" : "Total payable (deposit plus instalments)", money(t.total())));
         rows.add(List.of("Credit charge (total payable minus cash price)", money(t.credit())));
         rows.add(List.of("VAT, payable in full with the deposit", money(num(quote, "vat"))));
         // the SolarCare plan on a financed order is paid in full with the deposit (its VAT is in the VAT line)

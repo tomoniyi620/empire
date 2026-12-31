@@ -98,7 +98,8 @@ public class OpsController {
             // the system's price: the total less year-1 maintenance and any extended warranty (with their VAT)
             double vatRate = service.settings().path("vatRate").asDouble(0.075);
             double system = OpsCalculator.num(q, "total_incl_vat")
-                    - (OpsCalculator.num(q, "maintenance_price_excl_vat") + OpsCalculator.num(q, "warranty_price_excl_vat")) * (1 + vatRate);
+                    - (OpsCalculator.num(q, "maintenance_price_excl_vat") + OpsCalculator.num(q, "maintenance_extra_years_excl_vat")
+                       + OpsCalculator.num(q, "warranty_price_excl_vat")) * (1 + vatRate);
             return RunningCosts.build(d, service.settings(), Math.round(system), OpsCalculator.str(q, "assessment_id"),
                     OpsCalculator.str(q, "running_costs"), OpsCalculator.num(q, "maintenance_price_excl_vat"));
         }

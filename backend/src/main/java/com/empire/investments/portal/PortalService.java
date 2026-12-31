@@ -208,6 +208,15 @@ public class PortalService {
         }
         notifier.send(notifier.staffOf(dep, true), u.getUsername(), title, body,
                 staffBase(roleOrNull(roleOf(p))) + "/portal/review/?id=" + p.getId());
+        // the technician recorded the installed equipment: the customer is asked to check it and sign their Schedule C
+        if (p.getType() == Type.SCHEDULE_C_INSTALLER && p.getRefKey() != null && !p.getRefKey().isBlank()) {
+            Map<String, Object> wo = first(ops.computedAll().get("Work_Orders"), "wo_no", p.getRefKey());
+            String customer = wo == null ? "" : s(wo, "customer");
+            if (!customer.isEmpty())
+                notifier.send(notifier.portalOf(User.Role.CUSTOMER, customer), null, "Please sign your Schedule C",
+                        "Your installation (" + p.getRefKey() + ") is recorded. Check the equipment installed and sign your Schedule C in your portal.",
+                        "/portal/form/?t=SCHEDULE_C_CUSTOMER&ref=" + java.net.URLEncoder.encode(p.getRefKey(), java.nio.charset.StandardCharsets.UTF_8));
+        }
     }
 
     /** The person who sent a form hears that it was approved or sent back. */

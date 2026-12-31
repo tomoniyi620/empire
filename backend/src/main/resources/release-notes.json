@@ -1,5 +1,33 @@
 [
  {
+  "version": "2026-12-31d",
+  "date": "2026-12-31",
+  "title": "Everyone is told when it is their turn: 10 hand-offs added",
+  "notes": [
+   "Site assessments: the technician and the staff assessor are told when an assessment is cancelled, and everyone is told when only the time changes.",
+   "Quote accepted: a cash sale now says to collect the full payment (a finance sale: the deposit, then the installation is authorised).",
+   "Finance approved: Sales is told as well as Finance.",
+   "Supplier payments: Finance is told when a purchase order that needs a supplier deposit is sent, and each morning gets a list of supplier deposits unpaid and balances due within 3 days or late.",
+   "Work orders: the customer is told their installation date when it is set or moved; the technician is told when the dates change or the job is cancelled.",
+   "Schedule C: when the technician records the installed equipment, the customer is asked to check it and sign their Schedule C.",
+   "Installation complete: Finance and Sales are told (instalments and shutdown box for a financed sale; the thank-you call).",
+   "Purchase order cancelled after it was sent: the supplier is told not to supply it (portal notice and email).",
+   "Service requests sent to the supplier under warranty: the item's supplier is told it is coming, with the fault and any RMA number."
+  ]
+ },
+ {
+  "version": "2026-12-31c",
+  "date": "2026-12-31",
+  "title": "Customers told about invoices and receipts; updated POs reach the supplier; prepaid maintenance years",
+  "notes": [
+   "Customers now get a notice in their portal (and on their phone, and by email when their record has an email address) when an invoice is ready and when their payment is confirmed, with the receipt in Documents. An invoice is sent 10 minutes after its last change, so it goes with its full total.",
+   "Purchase orders: a change to a sent order (its lines, quantities, prices, delivery date or address, notes) now reaches the supplier: the copy in their portal is replaced, they get a notice, and the updated order is emailed to them, 5 minutes after the last change.",
+   "Quotations and the Custom quote builder: choose how many years of yearly maintenance and tech support the customer prepays (1 to 10, same fee each year). Years after the first are added to the quote; on a finance deal they are paid with the deposit, and year 1 stays in the loan. The sale, invoice, agreement and Maintenance tab follow it.",
+   "Site assessment (onsite): Photos and notes now has a Take photo button, as well as Upload.",
+   "A deleted site assessment's or work order's number is no longer given to a new one, so a new record never shows an old record's draft, photos or label reads."
+  ]
+ },
+ {
   "version": "2026-12-31b",
   "date": "2026-12-31",
   "title": "Greetings by the time of day; technician and supplier names matched",

@@ -46,6 +46,7 @@ export default function QuoteBuilderPage() {
   const [markupPct, setMarkupPct] = useState('')
   const [maintFee, setMaintFee] = useState('')
   const [maint, setMaint] = useState('No')
+  const [maintYears, setMaintYears] = useState('1')
   const [wPlan, setWPlan] = useState('')
   const [wYears, setWYears] = useState('5')
   const [overrides, setOverrides] = useState<Record<string, string>>({})
@@ -65,13 +66,13 @@ export default function QuoteBuilderPage() {
     inverter: inv, inverters: Number(nInv) || 0, battery: bat, batteries: Number(nBat) || 0,
     solar, panel, panels: nPanels, vat,
     markup: markupPct.trim() === '' ? '' : Number(markupPct) / 100,
-    maintFee, maintenance: maint,
+    maintFee, maintenance: maint, maintenanceYears: Number(maintYears) || 1,
     ownInverter: ownInv, ownBattery: ownBat, ownPanels: solar === 'Yes' && ownPanels,
     ...(installFee.trim() ? { installFee: Number(installFee) } : {}),
     warrantyPlan: wPlan, warrantyYears: wPlan === 'Prepaid' ? Number(wYears) || 0 : '',
     overrides: Object.fromEntries(Object.entries(overrides).filter(([, v]) => v.trim() !== '')),
     extras: extras.filter((e) => e.code.trim() && Number(e.qty) > 0).map((e) => ({ code: e.code.trim(), qty: Number(e.qty) })),
-  }), [inv, nInv, bat, nBat, solar, panel, nPanels, vat, markupPct, maintFee, maint, wPlan, wYears, overrides, extras, ownInv, ownBat, ownPanels, installFee])
+  }), [inv, nInv, bat, nBat, solar, panel, nPanels, vat, markupPct, maintFee, maint, maintYears, wPlan, wYears, overrides, extras, ownInv, ownBat, ownPanels, installFee])
 
   // recalculate shortly after typing stops
   const [debounced, setDebounced] = useState(input)
@@ -86,7 +87,10 @@ export default function QuoteBuilderPage() {
   })
   const r: CqResult | undefined = ready ? res : undefined
   const admin = !!r?.showsCosts
-  const finUpfront = r ? r.pricing.minDeposit + r.pricing.vat + (r.pricing.warranty != null ? r.pricing.warranty + (r.pricing.warrantyVat ?? 0) : 0) : 0
+  // years 2 to N of maintenance, prepaid (cash: with the sale when chosen; finance: with the deposit)
+  const mExtra = r && (r.pricing.maintYears ?? 1) > 1 ? (r.pricing.maintExtra ?? 0) + (r.pricing.maintExtraVat ?? 0) : 0
+  const mYearsLabel = `years 2 to ${r?.pricing.maintYears ?? 1}, prepaid`
+  const finUpfront = r ? r.pricing.minDeposit + r.pricing.vat + mExtra + (r.pricing.warranty != null ? r.pricing.warranty + (r.pricing.warrantyVat ?? 0) : 0) : 0
   const warrantyName = r?.pricing.warrantyPlan === 'Annual' ? 'annual plan (year 1)' : `${r?.pricing.warrantyYears}-year prepaid`
 
   // saving as a quotation
@@ -265,6 +269,12 @@ export default function QuoteBuilderPage() {
             </select>
             <span className="block text-[10px] text-gray-500 mt-0.5">Optional for cash. Always included in a finance deal.</span>
           </label>
+          <label><span className={label}>Maintenance years prepaid</span>
+            <select value={maintYears} onChange={(e) => setMaintYears(e.target.value)} className={field}>
+              {Array.from({ length: 10 }, (_, k) => String(k + 1)).map((y) => <option key={y} value={y}>{y === '1' ? '1 year (year 1 only)' : `${y} years`}</option>)}
+            </select>
+            <span className="block text-[10px] text-gray-500 mt-0.5">Same fee each year. Years after the first are paid upfront (finance: with the deposit).</span>
+          </label>
           <label><span className={label}>Extended warranty (Solarcare)</span>
             <select value={wPlan} onChange={(e) => setWPlan(e.target.value)} className={field}>
               <option value="">None</option>
@@ -326,11 +336,12 @@ export default function QuoteBuilderPage() {
                   {r.pricing.maintChosen
                     ? <Row k="Yearly maintenance and tech support, year 1 (incl. VAT)" v={fmtMoney(r.pricing.maintFee + (r.pricing.maintVat ?? 0))} />
                     : <Row k="Yearly maintenance and tech support" v="Not chosen" />}
+                  {r.pricing.maintChosen && mExtra > 0 && <Row k={`Yearly maintenance and tech support, ${mYearsLabel} (incl. VAT)`} v={fmtMoney(mExtra)} />}
                   {r.pricing.warranty != null && (
                     <Row k={`Extended warranty: ${warrantyName} (incl. VAT)`} v={fmtMoney(r.pricing.warranty + (r.pricing.warrantyVat ?? 0))} />
                   )}
                   <Row k="Total to pay" bold v={fmtMoney(r.pricing.priceInclVat
-                    + (r.pricing.maintChosen ? r.pricing.maintFee + (r.pricing.maintVat ?? 0) : 0)
+                    + (r.pricing.maintChosen ? r.pricing.maintFee + (r.pricing.maintVat ?? 0) + mExtra : 0)
                     + (r.pricing.warranty != null ? r.pricing.warranty + (r.pricing.warrantyVat ?? 0) : 0))} />
                 </dl>
               </div>
@@ -340,6 +351,7 @@ export default function QuoteBuilderPage() {
                   <Row k="System price excl. VAT" v={fmtMoney(r.pricing.cashPrice)} />
                   <Row k="Minimum deposit" v={fmtMoney(r.pricing.minDeposit)} bold />
                   <Row k={`Yearly maintenance and tech support, year 1${r.pricing.maintInLoan ? ' (in the loan)' : ''}`} v={fmtMoney(r.pricing.maintFee)} />
+                  {mExtra > 0 && <Row k={`Yearly maintenance and tech support, ${mYearsLabel} (incl. VAT, paid with the deposit)`} v={fmtMoney(mExtra)} />}
                   <Row k="Amount financed" v={fmtMoney(r.pricing.financed)} />
                   <Row k={`Monthly instalment × ${r.pricing.term}`} v={fmtMoney(r.pricing.monthly)} bold />
                   {r.pricing.warranty != null && (

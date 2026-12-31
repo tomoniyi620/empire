@@ -82,6 +82,94 @@ public class PoSender {
      * becomes Sent (the print page's button).
      */
     public Result send(String id, String by, byte[] pdf, boolean markSent) {
+        return send(id, by, pdf, markSent, false);
+    }
+
+    /** Orders changed since they were sent (PO number -> who changed it and when): resent once left alone a while. */
+    private final Map<String, Object[]> changed = new java.util.concurrent.ConcurrentHashMap<>();
+    static final long QUIET_MS = 5 * 60 * 1000L;
+    /** What the supplier is sent again for: the order's own details and its lines (not receiving, payments or delivery). */
+    static final List<String> PO_FIELDS = List.of("po_date", "expected_delivery", "quote_no", "deliver_to", "delivery_address_typed", "delivery_state", "notes");
+    static final List<String> LINE_FIELDS = List.of("po_no", "item_code", "size", "brand_model_ordered", "qty_ordered", "unit_cost_override",
+            "supplier_charges_vat", "vat_override", "notes");
+    /** The states in which the supplier has the order: a change there is sent to them again. */
+    static final Set<String> WITH_SUPPLIER = Set.of("sent", "confirmed", "backlogged");
+
+    /** Whether a save changed what the supplier was sent. */
+    static boolean changes(List<String> fields, Map<String, Object> before, Map<String, Object> now) {
+        if (before.isEmpty()) return true;
+        for (String f : fields) if (!PurchaseOrderPdf.s(before, f).equals(PurchaseOrderPdf.s(now, f))) return true;
+        return false;
+    }
+
+    /** A sent order (or one of its lines) was changed: the supplier gets the updated order once it is left alone for 5 minutes. */
+    public void changed(String poNo, String by) {
+        if (poNo == null || poNo.isBlank()) return;
+        changed.put(poNo.trim(), new Object[]{by, System.currentTimeMillis()});
+    }
+
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 60_000, initialDelay = 60_000)
+    public void sendChanged() {
+        long now = System.currentTimeMillis();
+        for (Map.Entry<String, Object[]> e : new ArrayList<>(changed.entrySet())) {
+            if (now - (long) e.getValue()[1] < QUIET_MS || !changed.remove(e.getKey(), e.getValue())) continue;
+            String poNo = e.getKey(), by = String.valueOf(e.getValue()[0]);
+            worker.submit(() -> {
+                try {
+                    Map<String, Object> po = service.computedAll().getOrDefault(SHEET, List.of()).stream()
+                            .filter(r -> poNo.equalsIgnoreCase(PurchaseOrderPdf.s(r, "po_no")) || poNo.equals(r.get("_key"))).findFirst().orElse(null);
+                    if (po == null || !WITH_SUPPLIER.contains(PurchaseOrderPdf.s(po, "order_state").toLowerCase(Locale.ROOT))) return;
+                    String key = String.valueOf(po.get("_key"));
+                    Result r = fresh.execute(s -> send(key, by, null, false, true));
+                    if (r != null) notifier.send(Set.of(by), null, (r.emailed() ? "Updated order emailed: " : "Updated order not emailed: ") + poNo,
+                            r.message(), "/staff/sheet/?s=" + SHEET + "&k=" + key);
+                } catch (Exception x) {
+                    log.warn("Updated purchase order {} not sent: {}", poNo, x.toString());
+                }
+            });
+        }
+    }
+
+    /**
+     * Tells a supplier something (portal notice, and email when their record has an address), after the save is
+     * committed, in the background. A test record (testRecord) only ever reaches a test supplier.
+     */
+    public void tellSupplier(String supplier, boolean testRecord, String title, String body, String subject, String by) {
+        if (supplier == null || supplier.isBlank()) return;
+        Runnable go = () -> worker.submit(() -> {
+            try {
+                if (testRecord && !service.testRow("Suppliers", "supplier_name", supplier)) return;
+                Map<String, Object> sup = service.computedAll().getOrDefault("Suppliers", List.of()).stream()
+                        .filter(r -> supplier.equalsIgnoreCase(PurchaseOrderPdf.s(r, "supplier_name"))).findFirst().orElse(null);
+                if (sup == null) return;
+                notifier.send(notifier.portalOf(User.Role.SUPPLIER, supplier), null, title, body, "/portal/?as=SUPPLIER");
+                String to = PurchaseOrderPdf.s(sup, "email");
+                if (!EmailService.validAddress(to)) return;
+                String contact = PurchaseOrderPdf.s(sup, "contact_person");
+                String phone = service.settings().path("phone").asText("09066059936");
+                String err = email.send(EmailService.Topic.SUPPORT, to, subject, "Good day" + (contact.isEmpty() ? "" : " " + contact) + ",\n\n" + body
+                        + "\n\nQuestions? Call " + phone + ".\n\nThank you,\nEmpire International Limited\n" + MarketingDocs.MOTTO, List.of());
+                if (err != null) log.info("Email to supplier {} not sent: {}", supplier, err);
+            } catch (Exception e) {
+                log.warn("Notice to supplier {} failed: {}", supplier, e.toString());
+            }
+        });
+        if (TransactionSynchronizationManager.isSynchronizationActive())
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { go.run(); }
+            });
+        else go.run();
+    }
+
+    /** A sent order was cancelled: the supplier is told not to supply it. */
+    public void cancelled(String poNo, String supplier, String by) {
+        tellSupplier(supplier, service.testRow(SHEET, "po_no", poNo), "Purchase order " + poNo + " cancelled",
+                "Empire International Limited has cancelled purchase order " + poNo + ". Please do not supply or deliver it."
+                        + " If you have already dispatched anything, please call us.", "Purchase order " + poNo + " cancelled", by);
+    }
+
+    /** updated: the order was changed after it was sent (the supplier is told it replaces the copy sent before). */
+    public Result send(String id, String by, byte[] pdf, boolean markSent, boolean updated) {
         Map<String, List<Map<String, Object>>> d = service.computedAll();
         Map<String, Object> po = d.getOrDefault(SHEET, List.of()).stream()
                 .filter(r -> id.equals(r.get("_key")) || id.equalsIgnoreCase(PurchaseOrderPdf.s(r, "po_no"))).findFirst().orElse(null);
@@ -116,8 +204,12 @@ public class PoSender {
         Set<String> portal = notifier.portalOf(User.Role.SUPPLIER, supplier);
         String inPortal = portal.isEmpty() ? "; no portal login is linked to " + supplier + ", so no portal notice"
                 : "; portal notice to " + String.join(", ", portal);
-        notifier.send(portal, null, "New purchase order " + poNo,
-                "Empire International Limited sent you purchase order " + poNo + ". Open your portal to see it and confirm.", "/portal/?as=SUPPLIER");
+        if (updated)
+            notifier.send(portal, null, "Purchase order " + poNo + " updated",
+                    "Empire International Limited changed purchase order " + poNo + ". Open your portal to see the updated order (it replaces the one sent before) and confirm.", "/portal/?as=SUPPLIER");
+        else
+            notifier.send(portal, null, "New purchase order " + poNo,
+                    "Empire International Limited sent you purchase order " + poNo + ". Open your portal to see it and confirm.", "/portal/?as=SUPPLIER");
 
         String to = PurchaseOrderPdf.s(sup, "email");
         if (!EmailService.validAddress(to))
@@ -127,15 +219,16 @@ public class PoSender {
         String expected = PurchaseOrderPdf.date(PurchaseOrderPdf.s(po, "expected_delivery"));
         String phone = service.settings().path("phone").asText("09066059936");
         String text = "Good day" + (contact.isEmpty() ? "" : " " + contact) + ",\n\n"
-                + "Please find attached purchase order " + poNo + " from Empire International Limited"
+                + "Please find attached " + (updated ? "the updated purchase order " : "purchase order ") + poNo + " from Empire International Limited"
                 + (PurchaseOrderPdf.money(po.get("total_incl_vat")).isEmpty() ? "" : ", total " + PurchaseOrderPdf.money(po.get("total_incl_vat")) + " including VAT") + ".\n"
                 + (expected.isEmpty() ? "" : "Expected delivery: " + expected + ".\n")
+                + (updated ? "This updated order replaces the copy we sent you before.\n" : "")
                 + "\nPlease confirm the order by replying to this email, or call " + phone + ".\n\n"
                 + "Thank you,\nEmpire International Limited\n" + MarketingDocs.MOTTO;
-        String err = email.send(EmailService.Topic.SUPPORT, to, "Purchase order " + poNo + " from Empire International Limited", text,
+        String err = email.send(EmailService.Topic.SUPPORT, to, (updated ? "Updated purchase order " : "Purchase order ") + poNo + " from Empire International Limited", text,
                 List.of(new EmailService.Attachment(file, pdf, "application/pdf")));
         if (err != null) return record(key, poNo, by, false, "Not emailed to " + to + ": " + err + inPortal, markSent);
-        return record(key, poNo, by, true, "Emailed to " + to + " on " + LocalDateTime.now(LAGOS).format(WHEN) + " by " + name(by) + inPortal, markSent);
+        return record(key, poNo, by, true, (updated ? "Updated order emailed to " : "Emailed to ") + to + " on " + LocalDateTime.now(LAGOS).format(WHEN) + " by " + name(by) + inPortal, markSent);
     }
 
     private Result record(String key, String poNo, String by, boolean ok, String msg, boolean markSent) {

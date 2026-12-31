@@ -82,6 +82,7 @@ public class CustomQuote {
             boolean fin = "Financed".equalsIgnoreCase(str(q, "sale_type"));
             head.put("yearly_maintenance", fin || Boolean.TRUE.equals(pr.get("maintChosen")) ? "Yes" : "No");
             if (num(pr, "maintFee") > 0) head.put("maintenance_fee_override", pr.get("maintFee"));
+            if (num(pr, "maintYears") > 1 && "Yes".equals(head.get("yearly_maintenance"))) head.put("maintenance_years", (int) num(pr, "maintYears"));
             if (!has(head, "quote_date")) head.put("quote_date", LocalDate.now(ZoneId.of("Africa/Lagos")).toString());
             if (!has(head, "status")) head.put("status", "Draft");
             head.put("notes", (has(q, "notes") ? str(q, "notes") + "\n" : "") + r.get("summary"));
@@ -281,6 +282,11 @@ public class CustomQuote {
         double maintVat = round0(maint * vatRate);  // the saved quote always adds VAT on maintenance
         pricing.put("maintChosen", maintChosen);
         pricing.put("maintVat", maintVat);
+        // extra years of maintenance prepaid (same fee each year): cash pays them with the sale, finance with the deposit
+        int maintYears = Math.max(1, Math.min(10, (int) num(in, "maintenanceYears")));
+        pricing.put("maintYears", maintYears);
+        pricing.put("maintExtra", maint * (maintYears - 1));
+        pricing.put("maintExtraVat", round0(maint * (maintYears - 1) * vatRate));
         pricing.put("vatSuspended", vatSuspended);
         // optional Solarcare extended warranty: a separate quote line, priced on the system's cash price (as a Custom quote)
         String wPlan = str(in, "warrantyPlan");

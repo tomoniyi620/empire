@@ -1749,8 +1749,24 @@
      "type": "money"
     },
     {
+     "key": "maintenance_years",
+     "label": "Maintenance years prepaid (1-10, blank = 1; years after the first are paid upfront)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
      "key": "maintenance_price_excl_vat",
      "label": "Yearly maintenance, year 1, excl. VAT (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
+     "type": "money"
+    },
+    {
+     "key": "maintenance_extra_years_excl_vat",
+     "label": "Yearly maintenance, years 2 and on, prepaid, excl. VAT (₦)",
      "col": "",
      "input": false,
      "appOnly": true,
@@ -2102,10 +2118,26 @@
      "type": "money"
     },
     {
+     "key": "maintenance_years",
+     "label": "Maintenance years prepaid (1-10, blank = 1; years after the first are paid upfront)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
      "key": "maintenance_added_to_loan",
      "label": "Maintenance added to loan (₦)",
      "col": "P",
      "input": false,
+     "type": "money"
+    },
+    {
+     "key": "maintenance_extra_years_excl_vat",
+     "label": "Yearly maintenance, years 2 and on, prepaid, excl. VAT (₦)",
+     "col": "",
+     "input": false,
+     "appOnly": true,
      "type": "money"
     },
     {

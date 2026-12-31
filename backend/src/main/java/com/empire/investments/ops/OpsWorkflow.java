@@ -37,6 +37,8 @@ public class OpsWorkflow {
     private QuoteControlSwitch controlSwitch;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private PoSender poSender;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private CustomerNotices customerNotices;
 
     public OpsWorkflow(@org.springframework.context.annotation.Lazy OpsService service,
                        @org.springframework.context.annotation.Lazy QuoteToInvoice quoteToInvoice, Notifier notifier,
@@ -79,8 +81,11 @@ public class OpsWorkflow {
                 if ("Approved".equalsIgnoreCase(str(now, "finance_approval")) && !"Approved".equalsIgnoreCase(str(before, "finance_approval")))
                     financeApproved(key, now, by);
             }
+            // the customer is told about a new invoice and a confirmed payment (receipt)
+            case "Invoices", "Invoice_Lines" -> { if (customerNotices != null) customerNotices.invoiceSaved(str(now, "invoice_no")); }
             case "Payments" -> {
                 if (!str(now, "sale_id").isEmpty()) paymentIn(str(now, "sale_id"), key, by);
+                if (customerNotices != null) customerNotices.paymentSaved(key, before, now);
                 // paid for maintenance or SolarCare: the Maintenance and Extended Warranty tabs get their rows
                 if (!str(now, "sale_id").isEmpty() && "Confirmed".equalsIgnoreCase(str(now, "payment_status")) && !OpsCalculator.voided(now))
                     try { paidCover(str(now, "sale_id"), now, key, by); } catch (RuntimeException e) { /* never stops a save */ }
@@ -111,6 +116,22 @@ public class OpsWorkflow {
                 boolean sentNow = "Sent".equalsIgnoreCase(os) && !"Sent".equalsIgnoreCase(str(before, "order_state"));
                 boolean justEmailed = !str(now, PoSender.COLUMN).equals(str(before, PoSender.COLUMN));
                 if (sentNow && !justEmailed && poSender != null) poSender.sendAfterCommit(key, by);
+                // sent: Finance hears of any deposit the supplier wants before supplying
+                if ("Sent".equalsIgnoreCase(os) && !"Sent".equalsIgnoreCase(str(before, "order_state"))) supplierDepositNotice(key, by);
+                // cancelled after it was sent: the supplier is told not to supply it
+                if ("Cancelled".equalsIgnoreCase(os) && poSender != null
+                        && PoSender.WITH_SUPPLIER.contains(str(before, "order_state").toLowerCase(Locale.ROOT)))
+                    poSender.cancelled(str(now, "po_no").isEmpty() ? key : str(now, "po_no"), str(now, "supplier"), by);
+                // changed after it was sent: the supplier gets the updated order (portal copy, notice and email)
+                else if (!sentNow && !before.isEmpty() && poSender != null && PoSender.changes(PoSender.PO_FIELDS, before, now))
+                    poSender.changed(str(now, "po_no").isEmpty() ? key : str(now, "po_no"), by);
+            }
+            // a line added to, changed on or taken off a sent order: the supplier gets the updated order
+            case "PO_Lines" -> {
+                if (poSender != null && PoSender.changes(PoSender.LINE_FIELDS, before, now)) {
+                    poSender.changed(str(now, "po_no"), by);
+                    if (!str(before, "po_no").equalsIgnoreCase(str(now, "po_no"))) poSender.changed(str(before, "po_no"), by);
+                }
             }
             case "Sales" -> {
                 if (!str(now, "referred_by_marketer").equals(str(before, "referred_by_marketer")) || !st.equals(was))
@@ -365,7 +386,9 @@ public class OpsWorkflow {
         notifier.send(notifier.staffOf(List.of(User.Department.FINANCE, User.Department.OPERATIONS), true), by,
                 "Quote " + quoteNo + " accepted: " + customer,
                 "Sale " + saleId + (invoiceNo.isEmpty() ? "" : " and invoice " + invoiceNo)
-                        + " are ready. Next: collect the deposit. The work order opens when it is paid.",
+                        + " are ready. " + ("Financed".equalsIgnoreCase(str(quote, "sale_type"))
+                                ? "Next: collect the deposit (with the VAT), then a super admin authorises the installation."
+                                : "Next: collect the full payment. The work order opens when it is paid in full."),
                 "/staff/sheet/?s=Sales&k=" + saleId);
     }
 
@@ -381,10 +404,10 @@ public class OpsWorkflow {
                 wVat += num(l, "vat");
             }
         // so is the yearly maintenance (the sale adds it itself: in the loan, or paid with a cash sale)
-        double mNet = num(quote, "maintenance_price_excl_vat");
+        double mNet = num(quote, "maintenance_price_excl_vat"), mExtra = num(quote, "maintenance_extra_years_excl_vat");
         double vatRate = service.settings().path("vatRate").asDouble(0.075);
-        double net = num(quote, "subtotal_excl_vat") - wNet - mNet;
-        double vat = num(quote, "vat") - wVat - round0(mNet * vatRate);
+        double net = num(quote, "subtotal_excl_vat") - wNet - mNet - mExtra;
+        double vat = num(quote, "vat") - wVat - round0(mNet * vatRate) - round0(mExtra * vatRate);
 
         Map<String, Object> s = new LinkedHashMap<>();
         s.put("sale_date", today());
@@ -395,6 +418,7 @@ public class OpsWorkflow {
         if (std == null || Math.abs(std - net) > 1) s.put("price_override_excl_vat", round0(net));
         s.put("yearly_maintenance", mNet > 0 ? "Yes" : "No");
         if (mNet > 0 && has(quote, "maintenance_fee_override")) s.put("maintenance_fee_override", num(quote, "maintenance_fee_override"));
+        if (mNet > 0 && OpsCalculator.maintYears(quote) > 1) s.put("maintenance_years", OpsCalculator.maintYears(quote));
         if (Math.abs(round0(net * vatRate) - vat) > 1) s.put("vat", round0(vat));
         String marketer = lead == null ? "" : str(lead, "marketer");
         if (marketer.isEmpty()) {
@@ -432,8 +456,20 @@ public class OpsWorkflow {
         String tech = str(now, "assessor_technician"), staff = str(now, "assessor_staff");
         boolean newJob = !"Done".equalsIgnoreCase(st) && !"Cancelled".equalsIgnoreCase(st)
                 && (!tech.equalsIgnoreCase(str(before, "assessor_technician")) || !staff.equalsIgnoreCase(str(before, "assessor_staff"))
-                    || !str(now, "booked_for").equals(str(before, "booked_for")));
+                    || !str(now, "booked_for").equals(str(before, "booked_for")) || !str(now, "booked_time").equals(str(before, "booked_time")));
         customerNotice(key, before, now, newJob, by);
+        // cancelled: the technician and the staff assessor are told not to go
+        if ("Cancelled".equalsIgnoreCase(st) && !"Cancelled".equalsIgnoreCase(str(before, "status")) && !before.isEmpty()) {
+            String what = str(now, "customer_name") + ", " + str(now, "site_address")
+                    + (has(now, "booked_for") ? ", " + (str(now, "booked_for") + " " + str(now, "booked_time")).trim() : "") + " (" + key + ")";
+            if (!tech.isEmpty() && (!service.testRow("Site_Assessments", "assessment_id", key) || service.testRow("Technicians", "name", tech)))
+                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), null, "Site assessment cancelled",
+                        what + " is cancelled. Do not go to the site.", "/portal/?as=TECHNICIAN");
+            if (!staff.isEmpty())
+                notifier.send(notifier.staffOf(List.of(User.Department.SALES, User.Department.OPERATIONS), false), by, "Site assessment cancelled: " + staff,
+                        what + " is cancelled.", "/staff/assessment/?id=" + key);
+            return;
+        }
         if (!newJob) return;
         String when = (str(now, "booked_for") + " " + str(now, "booked_time")).trim();
         String body = str(now, "customer_name") + ", " + str(now, "site_address") + (when.isEmpty() ? "" : ", on " + when)
@@ -463,7 +499,8 @@ public class OpsWorkflow {
                 return;
             }
             if (!newJob || !has(now, "booked_for")) return;
-            boolean moved = has(before, "booked_for") && !str(now, "booked_for").equals(str(before, "booked_for"));
+            boolean moved = has(before, "booked_for") && (!str(now, "booked_for").equals(str(before, "booked_for"))
+                    || !str(now, "booked_time").equals(str(before, "booked_time")));
             String when = (str(now, "booked_for") + (has(now, "booked_time") ? " at " + str(now, "booked_time") : "")).trim();
             String who = has(now, "assessor_technician") ? str(now, "assessor_technician") : "";
             notifier.send(to, null, moved ? "Your site assessment has a new date" : "Your site assessment is booked",
@@ -521,9 +558,38 @@ public class OpsWorkflow {
         String filed = finance == null ? null : finance.fileCopy(key, name, by);
         notifier.send(notifier.portalOf(User.Role.CUSTOMER, name), null, "Your finance is approved",
                 "Empire approved your finance. We will call you to plan your installation.", "/portal/");
-        notifier.send(notifier.staffOf(List.of(User.Department.FINANCE), true), by, "Finance approved: " + name,
+        notifier.send(notifier.staffOf(List.of(User.Department.FINANCE, User.Department.SALES), true), by, "Finance approved: " + name,
                 name + "'s finance was approved by " + by + "." + (filed == null ? "" : " The Word copy (" + filed + ") is on the customer's row, to file in"
                         + " Finance Application Forms\\Application.") + " A super admin can now authorise the installation on the sale.", "/staff/sheet/?s=Customers&k=" + key);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private org.springframework.transaction.PlatformTransactionManager txManager;
+
+    /** A purchase order was sent: when the supplier wants a deposit, Finance is told to pay it (after the save, with its figures). */
+    private void supplierDepositNotice(String key, String by) {
+        // after the commit, in a transaction of its own (work done in afterCommit would otherwise not be saved)
+        Runnable go = () -> {
+            if (txManager == null) return;
+            org.springframework.transaction.support.TransactionTemplate tx = new org.springframework.transaction.support.TransactionTemplate(txManager);
+            tx.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            try {
+                tx.executeWithoutResult(t -> find(service.computedAll(), "Purchase_Orders", "_key", key).ifPresent(po -> {
+                    double due = num(po, "deposit_due") - num(po, "deposit_paid");
+                    if (due < 1) return;
+                    notifier.send(notifier.staffOf(List.of(User.Department.FINANCE), true), by, "Supplier deposit to pay: " + str(po, "po_no"),
+                            String.format(Locale.ROOT, "Purchase order %s to %s was sent. The supplier's deposit of ₦%,.0f is due before they supply. Pay it and record it on the order.",
+                                    str(po, "po_no"), str(po, "supplier"), due), "/staff/sheet/?s=Purchase_Orders&k=" + key);
+                }));
+            } catch (RuntimeException e) {
+                org.slf4j.LoggerFactory.getLogger(OpsWorkflow.class).warn("Supplier deposit notice: {}", e.toString());
+            }
+        };
+        if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive())
+            org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
+                @Override public void afterCommit() { go.run(); }
+            });
+        else go.run();
     }
 
     // ------------------------------------------------------------------ payment -> work order
@@ -571,7 +637,10 @@ public class OpsWorkflow {
         }
         // year 1 of yearly maintenance comes with the money due before installation
         boolean hasMaint = "Yes".equalsIgnoreCase(str(sale, "yearly_maintenance")) || num(sale, "maintenance_added_to_loan") > 0;
-        if (!hasMaint || years.contains(1)) return;
+        int prepaid = OpsCalculator.maintYears(sale);
+        boolean allThere = true;
+        for (int y = 1; y <= prepaid; y++) if (!years.contains(y)) allThere = false;
+        if (!hasMaint || allThere) return;
         double paid = 0;
         for (Map<String, Object> p : all.getOrDefault("Payments", List.of())) {
             if (!saleId.equalsIgnoreCase(str(p, "sale_id")) || OpsCalculator.voided(p)) continue;
@@ -582,7 +651,12 @@ public class OpsWorkflow {
         }
         boolean financed = "Financed".equalsIgnoreCase(str(sale, "sale_type"));
         double due = financed ? num(sale, "upfront_due_incl_vat") : num(sale, "total_payable_by_customer_incl_vat");
-        if (due > 0 && paid >= due - 1) maintenanceRow(sale, 1, "", "Paid with the " + (financed ? "deposit (in the amount financed)" : "full payment"), by);
+        if (due > 0 && paid >= due - 1)
+            for (int y = 1; y <= prepaid; y++) {
+                if (years.contains(y)) continue;
+                maintenanceRow(sale, y, "", y == 1 ? "Paid with the " + (financed ? "deposit (in the amount financed)" : "full payment")
+                        : "Prepaid with the " + (financed ? "deposit" : "full payment") + " (" + prepaid + " years prepaid)", by);
+            }
     }
 
     private void maintenanceRow(Map<String, Object> sale, int year, String invoice, String note, String by) {

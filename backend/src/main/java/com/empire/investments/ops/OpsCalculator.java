@@ -426,8 +426,11 @@ public class OpsCalculator {
             put(r, "yearly_maintenance_fee", maint);
             double maintAdded = financed && maintInLoan ? maint : 0;
             put(r, "maintenance_added_to_loan", maintAdded);
-            // a cash sale with maintenance pays year 1 with the sale (VAT on it too)
-            double cashMaint = financed ? 0 : maint + round0(maint * vat);
+            // further years prepaid at the same fee: paid upfront (with the deposit on a financed sale), VAT included
+            double maintExtra = maint * (maintYears(r) - 1), maintExtraIncl = maintExtra + round0(maintExtra * vat);
+            put(r, "maintenance_extra_years_excl_vat", maintExtra);
+            // a cash sale with maintenance pays year 1 (and any prepaid years) with the sale (VAT on it too)
+            double cashMaint = financed ? 0 : maint + round0(maint * vat) + maintExtraIncl;
             double financedAmt = financed ? net - deposit + maintAdded : 0;
             put(r, "amount_financed", financedAmt);
             int term = (int) (has(r, "term_override_months") ? num(r, "term_override_months") : 0);
@@ -440,8 +443,8 @@ public class OpsCalculator {
             // with the deposit on a financed sale, with the full price on a cash sale (owner, 2026-12-27)
             double solarcare = solarcareInclVat(ewBySale.getOrDefault(str(r, "sale_id"), List.of()), str(r, "package"), net, vat);
             put(r, "solarcare_with_deposit_incl_vat", solarcare);
-            put(r, "upfront_due_incl_vat", financed ? deposit + saleVat + solarcare : net + saleVat + cashMaint + solarcare);
-            double totalPayable = financed ? deposit + inst * term + saleVat + solarcare : net + saleVat + cashMaint + solarcare;
+            put(r, "upfront_due_incl_vat", financed ? deposit + saleVat + solarcare + maintExtraIncl : net + saleVat + cashMaint + solarcare);
+            double totalPayable = financed ? deposit + inst * term + saleVat + solarcare + maintExtraIncl : net + saleVat + cashMaint + solarcare;
             put(r, "total_payable_by_customer_incl_vat", totalPayable);
             String saleId = str(r, "sale_id");
             double paid = 0;
@@ -631,7 +634,11 @@ public class OpsCalculator {
                 qMaint = has(r, "maintenance_fee_override") ? num(r, "maintenance_fee_override")
                         : pkg.isEmpty() || "Custom".equalsIgnoreCase(pkg) ? 0 : packageMaint.getOrDefault(pkg, 0d);
             put(r, "maintenance_price_excl_vat", qMaint);
-            double sub = sum(l, "line_total_excl_vat") + pkgPrice + qMaint, qv = sum(l, "vat") + pkgVat + round0(qMaint * vat);
+            // further years prepaid at the same yearly fee (owner, 2026-12-31): paid upfront, with VAT
+            double qExtra = qMaint * (maintYears(r) - 1);
+            put(r, "maintenance_extra_years_excl_vat", qExtra);
+            double sub = sum(l, "line_total_excl_vat") + pkgPrice + qMaint + qExtra,
+                    qv = sum(l, "vat") + pkgVat + round0(qMaint * vat) + round0(qExtra * vat);
             put(r, "subtotal_excl_vat", sub);
             put(r, "vat", qv);
             put(r, "total_incl_vat", sub + qv);
@@ -1287,9 +1294,12 @@ public class OpsCalculator {
             put(r, "cover_ends", iso(end));
             double fee = has(r, "fee_override") ? num(r, "fee_override") : packageMaint.getOrDefault(pkg, 0d);
             put(r, "yearly_fee", fee);
-            boolean inLoan = year == 1 && sale != null && "Financed".equalsIgnoreCase(str(sale, "sale_type")) && maintInLoan;
-            boolean onSale = year == 1 && sale != null && !"Financed".equalsIgnoreCase(str(sale, "sale_type")) && num(sale, "yearly_maintenance_fee") > 0;
-            put(r, "how_billed", inLoan ? "Included in loan" : onSale ? "Paid with the sale" : "Invoice separately");
+            boolean saleFinanced = sale != null && "Financed".equalsIgnoreCase(str(sale, "sale_type"));
+            boolean inLoan = year == 1 && saleFinanced && maintInLoan;
+            // year 1 of a cash sale, and the years prepaid after it, are paid upfront with the sale or the deposit
+            boolean onSale = !inLoan && sale != null && num(sale, "yearly_maintenance_fee") > 0 && year >= 1 && year <= maintYears(sale)
+                    && (year > 1 || !saleFinanced);
+            put(r, "how_billed", inLoan ? "Included in loan" : onSale ? (saleFinanced ? "Prepaid with the deposit" : "Paid with the sale") : "Invoice separately");
             double amt = inLoan || onSale ? 0 : fee;
             put(r, "amount_to_invoice_excl_vat", amt);
             put(r, "vat", amt * vat);
@@ -1553,6 +1563,12 @@ public class OpsCalculator {
             put(r, "reconciliation", round0(bonusPaid - flagged) == 0 ? "Matches Sales flags"
                     : String.format("Differs by ₦%,.0f", Math.abs(bonusPaid - flagged)));
         }
+    }
+
+    /** Years of yearly maintenance prepaid on a quote or sale: 1 to 10 (blank or 0 = 1). Years after the first are paid upfront. */
+    public static int maintYears(Map<String, Object> r) {
+        double v = num(r, "maintenance_years");
+        return v < 1 ? 1 : (int) Math.min(10, Math.floor(v));
     }
 
     /** Yearly maintenance on a sale or quote: always for a financed sale (it goes into the loan), and for cash only when chosen.

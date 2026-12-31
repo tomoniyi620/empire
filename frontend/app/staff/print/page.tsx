@@ -525,6 +525,11 @@ function Quote({ s, d, id, meta }: P) {
     pr.push({ desc: `Yearly maintenance and tech support (year 1)${eq(q.sale_type, 'Financed') ? ', included in the loan' : ''}`, qty: 1, n: 1, excl: m,
       incl: m + Math.round(m * Number(meta.settings?.vatRate ?? 0.075)), vat: 'Yes', spread: false })
   }
+  if (Number(q.maintenance_extra_years_excl_vat) > 0) {
+    const x = Number(q.maintenance_extra_years_excl_vat), yrs = Number(q.maintenance_years) || 1
+    pr.push({ desc: `Yearly maintenance and tech support, years 2 to ${yrs} (prepaid${eq(q.sale_type, 'Financed') ? ' with the deposit' : ''})`, qty: yrs - 1, n: yrs - 1, excl: x,
+      incl: x + Math.round(x * Number(meta.settings?.vatRate ?? 0.075)), vat: 'Yes', spread: false })
+  }
   g.warranty.forEach((l) => one(l, false))
   pr.forEach((r) => rows.push(printRow(rows.length + 1, r)))
   const suspended = pr.some((r) => r.vat === 'Nil')

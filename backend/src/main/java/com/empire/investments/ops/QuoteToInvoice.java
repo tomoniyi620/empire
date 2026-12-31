@@ -89,6 +89,17 @@ public class QuoteToInvoice {
             row.put("vat_applies", "Yes");
             create.apply("Invoice_Lines", row);
             n++;
+            int years = OpsCalculator.maintYears(quote);
+            if (years > 1 && num(quote, "maintenance_extra_years_excl_vat") > 0) {
+                Map<String, Object> more = new LinkedHashMap<>();
+                more.put("invoice_no", no);
+                more.put("description", "Yearly maintenance and tech support, years 2 to " + years + " (prepaid)");
+                more.put("qty", years - 1);
+                more.put("unit_price_excl_vat", maint);
+                more.put("vat_applies", "Yes");
+                create.apply("Invoice_Lines", more);
+                n++;
+            }
         }
         for (Map<String, Object> l : lines) {
             Map<String, Object> row = new LinkedHashMap<>();

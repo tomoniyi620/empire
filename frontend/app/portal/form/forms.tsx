@@ -1077,7 +1077,7 @@ export function SiteAssessmentForm({ values, set, locked, o, refKey, docs, reloa
 
       <Section title="5. Photos and notes" hint="Roof, distribution board, meter and any existing equipment (nameplates).">
         <NeedsDraft sub={sub} />
-        {sub && <DocUpload docType="SITE_PHOTO" label="Site photos" accept="image/*" docs={docs.filter((d) => d.submissionId === sub.id)} submissionId={sub.id}
+        {sub && <DocUpload docType="SITE_PHOTO" label="Site photos" accept="image/*" camera docs={docs.filter((d) => d.submissionId === sub.id)} submissionId={sub.id}
           onChange={reloadDocs} disabled={locked} />}
         <label className="block">
           <span className="block text-xs font-medium text-gray-700 mb-1">Notes for the office and the installer</span>

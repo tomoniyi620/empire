@@ -30,6 +30,8 @@ public class OpsStartupRunner implements ApplicationRunner {
     private final OpsService service;
     private final ObjectMapper mapper;
     private final OpsSchema schema;
+    @org.springframework.beans.factory.annotation.Autowired
+    private IdCounter idCounter;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.empire.investments.notify.Notifier notifier;
 
@@ -81,6 +83,7 @@ public class OpsStartupRunner implements ApplicationRunner {
         kadoAddressOnce();
         autoCompanyNameOnce();
         portalNamesOnce();
+        rowNumbersOnce();
         yakubuSpellingOnce();
         missionVisionOnce();
         companyPictureOnce();
@@ -508,6 +511,73 @@ public class OpsStartupRunner implements ApplicationRunner {
         } catch (Exception e) {
             log.error("Portal names: could not change", e);
         }
+    }
+
+    /**
+     * Row numbers are never given twice (owner, 2026-12-31: a new site assessment showed the old one's form). Once:
+     * each numbered tab's count starts from the highest number it has ever used (its rows, the audit log, portal forms,
+     * label readings and site photos filed under a number), and forms, label readings and site photos filed under a
+     * site assessment or work order number before that row was made (left from a deleted row with the same number) are
+     * moved off it, marked "(deleted row)", so they no longer show on the new one.
+     */
+    private void rowNumbersOnce() {
+        String name = "row-numbers-2026-12-31";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int seeded = 0;
+            for (String sheet : schema.sheetNames()) {
+                String prefix = schema.prefix(sheet);
+                if (prefix == null || prefix.isEmpty()) continue;
+                List<String> seen = new java.util.ArrayList<>(jdbc.queryForList("SELECT record_key FROM ops_records WHERE sheet = ?", String.class, sheet));
+                for (String t : jdbc.queryForList("SELECT target FROM audit_log WHERE target LIKE ?", String.class, sheet + " " + prefix + "%"))
+                    seen.add(t.substring(sheet.length() + 1));
+                if ("Site_Assessments".equals(sheet)) {
+                    seen.addAll(jdbc.queryForList("SELECT ref_key FROM portal_submissions WHERE type = 'SITE_ASSESSMENT' AND ref_key IS NOT NULL", String.class));
+                    seen.addAll(tableList("SELECT assessment_id FROM label_reads WHERE assessment_id IS NOT NULL"));
+                }
+                if ("Work_Orders".equals(sheet)) {
+                    seen.addAll(jdbc.queryForList("SELECT ref_key FROM portal_submissions WHERE type IN ('QAQC', 'SCHEDULE_C_INSTALLER') AND ref_key IS NOT NULL", String.class));
+                    seen.addAll(tableList("SELECT wo_no FROM site_photos"));
+                }
+                if ("Purchase_Orders".equals(sheet))
+                    seen.addAll(jdbc.queryForList("SELECT ref_key FROM portal_submissions WHERE type = 'PO_CONFIRMATION' AND ref_key IS NOT NULL", String.class));
+                java.util.regex.Pattern num = java.util.regex.Pattern.compile("^" + java.util.regex.Pattern.quote(prefix) + "(\\d+)\\b");
+                int max = 0;
+                for (String k : seen) {
+                    java.util.regex.Matcher m = num.matcher(k == null ? "" : k.trim());
+                    if (m.find()) try { max = Math.max(max, Integer.parseInt(m.group(1))); } catch (NumberFormatException ignored) { }
+                }
+                if (max > 0) { idCounter.used(sheet, max); seeded++; }
+            }
+            int moved = 0;
+            for (Map<String, Object> r : jdbc.queryForList("SELECT sheet, record_key, created_at FROM ops_records WHERE sheet IN ('Site_Assessments', 'Work_Orders') AND created_at IS NOT NULL")) {
+                String sheet = String.valueOf(r.get("sheet")), key = String.valueOf(r.get("record_key"));
+                Object made = r.get("created_at");
+                String types = "Site_Assessments".equals(sheet) ? "('SITE_ASSESSMENT')" : "('QAQC', 'SCHEDULE_C_INSTALLER')";
+                moved += jdbc.update("UPDATE portal_submissions SET ref_key = ? WHERE ref_key = ? AND type IN " + types
+                        + " AND created_at < DATE_SUB(?, INTERVAL 2 MINUTE)", key + " (deleted row)", key, made);
+                if ("Site_Assessments".equals(sheet))
+                    moved += tableUpdate("UPDATE label_reads SET assessment_id = ? WHERE assessment_id = ? AND at < DATE_SUB(?, INTERVAL 2 MINUTE)", key + " (deleted)", key, made);
+                else
+                    moved += tableUpdate("UPDATE site_photos SET wo_no = ? WHERE wo_no = ? AND at < DATE_SUB(?, INTERVAL 2 MINUTE)", key + " (deleted)", key, made);
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, moved);
+            log.info("Row numbers: counts set for {} tabs; {} leftover forms, readings and photos moved off reused numbers", seeded, moved);
+        } catch (Exception e) {
+            log.error("Row numbers: could not set the counts", e);
+        }
+    }
+
+    /** A list from a table that may not exist yet on a new install (empty then). */
+    private List<String> tableList(String sql) {
+        try { return jdbc.queryForList(sql, String.class); } catch (Exception e) { return List.of(); }
+    }
+
+    private int tableUpdate(String sql, Object... args) {
+        try { return jdbc.update(sql, args); } catch (Exception e) { return 0; }
     }
 
     /** The training row named exactly "Test" in this tab takes the test login's name (only a test row, only if no other row has it). */

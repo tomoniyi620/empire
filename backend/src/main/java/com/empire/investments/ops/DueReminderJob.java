@@ -175,6 +175,7 @@ public class DueReminderJob {
             warrantyExpiry(d, set, today);
             odometerRequests(d, today);
             assessments(d, set, today);
+            supplierPayments(d, today);
             if (sent > 0) log.info("Payment reminders: {} sent", sent);
             return sent;
         } catch (Exception e) {
@@ -372,6 +373,35 @@ public class DueReminderJob {
                 String.join("; ", forStaff.subList(0, Math.min(4, forStaff.size()))) + (forStaff.size() > 4 ? "; and " + (forStaff.size() - 4) + " more" : "")
                         + ". Call them and offer Solarcare. See the Warranty report.", "/staff/report/?r=warranty");
         for (String k : keys) mark(k);
+    }
+
+    /**
+     * Money Empire owes suppliers (owner, 2026-12-31): each morning Finance gets one notice listing the purchase orders
+     * whose supplier deposit is unpaid, or whose balance is due within 3 days or late. Once a day.
+     */
+    private void supplierPayments(Map<String, List<Map<String, Object>>> d, LocalDate today) {
+        String key = "supplier-pay|" + today;
+        if (repo.existsByReminderKey(key)) return;
+        List<String> lines = new ArrayList<>();
+        double total = 0;
+        for (Map<String, Object> po : d.getOrDefault("Purchase_Orders", List.of())) {
+            String st = str(po, "order_state");
+            if (st.isEmpty() || "Draft".equalsIgnoreCase(st) || "Cancelled".equalsIgnoreCase(st)) continue;
+            double dep = num(po, "deposit_due") - num(po, "deposit_paid"), left = num(po, "amount_outstanding");
+            LocalDate due = date(po, "balance_due_date");
+            String no = str(po, "po_no"), sup = str(po, "supplier");
+            if (dep >= 1) { lines.add(String.format(Locale.ROOT, "%s (%s): deposit ₦%,.0f", no, sup, dep)); total += dep; }
+            else if (left >= 1 && due != null && !due.isAfter(today.plusDays(3))) {
+                lines.add(String.format(Locale.ROOT, "%s (%s): ₦%,.0f %s %s", no, sup, left, due.isBefore(today) ? "late since" : "due", due));
+                total += left;
+            }
+        }
+        if (lines.isEmpty()) return;
+        notifier.send(notifier.staffOf(List.of(User.Department.FINANCE), true), null,
+                String.format(Locale.ROOT, "%d supplier payment%s to make (₦%,.0f)", lines.size(), lines.size() == 1 ? "" : "s", total),
+                String.join("; ", lines.subList(0, Math.min(4, lines.size()))) + (lines.size() > 4 ? "; and " + (lines.size() - 4) + " more" : "")
+                        + ". Pay them and record it on each purchase order.", "/staff/sheet/?s=Purchase_Orders");
+        mark(key);
     }
 
     private void mark(String key) {

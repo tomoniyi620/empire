@@ -30,6 +30,16 @@ public class OpsService {
 
     private final com.empire.investments.notify.Notifier notifier;
     private final OpsWorkflow workflow;
+    /** Never gives a deleted row's number again (null in unit tests: numbers then follow the rows as before). */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private IdCounter idCounter;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) @org.springframework.context.annotation.Lazy
+    private PoSender poSender;
+
+    /** The next row number for a numbered tab: after the last row and after any number given before, even if deleted. */
+    private int firstFreeNo(String sheet, int rowNo) {
+        return idCounter == null ? rowNo : Math.max(rowNo, idCounter.last(sheet) + 1);
+    }
 
     public OpsService(OpsRecordRepository repo, OpsSchema schema, OpsAccess access,
                       UserRepository users, ObjectMapper mapper, com.empire.investments.notify.Notifier notifier,
@@ -624,11 +634,14 @@ public class OpsService {
         String prefix = schema.prefix(sheet);
         String key;
         if (prefix != null && idKey != null) {
-            key = prefix + String.format("%0" + schema.digits(sheet) + "d", rowNo);
+            int no = firstFreeNo(sheet, rowNo);
+            key = prefix + String.format("%0" + schema.digits(sheet) + "d", no);
             while (repo.findBySheetAndRecordKey(sheet, key).isPresent() || !childLines(sheet, key).isEmpty()) {
-                rowNo++;
-                key = prefix + String.format("%0" + schema.digits(sheet) + "d", rowNo);
+                no++;
+                key = prefix + String.format("%0" + schema.digits(sheet) + "d", no);
             }
+            if (no > rowNo) rowNo = no;
+            if (idCounter != null) idCounter.used(sheet, no);
             clean.put(idKey, key);
         } else if (idKey != null) {
             key = OpsCalculator.str(clean, idKey);
@@ -1006,6 +1019,21 @@ public class OpsService {
             };
             notifier.send(custLogins, null, "Service request " + id + ": " + st, body, "/portal/");
         }
+        // sent to the supplier under warranty: the item's supplier is told it is coming (a test claim only reaches a test supplier)
+        if ("With supplier".equalsIgnoreCase(st) && !"With supplier".equalsIgnoreCase(was) && poSender != null) {
+            String serial = OpsCalculator.str(c, "serial_number");
+            Map<String, Object> inv = serial.isEmpty() ? Map.of() : d.getOrDefault("Inventory", List.of()).stream()
+                    .filter(r -> serial.equalsIgnoreCase(OpsCalculator.str(r, "serial_number"))).findFirst().orElse(Map.of());
+            String supplier = OpsCalculator.str(inv, "supplier");
+            String item = join(OpsCalculator.str(c, "item"), serial.isEmpty() ? "" : "serial " + serial);
+            String rma = OpsCalculator.str(now, "supplier_rma_no");
+            if (!supplier.isEmpty())
+                poSender.tellSupplier(supplier, testClaim(c, d), "Warranty return from Empire: " + id,
+                        "Empire International Limited is returning a faulty item under warranty" + (item.isEmpty() ? "" : ": " + item)
+                                + (OpsCalculator.str(inv, "po_no").isEmpty() ? "" : " (supplied on " + OpsCalculator.str(inv, "po_no") + ")")
+                                + ". Fault: " + OpsCalculator.str(c, "fault_description").split(" \\| ")[0] + (rma.isEmpty() ? "" : ". Your RMA no.: " + rma)
+                                + ". Please repair or replace it under warranty (" + id + ").", "Warranty return " + id + " from Empire International Limited", by);
+        }
     }
 
     private void noticeAfterSave(String sheet, String key, Map<String, Object> before, Map<String, Object> now, String by) {
@@ -1025,6 +1053,7 @@ public class OpsService {
                         "/auto/sheet/?s=Auto_Leads&k=" + key);
             }
             case "Work_Orders" -> {
+                workOrderDates(key, before, now);
                 String tech = OpsCalculator.str(now, "technician");
                 if (tech.isEmpty() || tech.equalsIgnoreCase(OpsCalculator.str(before, "technician"))) return;
                 // a test account's job goes only to a test technician: a real technician is never told about it
@@ -1059,6 +1088,40 @@ public class OpsService {
                         "/staff/sheet/?s=Payments&k=" + key);
             }
             default -> { }
+        }
+    }
+
+    /**
+     * A work order's dates set or moved, or the job cancelled: the technician already on it is told (a newly assigned
+     * one hears through "New work order"), and the customer hears their installation date.
+     */
+    private void workOrderDates(String key, Map<String, Object> before, Map<String, Object> now) {
+        if (before.isEmpty()) return;
+        String tech = OpsCalculator.str(now, "technician"), st = OpsCalculator.str(now, "status");
+        boolean sameTech = !tech.isEmpty() && tech.equalsIgnoreCase(OpsCalculator.str(before, "technician"));
+        boolean cancelled = "Cancelled".equalsIgnoreCase(st) && !"Cancelled".equalsIgnoreCase(OpsCalculator.str(before, "status"));
+        String start = OpsCalculator.str(now, "scheduled_start"), end = OpsCalculator.str(now, "target_completion");
+        boolean moved = !start.equals(OpsCalculator.str(before, "scheduled_start")) || !end.equals(OpsCalculator.str(before, "target_completion"));
+        boolean done = List.of("Completed", "QC passed", "Closed", "Cancelled").stream().anyMatch(st::equalsIgnoreCase);
+        boolean test = testRow("Work_Orders", "wo_no", key);
+        String when = start.isEmpty() ? "" : start + (end.isEmpty() || end.equals(start) ? "" : " to " + end);
+        if (sameTech && (!test || testRow("Technicians", "name", tech))) {
+            if (cancelled)
+                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), null, "Work order " + key + " cancelled",
+                        "Empire cancelled work order " + key + ". Do not go to the site. Return any equipment issued for it.", "/portal/?as=TECHNICIAN");
+            else if (moved && !done && !start.isEmpty())
+                notifier.send(notifier.portalOf(User.Role.TECHNICIAN, tech), null, "Work order " + key + ": new dates",
+                        "Work order " + key + " is now scheduled for " + when + ". Open your portal for the details.", "/portal/?as=TECHNICIAN");
+        }
+        // the customer: the installation date, when it is set or moved
+        if (moved && !done && !start.isEmpty()) {
+            Map<String, Object> wo = computedAll().getOrDefault("Work_Orders", List.of()).stream().filter(r -> key.equals(r.get("_key"))).findFirst().orElse(Map.of());
+            String customer = OpsCalculator.str(wo, "customer");
+            if (customer.isEmpty()) return;
+            boolean had = !OpsCalculator.str(before, "scheduled_start").isEmpty();
+            notifier.send(notifier.portalOf(User.Role.CUSTOMER, customer), null, had ? "Your installation has a new date" : "Your installation is booked",
+                    "Your solar installation is " + (had ? "now " : "") + "scheduled for " + when + (tech.isEmpty() ? "" : ", with technician " + tech)
+                            + ". Please make sure someone is home to give access. Need another date? Message us here or call 09066059936 (" + key + ").", "/portal/");
         }
     }
 
@@ -1168,6 +1231,8 @@ public class OpsService {
             }
             String also = (lines.isEmpty() ? "" : po ? " " + lines.size() + " PO line(s) set back to waiting for a PO." : " Also deleted its " + lines.size() + " line(s).") + stockGone
                     + releaseLinked(sheet, key);
+            // a line taken off a sent order: the supplier gets the updated order
+            if ("PO_Lines".equals(sheet) && poSender != null) poSender.changed(OpsCalculator.str(read(r.getDataJson()), "po_no"), user.getUsername());
             com.empire.investments.audit.Audit.note("Deleted a row from " + title(sheet), sheet + " " + key,
                     (closedMonth ? "In a closed month (" + monthName(booksClosedThrough()) + " or earlier). " : "") + "Deleted row: " + com.empire.investments.audit.Audit.summary(read(r.getDataJson())) + also);
             repo.delete(r);
@@ -1314,11 +1379,14 @@ public class OpsService {
         int rowNo = repo.maxRowNo(sheet) + 1;
         String idKey = schema.idKey(sheet), prefix = schema.prefix(sheet), key;
         if (prefix != null && idKey != null) {
-            key = prefix + String.format("%0" + schema.digits(sheet) + "d", rowNo);
+            int no = firstFreeNo(sheet, rowNo);
+            key = prefix + String.format("%0" + schema.digits(sheet) + "d", no);
             while (repo.findBySheetAndRecordKey(sheet, key).isPresent() || !childLines(sheet, key).isEmpty()) {
-                rowNo++;
-                key = prefix + String.format("%0" + schema.digits(sheet) + "d", rowNo);
+                no++;
+                key = prefix + String.format("%0" + schema.digits(sheet) + "d", no);
             }
+            if (no > rowNo) rowNo = no;
+            if (idCounter != null) idCounter.used(sheet, no);
             clean.put(idKey, key);
         } else if (idKey != null && !OpsCalculator.str(clean, idKey).isEmpty()) {
             key = OpsCalculator.str(clean, idKey);

@@ -356,7 +356,7 @@ export interface CqResult {
   lines: CqLine[]
   pricing: { cashPrice: number; vat: number; priceInclVat: number; minDeposit: number; maintFee: number; maintInLoan: boolean
     financed: number; monthly: number; term: number; roundingAdjustment: number
-    maintChosen?: boolean; maintVat?: number; vatSuspended?: boolean
+    maintChosen?: boolean; maintVat?: number; maintYears?: number; maintExtra?: number; maintExtraVat?: number; vatSuspended?: boolean
     warranty?: number; warrantyVat?: number; warrantyPlan?: string; warrantyYears?: number
     totalCost?: number; markup?: number; grossProfit?: number; margin?: number }
   quoteLines: Record<string, any>[]
