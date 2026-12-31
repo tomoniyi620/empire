@@ -2,9 +2,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
-import { ArrowLeft, Forward, Image as ImageIcon, Mail, Paperclip, PenSquare, RefreshCw, Reply, ReplyAll, Search, Star, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Forward, Image as ImageIcon, Mail, Paperclip, PenSquare, RefreshCw, Reply, ReplyAll, Search, Signature as SignatureIcon, Star, Trash2, X } from 'lucide-react'
 import {
-  deleteMail, flagMail, getFolders, getMail, getMyMailboxes, moveMail, openAttachment, readMail, sendMail,
+  deleteMail, flagMail, getFolders, getMail, getMyMailboxes, moveMail, getSignature, openAttachment, readMail, saveSignature, sendMail,
   type MailItem, type MailMessage, type MyMailbox,
 } from '@/lib/mail'
 import { errorMessage } from '@/lib/ops'
@@ -16,6 +16,9 @@ type Draft = {
   inReplyTo?: string; references?: string; forwardFolder?: string; forwardUid?: number; forwardNames?: string[]
 }
 const EMPTY: Draft = { to: '', cc: '', bcc: '', subject: '', text: '', files: [] }
+
+/** The signature under what is written: at the bottom of a new email, above the quoted email in a reply or forward. */
+const withSignature = (sig: string, rest = '') => (sig.trim() ? `\n\n${sig.trim()}` : '') + rest
 
 function when(iso: string | null, long = false) {
   if (!iso) return ''
@@ -55,6 +58,9 @@ export default function EmailPage() {
   const [open, setOpen] = useState<number | null>(null)
   const [images, setImages] = useState(false)
   const [draft, setDraft] = useState<Draft | null>(null)
+  const [editSig, setEditSig] = useState(false)
+  const sigQ = useQuery({ queryKey: ['mail-signature'], queryFn: getSignature, staleTime: 300_000 })
+  const sig = sigQ.data?.signature || ''
   const started = useRef(false)
 
   // a notice links to /staff/email/?m=<mailbox>&uid=<email>: open it
@@ -92,11 +98,11 @@ export default function EmailPage() {
     const quoted = plainOf(m).split('\n').map((l) => '> ' + l).join('\n')
     setDraft({ ...EMPTY, to: m.replyTo || m.from, cc: others.join(', '),
       subject: /^re:/i.test(m.subject) ? m.subject : 'Re: ' + m.subject,
-      text: `\n\nOn ${when(m.date, true)}, ${m.from} wrote:\n${quoted}`, inReplyTo: m.messageId, references: m.references })
+      text: withSignature(sig, `\n\nOn ${when(m.date, true)}, ${m.from} wrote:\n${quoted}`), inReplyTo: m.messageId, references: m.references })
   }
   function forward(m: MailMessage) {
     setDraft({ ...EMPTY, subject: /^fwd?:/i.test(m.subject) ? m.subject : 'Fwd: ' + m.subject,
-      text: `\n\n---------- Forwarded message ----------\nFrom: ${m.from}\nDate: ${when(m.date, true)}\nSubject: ${m.subject}\nTo: ${m.to}\n\n${plainOf(m)}`,
+      text: withSignature(sig, `\n\n---------- Forwarded message ----------\nFrom: ${m.from}\nDate: ${when(m.date, true)}\nSubject: ${m.subject}\nTo: ${m.to}\n\n${plainOf(m)}`),
       forwardFolder: folder, forwardUid: m.uid, forwardNames: m.attachments.map((a) => a.name) })
   }
 
@@ -121,7 +127,10 @@ export default function EmailPage() {
             {b.label}{b.unread > 0 && <span className="ml-1.5 rounded-full bg-red-600 text-white px-1.5 text-[10px]">{b.unread}</span>}
           </button>
         ))}
-        <button onClick={() => setDraft({ ...EMPTY })} className="ml-auto shrink-0 inline-flex items-center gap-1.5 rounded-md bg-empire-gold px-3 py-1.5 text-xs font-semibold text-empire-navy">
+        <button onClick={() => setEditSig(true)} className="ml-auto shrink-0 inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700">
+          <SignatureIcon size={14} /> Signature
+        </button>
+        <button onClick={() => setDraft({ ...EMPTY, text: withSignature(sig) })} className="shrink-0 inline-flex items-center gap-1.5 rounded-md bg-empire-gold px-3 py-1.5 text-xs font-semibold text-empire-navy">
           <PenSquare size={14} /> New email
         </button>
       </div>
@@ -227,6 +236,7 @@ export default function EmailPage() {
         </section>
       </div>
 
+      {editSig && <SignatureEditor onClose={() => setEditSig(false)} />}
       {draft && box && <Compose box={box} boxes={boxes} draft={draft} onClose={() => setDraft(null)} onSent={() => { setDraft(null); refresh() }} />}
     </div>
   )
@@ -240,6 +250,13 @@ function Compose({ box, boxes, draft, onClose, onSent }: { box: MyMailbox; boxes
   const newBytes = useMemo(() => d.files.reduce((n, f) => n + f.size, 0), [d.files])
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setD((x) => ({ ...x, [k]: e.target.value }))
   const replying = !!draft.inReplyTo || draft.forwardUid != null
+  // start typing above the signature (a reply: also above the quoted email)
+  const body = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => {
+    const t = body.current
+    if (!t) return
+    if (draft.to) { t.focus(); t.setSelectionRange(0, 0); t.scrollTop = 0 }
+  }, [draft.to])  // eslint-disable-line react-hooks/exhaustive-deps
 
   async function send() {
     if (!(d.to + d.cc + d.bcc).trim()) { toast.error('Add who it is to'); return }
@@ -271,12 +288,12 @@ function Compose({ box, boxes, draft, onClose, onSent }: { box: MyMailbox; boxes
             {boxes.map((b) => <option key={b.id} value={b.id}>{b.label === b.address ? b.address : `${b.label} <${b.address}>`}</option>)}
           </select>
         </label>
-        <label className="flex items-center gap-2"><span className="w-12 shrink-0 text-xs text-gray-500">To</span><input value={d.to} onChange={set('to')} className={field} placeholder="name@example.com, …" /></label>
+        <label className="flex items-center gap-2"><span className="w-12 shrink-0 text-xs text-gray-500">To</span><input value={d.to} onChange={set('to')} className={field} placeholder="name@example.com, …" autoFocus={!draft.to} /></label>
         <label className="flex items-center gap-2"><span className="w-12 shrink-0 text-xs text-gray-500">Cc</span><input value={d.cc} onChange={set('cc')} className={field} />
           {!showBcc && <button type="button" onClick={() => setShowBcc(true)} className="text-xs text-gray-500 shrink-0">Bcc</button>}</label>
         {showBcc && <label className="flex items-center gap-2"><span className="w-12 shrink-0 text-xs text-gray-500">Bcc</span><input value={d.bcc} onChange={set('bcc')} className={field} /></label>}
         <label className="flex items-center gap-2"><span className="w-12 shrink-0 text-xs text-gray-500">Subject</span><input value={d.subject} onChange={set('subject')} className={field} /></label>
-        <textarea value={d.text} onChange={set('text')} rows={12} className={`${field} font-sans`} autoFocus />
+        <textarea ref={body} value={d.text} onChange={set('text')} rows={12} className={`${field} font-sans`} />
         {d.forwardNames && d.forwardNames.length > 0 && <p className="text-xs text-gray-600">Forwarded with: {d.forwardNames.join(', ')}</p>}
         <div className="flex flex-wrap items-center gap-2">
           <label className="inline-flex cursor-pointer items-center gap-1.5 rounded border border-gray-200 px-2.5 py-1.5 text-xs text-gray-700">
@@ -294,6 +311,55 @@ function Compose({ box, boxes, draft, onClose, onSent }: { box: MyMailbox; boxes
         <div className="flex justify-end gap-2 pt-1">
           <button onClick={onClose} className="rounded px-3 py-1.5 text-sm text-gray-600">Cancel</button>
           <button onClick={send} disabled={sending} className="rounded bg-empire-navy px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{sending ? 'Sending…' : 'Send'}</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function SignatureEditor({ onClose }: { onClose: () => void }) {
+  const qc = useQueryClient()
+  const q = useQuery({ queryKey: ['mail-signature'], queryFn: getSignature })
+  const [text, setText] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const value = text ?? q.data?.signature ?? ''
+
+  async function save() {
+    setSaving(true)
+    try {
+      const r = await saveSignature(value)
+      qc.setQueryData(['mail-signature'], r)
+      toast.success(r.signature ? 'Signature saved' : 'Signature turned off')
+      onClose()
+    } catch (e) {
+      toast.error(errorMessage(e, 'The signature was not saved'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/40 p-0 sm:p-4" role="dialog" aria-modal="true">
+      <div className="w-full sm:max-w-lg rounded-t-xl sm:rounded-xl bg-white p-4 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="font-heading font-semibold text-empire-navy">Your email signature</h2>
+          <button onClick={onClose} className="p-1 text-gray-500" aria-label="Close"><X size={18} /></button>
+        </div>
+        <p className="text-xs text-gray-600">
+          It goes at the bottom of every new email you write here, and under your words in a reply or forward. You can still change or remove it in any one email.
+          Leave it empty for no signature.
+        </p>
+        {q.isLoading ? <p className="text-sm text-gray-500">Loading…</p> : (
+          <textarea value={value} onChange={(e) => setText(e.target.value)} rows={7} maxLength={2000} aria-label="Signature"
+            className="w-full rounded border border-gray-200 px-2 py-1.5 text-sm font-sans" />
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {q.data && value !== q.data.suggested && (
+            <button onClick={() => setText(q.data!.suggested)} className="text-xs text-empire-navy underline">Use the suggested signature</button>
+          )}
+          <span className="flex-1" />
+          <button onClick={onClose} className="rounded px-3 py-1.5 text-sm text-gray-600">Cancel</button>
+          <button onClick={save} disabled={saving || q.isLoading} className="rounded bg-empire-navy px-4 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? 'Saving…' : 'Save'}</button>
         </div>
       </div>
     </div>

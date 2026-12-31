@@ -1,5 +1,35 @@
 [
  {
+  "version": "2026-12-31b",
+  "date": "2026-12-31",
+  "title": "Greetings by the time of day; technician and supplier names matched",
+  "notes": [
+   "Site assessment messages (booking, reminder, new date, cancelled) now start with Good morning, Good afternoon or Good evening by the time in Lagos, or Good day when the phone number is foreign.",
+   "Technicians: a technician's row name now matches the name on their login and jobs again, so every job given to them reaches their portal.",
+   "The training technician and supplier rows now carry the names on the test logins (Test Technician (training), Test Supplier (training)), so jobs, assessments and purchase orders given to them show in their portal and notify them."
+  ]
+ },
+ {
+  "version": "2026-12-31a",
+  "date": "2026-12-31",
+  "title": "Website enquiries keep the package; customer Type filled in from the lead",
+  "notes": [
+   "Chat with us: when the same phone number sends a second enquiry on the same day, the package and details now go on that day's lead. Before, the second enquiry was thanked but not saved.",
+   "Chat with us: what the visitor chose in the chat (for example 'Business / commercial system', or the generator figures) is always kept in the lead's notes, even if they type their own message.",
+   "Customers: a customer made from a lead gets Type filled in: Home for a bedroom package or a lead that says home, Business when the lead says business, commercial, shop or office. Otherwise it is left for you to choose.",
+   "Website: the Current campaign button on the homepage now has the Booklet as well as the Flier."
+  ]
+ },
+ {
+  "version": "2026-12-30a",
+  "date": "2026-12-30",
+  "title": "Email: your own signature",
+  "notes": [
+   "Email now has a Signature button. Everyone starts with a suggested signature: name, department, company, address, phone and website. Change it and save; leave it empty for none.",
+   "A new email starts with your signature at the bottom. In a reply or forward it sits under what you write, above the quoted email. You can still change or remove it in any one email."
+  ]
+ },
+ {
   "version": "2026-12-29d",
   "date": "2026-12-29",
   "title": "VAT suspended on solar equipment: applied everywhere",

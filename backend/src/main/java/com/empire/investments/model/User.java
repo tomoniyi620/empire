@@ -75,6 +75,13 @@ public class User {
     @Column(length = 30)
     private String phone;
 
+    /** Staff: the signature put at the bottom of email they write in the app (null: the suggested one; empty: none). */
+    @Column(name = "email_signature", columnDefinition = "TEXT")
+    private String emailSignature;
+
+    public String getEmailSignature() { return emailSignature; }
+    public void setEmailSignature(String v) { emailSignature = v; }
+
     /** Set for portal accounts created by staff with a temporary password. */
     @Column(name = "must_change_password")
     private Boolean mustChangePassword;

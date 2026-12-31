@@ -68,6 +68,62 @@ public class MailController {
         return out;
     }
 
+    /** This login's email signature: the saved one (empty: none), or, if never saved, the suggested one. */
+    @GetMapping("/signature")
+    public Map<String, Object> signature(@AuthenticationPrincipal UserDetails p) {
+        User u = staff(p);
+        String suggested = suggestedSignature(u);
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("signature", u.getEmailSignature() == null ? suggested : u.getEmailSignature());
+        m.put("saved", u.getEmailSignature() != null);
+        m.put("suggested", suggested);
+        return m;
+    }
+
+    public record Signature(String signature) {}
+
+    @PutMapping("/signature")
+    public Map<String, Object> saveSignature(@RequestBody Signature body, @AuthenticationPrincipal UserDetails p) {
+        User u = staff(p);
+        String v = body.signature() == null ? "" : body.signature().replace("\r\n", "\n").replace('\r', '\n').strip();
+        if (v.length() > 2000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The signature is too long (2,000 characters at most)");
+        u.setEmailSignature(v);
+        users.save(u);
+        return signature(p);
+    }
+
+    static final String COMPANY = "Empire International Limited", ADDRESS = "11 Crescent C Close, House 7, Kado Estate, Abuja",
+            PHONE = "+234 906 605 9936", WEBSITE = "www.empireinvestmentsintl.com";
+
+    /** Name, department, company, address, phone and website. */
+    static String suggestedSignature(User u) {
+        List<String> lines = new ArrayList<>();
+        String name = u.getFullName() == null || u.getFullName().isBlank() ? u.getUsername() : u.getFullName().trim();
+        lines.add(name);
+        String dept = department(u.getDepartment());
+        if (dept != null) lines.add(dept);
+        lines.add(COMPANY);
+        lines.add(ADDRESS);
+        lines.add(PHONE + " | " + WEBSITE);
+        return String.join("\n", lines);
+    }
+
+    static String department(User.Department d) {
+        if (d == null) return null;
+        return switch (d) {
+            case SALES -> "Sales";
+            case FINANCE -> "Finance";
+            case OPERATIONS -> "Operations";
+            case LEGAL_HR -> "Legal & HR";
+            case AUTOMOBILE -> "Automobile";
+            case ACCOUNTS -> "Accounts";
+            case AUTO_SALES -> "Automobile Sales";
+            case AUTO_FINANCE -> "Automobile Finance";
+            case AUTO_OPERATIONS -> "Automobile Operations";
+            case SAFETY -> "Health, Safety & Environment";
+        };
+    }
+
     @GetMapping("/unread")
     public Map<String, Object> unread(@AuthenticationPrincipal UserDetails p) {
         int n = 0, boxesN = 0;

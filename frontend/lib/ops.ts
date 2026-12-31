@@ -153,6 +153,16 @@ const naira = new Intl.NumberFormat('en-NG', { maximumFractionDigits: 0 })
 
 /** Renewable energy equipment is VAT-suspended (Nigeria Tax Act 2025) when Settings says so, for documents dated on or
  *  after the start date. Maintenance and the extended warranty keep VAT (see ALWAYS_VAT). Same rule as the server. */
+/** A customer's Type (Home or Business) from their lead: a bedroom package is a home; otherwise what the lead's notes say. '' when unclear. */
+export function customerTypeFromLead(l: Record<string, any> | undefined | null): '' | 'Home' | 'Business' {
+  if (!l) return ''
+  if (/\(\d+\s*bed\)/i.test(String(l.package_interest || ''))) return 'Home'
+  const n = String(l.notes || '')
+  if (/\b(business|commercial|shop|office)/i.test(n)) return 'Business'
+  if (/\bhome\b/i.test(n)) return 'Home'
+  return ''
+}
+
 export function vatSuspendedOn(settings: Record<string, any> | undefined, date?: string | null): boolean {
   if (String(settings?.vatSuspended ?? '').toLowerCase() !== 'yes') return false
   const from = String(settings?.vatSuspendedFrom ?? '').trim().slice(0, 10)

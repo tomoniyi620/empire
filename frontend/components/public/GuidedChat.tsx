@@ -347,7 +347,7 @@ export default function GuidedChat() {
 }
 
 function LeadForm({ lead, onDone, onCancel }: { lead: Lead; onDone: (name: string) => void; onCancel: () => void }) {
-  const [f, setF] = useState({ name: '', phone: '', location: '', email: '', details: lead.details || '', website: '' })
+  const [f, setF] = useState({ name: '', phone: '', location: '', email: '', details: '', website: '' })
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -358,7 +358,8 @@ function LeadForm({ lead, onDone, onCancel }: { lead: Lead; onDone: (name: strin
     if (!consent) { setError('Please tick the box so we may contact you.'); return }
     setBusy(true)
     try {
-      await api.post('/public/chat-lead', { ...lead, ...f, consent, ref: getRef() })
+      // what was chosen in the chat goes as the topic, so typing in the box below never loses it
+      await api.post('/public/chat-lead', { business: lead.business, packageInterest: lead.packageInterest, interest: lead.interest, topic: lead.details || '', ...f, consent, ref: getRef() })
       onDone(f.name)
     } catch (err: any) {
       setError(err?.response?.data?.message || 'Could not send. Please call or chat ' + PHONE + '.')

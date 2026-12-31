@@ -79,7 +79,10 @@ public class ChatLeadController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please agree that we may contact you");
         String business = text(b.get("business"), 20).toUpperCase(Locale.ROOT);
         String name = text(b.get("name"), 80), phone = text(b.get("phone"), 30), email = text(b.get("email"), 120),
-                location = text(b.get("location"), 150), details = text(b.get("details"), 1200);
+                location = text(b.get("location"), 150);
+        // what the visitor chose in the chat (e.g. "Business / commercial system", the generator figures) and what they typed
+        String topic = text(b.get("topic"), 600), typed = text(b.get("details"), 1200);
+        String details = topic.isEmpty() ? typed : typed.isEmpty() || typed.equals(topic) ? topic : topic + ". " + typed;
         if (name.length() < 2) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please type your name");
         String digits = phone.replaceAll("[^0-9]", "");
         if (digits.length() < 10 || digits.length() > 14) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please type a phone number we can call");
@@ -91,9 +94,23 @@ public class ChatLeadController {
         String from = calculator ? "cost calculator" : contactForm ? "contact form" : "chat";
 
         String sheet = "AUTOMOBILE".equals(business) ? "Auto_Leads" : "Leads";
+        boolean autoLead = "AUTOMOBILE".equals(business);
+        String pkgAsked = autoLead ? "" : "CONSTRUCTION".equals(business) ? "Custom" : text(b.get("packageInterest"), 40);
         for (Map<String, Object> r : ops.computedAll().getOrDefault(sheet, List.of()))
-            if (today.equals(str(r, "date_received")) && str(r, "phone").replaceAll("[^0-9]", "").equals(digits))
+            if (today.equals(str(r, "date_received")) && str(r, "phone").replaceAll("[^0-9]", "").equals(digits)) {
+                // the same person again today: no second lead, but what they asked for now is added to today's one
+                Map<String, Object> add = new LinkedHashMap<>();
+                if (SOLAR_PACKAGES.contains(pkgAsked) && !pkgAsked.equals(str(r, "package_interest"))
+                        && (!has(r, "package_interest") || "Custom".equals(str(r, "package_interest")) || "New".equalsIgnoreCase(str(r, "status"))))
+                    add.put("package_interest", pkgAsked);
+                String more = autoLead ? AUTO_INTEREST.getOrDefault(text(b.get("interest"), 20), "Other") + (details.isEmpty() ? "" : ": " + details)
+                        : (SOLAR_PACKAGES.contains(pkgAsked) ? pkgAsked + (details.isEmpty() ? "" : ": " + details) : details);
+                String field = autoLead ? "details" : "notes", before = str(r, field);
+                if (!more.isEmpty() && !before.contains(more)) add.put(field, (before.isEmpty() ? "" : before + "\n") + "Later the same day (website " + from + "): " + more);
+                if (!add.isEmpty() && ops.systemUpdate(sheet, str(r, "_key"), add, "website-chat"))
+                    Audit.note("Website chat lead: asked again", str(r, "_key") + " (" + sheet + ")", String.join(", ", add.keySet()));
                 return Map.of("ok", true, "already", true);
+            }
 
         Map<String, Object> v = new LinkedHashMap<>();
         v.put("date_received", today);
@@ -112,8 +129,7 @@ public class ChatLeadController {
             v.put("location_address", location);
             v.put("source", "Website");
             String credit = referral(text(b.get("ref"), 20), v);
-            String pkg = text(b.get("packageInterest"), 40);
-            if ("CONSTRUCTION".equals(business)) pkg = "Custom";
+            String pkg = pkgAsked;
             if (SOLAR_PACKAGES.contains(pkg)) v.put("package_interest", pkg);
             v.put("notes", ("CONSTRUCTION".equals(business) ? "Construction enquiry (website chat)"
                     : contactForm ? "Enquiry (website contact form)" : "Solar enquiry (website " + from + ")")

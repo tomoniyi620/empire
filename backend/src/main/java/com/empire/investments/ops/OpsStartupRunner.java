@@ -80,6 +80,7 @@ public class OpsStartupRunner implements ApplicationRunner {
         orphanLoginDataOnce();
         kadoAddressOnce();
         autoCompanyNameOnce();
+        portalNamesOnce();
         yakubuSpellingOnce();
         missionVisionOnce();
         companyPictureOnce();
@@ -488,6 +489,38 @@ public class OpsStartupRunner implements ApplicationRunner {
 
     /** Automobile documents are headed "Empire International Limited" like the solar ones (once; only if the name was still
      *  "Empire Investments International Limited"; the bank account name is not changed). */
+    /**
+     * Portal logins are matched to their tab by name (owner, 2026-12-31): the training rows named "Test" take the
+     * names on the test logins: "Test Technician (training)" and "Test Supplier (training)". Once. (The same day, a
+     * technician's row was renamed back to the name on their login; that ran on the live server and is not kept here.)
+     */
+    private void portalNamesOnce() {
+        String name = "portal-names-2026-12-31";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = testRowName("Technicians", "name", "Test Technician (training)");
+            n += testRowName("Suppliers", "supplier_name", "Test Supplier (training)");
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Portal names matched to their tabs ({} changes)", n);
+        } catch (Exception e) {
+            log.error("Portal names: could not change", e);
+        }
+    }
+
+    /** The training row named exactly "Test" in this tab takes the test login's name (only a test row, only if no other row has it). */
+    private int testRowName(String sheet, String col, String to) {
+        List<Map<String, Object>> rows = service.computedAll().getOrDefault(sheet, List.of());
+        if (rows.stream().anyMatch(r -> to.equalsIgnoreCase(OpsCalculator.str(r, col)))) return 0;
+        List<Map<String, Object>> named = rows.stream().filter(r -> "Test".equals(OpsCalculator.str(r, col))).toList();
+        if (named.size() != 1 || !service.testRow(sheet, col, "Test")) return 0;
+        boolean ok = service.systemUpdate(sheet, OpsCalculator.str(named.get(0), "_key"), Map.of(col, to), "owner-request");
+        if (ok) com.empire.investments.audit.Audit.note("Renamed a training row", sheet + " " + OpsCalculator.str(named.get(0), "_key"), "Test → " + to);
+        return ok ? 1 : 0;
+    }
+
     private void autoCompanyNameOnce() {
         String name = "auto-company-name-2026-12-29";
         try {

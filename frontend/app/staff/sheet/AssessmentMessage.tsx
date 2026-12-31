@@ -4,12 +4,13 @@ import { Copy, MessageCircle, MessageSquare } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { waNumber } from '@/lib/docPdf'
 import { copyText } from '@/lib/share'
+import { greeting } from '@/lib/greeting'
 
 /* The site assessment booking, sent to the person by WhatsApp or SMS from staff's own phone: most people booked are
    still leads with no portal login, so the app cannot notify them itself. Customers with a login also get it in their
    portal automatically. */
 
-const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there'
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || ''
 
 function niceDate(d: string) {
   const t = new Date(d.slice(0, 10) + 'T12:00:00')
@@ -20,7 +21,9 @@ type Kind = 'booked' | 'reminder' | 'moved' | 'cancelled'
 const LABEL: Record<Kind, string> = { booked: 'Booking confirmation', reminder: 'Reminder (the day before)', moved: 'New date', cancelled: 'Cancelled' }
 
 function draft(kind: Kind, row: Record<string, any>) {
-  const name = firstName(String(row.customer_name || ''))
+  // Good morning / afternoon / evening by Lagos time; Good day for a foreign number
+  const first = firstName(String(row.customer_name || ''))
+  const hi = greeting(String(row.phone || row.site_contact_phone || '')) + (first ? ` ${first}` : '')
   const when = `${row.booked_for ? niceDate(String(row.booked_for)) : 'the agreed day'}${row.booked_time ? ` at ${row.booked_time}` : ''}`
   const where = String(row.site_address || 'your site')
   const assessor = String(row.assessor_technician || row.assessor_staff || '')
@@ -28,13 +31,13 @@ function draft(kind: Kind, row: Record<string, any>) {
   const end = 'Need another time? Call or WhatsApp us on 09066059936.\n\nEmpire International Limited'
   switch (kind) {
     case 'reminder':
-      return `Hello ${name}, a reminder that ${assessor ? `${assessor}, our assessor,` : 'our assessor'} visits ${where} tomorrow${row.booked_time ? ` at ${row.booked_time}` : ''} for your free solar site assessment. Please make sure someone is home and we can reach the roof and the distribution board. ${end}`
+      return `${hi}, a reminder that ${assessor ? `${assessor}, our assessor,` : 'our assessor'} visits ${where} tomorrow${row.booked_time ? ` at ${row.booked_time}` : ''} for your free solar site assessment. Please make sure someone is home and we can reach the roof and the distribution board. ${end}`
     case 'moved':
-      return `Hello ${name}, your free solar site assessment has a new date: ${when}, at ${where}. ${end}`
+      return `${hi}, your free solar site assessment has a new date: ${when}, at ${where}. ${end}`
     case 'cancelled':
-      return `Hello ${name}, your solar site assessment on ${when} has been cancelled. Call or WhatsApp us on 09066059936 to book a new time.\n\nEmpire International Limited`
+      return `${hi}, your solar site assessment on ${when} has been cancelled. Call or WhatsApp us on 09066059936 to book a new time.\n\nEmpire International Limited`
     default:
-      return `Hello ${name}, thank you for choosing Empire. Your free solar site assessment is booked for ${when} at ${where}. ${who} will check your roof, wiring and appliances to size the right system for you. ${end}`
+      return `${hi}, thank you for choosing Empire. Your free solar site assessment is booked for ${when} at ${where}. ${who} will check your roof, wiring and appliances to size the right system for you. ${end}`
   }
 }
 

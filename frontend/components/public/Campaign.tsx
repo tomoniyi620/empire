@@ -124,7 +124,7 @@ export function useCampaign() {
   }
 }
 
-/** Gold pill for the homepage hero: opens the flier with a download button. */
+/** Gold pill for the homepage hero: opens the flier and the booklet, each with a download button. */
 export function CampaignButton() {
   const c = useCampaign()
   const [open, setOpen] = useState(false)
@@ -143,7 +143,7 @@ export function CampaignButton() {
         <span className="text-white/90">{c.title}</span>
         <ArrowRight size={15} className="text-empire-gold-light transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
       </button>
-      {open && <CampaignModal c={c} onClose={() => setOpen(false)} />}
+      {open && <CampaignModal c={c} withBooklet onClose={() => setOpen(false)} />}
     </>
   )
 }

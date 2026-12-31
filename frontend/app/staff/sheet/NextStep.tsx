@@ -7,6 +7,7 @@
 // on (a quotation accepted, a work order completed or QC passed, a visit done, a claim resolved, a cheque bounced).
 import { useRouter } from 'next/navigation'
 import { ArrowRight, X } from 'lucide-react'
+import { customerTypeFromLead } from '@/lib/ops'
 
 /** values: the entry as saved; before: the entry before this edit (none for a new entry). */
 export type Saved = { sheet: string; key: string; values: Record<string, any>; isNew?: boolean; before?: Record<string, any> | null }
@@ -91,7 +92,7 @@ function stepsFor(base: string, s: Saved): Step[] {
     case 'Leads':
       if (!fresh) return []
       return [
-        { label: 'Add them as a customer', href: newRow(base, 'Customers', { full_name: x.lead_name, phone: x.phone, email: x.email, address_with_landmark: x.location_address, referred_by_marketer: x.marketer, referred_by_employee: x.referring_employee, lead_id_if_from_a_lead: s.key }) },
+        { label: 'Add them as a customer', href: newRow(base, 'Customers', { full_name: x.lead_name, phone: x.phone, email: x.email, address_with_landmark: x.location_address, referred_by_marketer: x.marketer, referred_by_employee: x.referring_employee, type: customerTypeFromLead(x) || undefined, lead_id_if_from_a_lead: s.key }) },
         ...booked(base, x, { lead_id: s.key, phone: x.phone, site_address: x.location_address }),
         { label: 'Make a quotation', href: newRow(base, 'Quotations', { lead_id: s.key, assessment_id: x._assessment }) },
       ]

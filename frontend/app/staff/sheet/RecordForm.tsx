@@ -7,7 +7,7 @@ import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, ChevronDown, ChevronRight, Copy, ListTree, Printer, Trash2, Wallet, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
-  copyQuoteToInvoice, getPoFromQuote, getPoRestock, sizePoLines, getWoParts, myDepts, createRow, deleteRow, errorMessage, fmtValue, getRows, idKey, updateRow, paymentConfirmed, PRINTABLE, vatSuspendedOn,
+  copyQuoteToInvoice, getPoFromQuote, getPoRestock, sizePoLines, getWoParts, myDepts, createRow, deleteRow, errorMessage, fmtValue, getRows, idKey, updateRow, paymentConfirmed, PRINTABLE, vatSuspendedOn, customerTypeFromLead,
   type OpsColumn, type OpsMeta, type OpsRow, type OpsSheet,
 } from '@/lib/ops'
 import { ItemInfo, PoLinesPicker } from './PoHelpers'
@@ -262,6 +262,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
       fill('address_with_landmark', l.location_address)
       fill('referred_by_marketer', l.marketer)
       fill('referred_by_employee', l.referring_employee)
+      fill('type', customerTypeFromLead(l))
       return n
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps

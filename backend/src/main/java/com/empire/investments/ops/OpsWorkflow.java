@@ -187,6 +187,8 @@ public class OpsWorkflow {
             find(service.computedAll(), "Leads", "lead_id", str(row, "lead_id_if_from_a_lead")).ifPresent(l -> {
                 if (!has(row, "referred_by_marketer") && has(l, "marketer")) row.put("referred_by_marketer", l.get("marketer"));
                 if (!has(row, "referred_by_employee") && has(l, "referring_employee")) row.put("referred_by_employee", l.get("referring_employee"));
+                String type = customerTypeFromLead(l);
+                if (!has(row, "type") && !type.isEmpty()) row.put("type", type);
             });
             return;
         }
@@ -253,6 +255,20 @@ public class OpsWorkflow {
         find(all, "Leads", "lead_id", leadId).ifPresent(lead -> customerFor(all, lead, by));
     }
 
+    private static final java.util.regex.Pattern BED_PACKAGE = java.util.regex.Pattern.compile("\\(\\d+\\s*bed\\)", java.util.regex.Pattern.CASE_INSENSITIVE),
+            BUSINESS_WORDS = java.util.regex.Pattern.compile("\\b(business|commercial|shop|office)", java.util.regex.Pattern.CASE_INSENSITIVE),
+            HOME_WORD = java.util.regex.Pattern.compile("\\bhome\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+
+    /** A customer's Type (Home or Business) from their lead: a bedroom package is a home; otherwise what the notes say. "" when unclear. */
+    static String customerTypeFromLead(Map<String, Object> lead) {
+        if (lead == null) return "";
+        if (BED_PACKAGE.matcher(str(lead, "package_interest")).find()) return "Home";
+        String notes = str(lead, "notes");
+        if (BUSINESS_WORDS.matcher(notes).find()) return "Business";
+        if (HOME_WORD.matcher(notes).find()) return "Home";
+        return "";
+    }
+
     /**
      * The lead's customer: the one already linked to the lead, else one with the same phone or name (now linked),
      * else a new customer made from the lead. Returns the customer's name (Customers are picked by name).
@@ -288,6 +304,8 @@ public class OpsWorkflow {
         c.put("address_with_landmark", lead.get("location_address"));
         c.put("referred_by_marketer", lead.get("marketer"));
         c.put("referred_by_employee", lead.get("referring_employee"));
+        String type = customerTypeFromLead(lead);
+        if (!type.isEmpty()) c.put("type", type);
         c.put("date_added", today());
         c.put("lead_id_if_from_a_lead", leadId);
         c.put("notes", "Added from lead " + leadId);

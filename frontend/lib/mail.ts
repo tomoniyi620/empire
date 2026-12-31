@@ -27,6 +27,11 @@ export const moveMail = (id: number, folder: string, uid: number, to: string) =>
 export const deleteMail = (id: number, folder: string, uid: number) =>
   api.delete<{ message: string }>(`/mail/${id}/messages/${uid}`, { params: { folder } }).then((r) => r.data)
 
+/** This login's signature (saved, or the suggested one if never saved; empty: none). */
+export type MailSignature = { signature: string; saved: boolean; suggested: string }
+export const getSignature = () => api.get<MailSignature>('/mail/signature').then((r) => r.data)
+export const saveSignature = (signature: string) => api.put<MailSignature>('/mail/signature', { signature }).then((r) => r.data)
+
 export type Outgoing = {
   to: string; cc: string; bcc: string; subject: string; text: string
   inReplyTo?: string; references?: string; forwardFolder?: string; forwardUid?: number; files: File[]
