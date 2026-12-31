@@ -145,6 +145,7 @@ public class OpsWorkflow {
                 if (before.isEmpty()) referralToLead(key, by);
                 else if (!st.equals(was)) {
                     mirrorStatus("Auto_Marketer_Referrals", key, st, by);
+                    autoReferralNotice(key, now, st);  // the marketer hears how their referral is going
                     if (st.startsWith("Closed"))
                         find(service.computedAll(), "Auto_Leads", "referral_no", key).ifPresent(l -> autoLeadClosed(str(l, "lead_id"), by));
                 }
@@ -160,9 +161,23 @@ public class OpsWorkflow {
                 if ("Accepted".equalsIgnoreCase(out) && !"Accepted".equalsIgnoreCase(str(before, "outcome"))) autoQuoteAccepted(key, by);
             }
             case "Auto_Sales" -> {
-                if (before.isEmpty()) carSold(str(now, "car_id"), by);
+                if (before.isEmpty()) {
+                    carSold(str(now, "car_id"), by);
+                    saleTypedIn(now, by);
+                }
             }
-            case "Auto_Buyer_Payments" -> carPaymentIn(str(now, "car_id"), key, by);
+            case "Auto_Buyer_Payments" -> {
+                carPaymentIn(str(now, "car_id"), key, by);
+                if (customerNotices != null) customerNotices.autoSaved(sheet, key, now);
+            }
+            // the buyer, fleet operator or car owner hears about their invoice, payments and statement
+            case "Auto_Invoices", "Auto_Vendor_Payments", "Auto_Client_Payments", "Auto_Client_Statements" -> {
+                if (customerNotices != null) customerNotices.autoSaved(sheet, key, now);
+            }
+            // a car at the port (Operations clears it) or in the showroom (Sales can sell it)
+            case "Auto_Vehicles" -> {
+                if (!before.isEmpty() && !st.equalsIgnoreCase(was)) carStage(now, st, by);
+            }
             default -> { }
         }
     }
@@ -747,6 +762,39 @@ public class OpsWorkflow {
 
     private static final String AUTO = "/auto/sheet/?s=";
 
+    private void carStage(Map<String, Object> car, String st, String by) {
+        String name = (str(car, "year") + " " + str(car, "make") + " " + str(car, "model")).trim() + " (" + str(car, "car_id") + ")";
+        if ("At Port / Clearing".equalsIgnoreCase(st))
+            notifier.send(notifier.staffOf(List.of(User.Department.AUTOMOBILE, User.Department.AUTO_OPERATIONS), true), by, "Car at the port: " + name,
+                    name + (has(car, "port_of_arrival") ? " is at " + str(car, "port_of_arrival") : " is at the port")
+                            + (has(car, "clearing_agent") ? ". Clearing agent: " + str(car, "clearing_agent") : "") + ". Start the clearing and record its costs on the car.",
+                    "/auto/sheet/?s=Auto_Vehicles&k=" + str(car, "car_id"));
+        else if ("In Showroom".equalsIgnoreCase(st)) {
+            // open enquiries that name this make: Sales can call them first
+            String make = str(car, "make").toLowerCase(Locale.ROOT);
+            long leads = make.isEmpty() ? 0 : service.computedAll().getOrDefault("Auto_Leads", List.of()).stream()
+                    .filter(l -> { String s = str(l, "status"); return !s.startsWith("Closed") && !"Lost".equalsIgnoreCase(s); })
+                    .filter(l -> (str(l, "interest") + " " + str(l, "details")).toLowerCase(Locale.ROOT).contains(make)).count();
+            notifier.send(notifier.staffOf(List.of(User.Department.AUTOMOBILE, User.Department.AUTO_SALES), true), by, "Ready to sell: " + name,
+                    name + " is in the showroom." + (leads > 0 ? " " + leads + " open enquir" + (leads == 1 ? "y mentions " : "ies mention ") + str(car, "make") + ": call them first." : ""),
+                    "/auto/sheet/?s=Auto_Vehicles&k=" + str(car, "car_id"));
+        }
+    }
+
+    private void autoReferralNotice(String key, Map<String, Object> ref, String st) {
+        String marketer = str(ref, "marketer"), person = str(ref, "person_name");
+        if (marketer.isEmpty()) return;
+        String body = switch (st) {
+            case "Contacted" -> "We have contacted " + person + ", your referral (" + (has(ref, "referral_no") ? str(ref, "referral_no") : key) + ").";
+            case "Closed - car sold" -> person + ", your referral, bought a car. Thank you! Your commission is paid as agreed; you will see it in your portal.";
+            case "Closed - contract signed" -> person + ", your referral, signed a contract with us. Thank you! Your commission is paid as agreed; you will see it in your portal.";
+            case "Lost" -> person + ", your referral, did not go ahead this time. Thank you for the referral.";
+            default -> "";
+        };
+        if (body.isEmpty()) return;
+        notifier.send(notifier.portalOf(User.Role.AUTO_MARKETER, marketer), null, "Your referral: " + st, body, "/portal/");
+    }
+
     private Set<String> autoStaff() {
         return notifier.staffOf(List.of(User.Department.AUTOMOBILE, User.Department.AUTO_SALES, User.Department.AUTO_FINANCE, User.Department.AUTO_OPERATIONS), true);
     }
@@ -936,6 +984,21 @@ public class OpsWorkflow {
             service.systemUpdate("Auto_Vehicles", str(v, "_key"), Map.of("status", "Sold"), by);
             Audit.note("Marked a car Sold", "Auto_Vehicles " + car, "Added on Car sales");
         });
+    }
+
+    /** A car sale typed in (not from an accepted quote, which makes its own invoice and notice): Automobile finance is told. */
+    private void saleTypedIn(Map<String, Object> sale, String by) {
+        String car = str(sale, "car_id"), buyer = str(sale, "buyer_name");
+        if (car.isEmpty()) return;
+        Map<String, List<Map<String, Object>>> all = service.computedAll();
+        boolean fromQuote = all.getOrDefault("Auto_Quotations", List.of()).stream()
+                .anyMatch(q -> car.equalsIgnoreCase(str(q, "car_id")) && "Accepted".equalsIgnoreCase(str(q, "outcome")));
+        if (fromQuote) return;
+        boolean invoiced = all.getOrDefault("Auto_Invoices", List.of()).stream().anyMatch(i -> car.equalsIgnoreCase(str(i, "car_id_fleet_car_id")));
+        notifier.send(notifier.staffOf(List.of(User.Department.AUTOMOBILE, User.Department.AUTO_FINANCE), true), by, "Car sold: " + car + " to " + buyer,
+                String.format(Locale.ROOT, "Sale recorded at ₦%,.0f.", num(sale, "sale_price"))
+                        + (invoiced ? " Collect the payment and record it in Buyer payments." : " Make the invoice (Car Sale) and collect the payment."),
+                AUTO + "Auto_Sales&k=" + car);
     }
 
     /** The payment that clears a car's balance tells the team to release the car and its papers. */

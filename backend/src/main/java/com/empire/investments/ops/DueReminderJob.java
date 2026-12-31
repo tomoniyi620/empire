@@ -176,6 +176,7 @@ public class DueReminderJob {
             odometerRequests(d, today);
             assessments(d, set, today);
             supplierPayments(d, today);
+            fleetContractsEnding(d, today);
             if (sent > 0) log.info("Payment reminders: {} sent", sent);
             return sent;
         } catch (Exception e) {
@@ -402,6 +403,32 @@ public class DueReminderJob {
                 String.join("; ", lines.subList(0, Math.min(4, lines.size()))) + (lines.size() > 4 ? "; and " + (lines.size() - 4) + " more" : "")
                         + ". Pay them and record it on each purchase order.", "/staff/sheet/?s=Purchase_Orders");
         mark(key);
+    }
+
+    /**
+     * Fleet contracts ending (owner, 2026-12-31): Automobile staff are told 30 days and 7 days before an active fleet
+     * car's end date, to renew it or plan the car's return to its owner. Once per stage.
+     */
+    private void fleetContractsEnding(Map<String, List<Map<String, Object>>> d, LocalDate today) {
+        List<String> lines = new ArrayList<>(), keys = new ArrayList<>();
+        for (Map<String, Object> f : d.getOrDefault("Auto_Fleet_Cars", List.of())) {
+            if (!"Active".equalsIgnoreCase(str(f, "status")) && has(f, "status")) continue;
+            LocalDate end = date(f, "end_date");
+            if (end == null) continue;
+            long days = ChronoUnit.DAYS.between(today, end);
+            String stage = days <= 30 && days > 7 ? "30" : days <= 7 && days >= 0 ? "7" : null;
+            if (stage == null) continue;
+            String key = "fleet-end|" + str(f, "fleet_car_id") + "|" + end + "|" + stage;
+            if (repo.existsByReminderKey(key)) continue;
+            lines.add(str(f, "fleet_car_id") + " " + str(f, "vehicle_year_make_model") + " (" + str(f, "client_car_owner") + ", with " + str(f, "vendor_fleet_operator") + "): ends " + end);
+            keys.add(key);
+        }
+        if (lines.isEmpty()) return;
+        notifier.send(notifier.staffOf(List.of(User.Department.AUTOMOBILE, User.Department.AUTO_OPERATIONS), true), null,
+                lines.size() + " fleet contract" + (lines.size() == 1 ? "" : "s") + " ending soon",
+                String.join("; ", lines.subList(0, Math.min(4, lines.size()))) + (lines.size() > 4 ? "; and " + (lines.size() - 4) + " more" : "")
+                        + ". Renew with the owner and operator, or plan the car's return.", "/auto/sheet/?s=Auto_Fleet_Cars");
+        for (String k : keys) mark(k);
     }
 
     private void mark(String key) {

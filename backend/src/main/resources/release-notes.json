@@ -1,5 +1,37 @@
 [
  {
+  "version": "2026-12-31g",
+  "date": "2026-12-31",
+  "title": "Website: Privacy Policy, Terms of Service, and Nigerian time",
+  "notes": [
+   "The Privacy Policy and Terms of Service links at the bottom of the website now open real pages (before, they opened the home page). The Privacy Policy follows the Nigeria Data Protection Act 2023.",
+   "The opening hours on the website no longer say EST (American time). The hours are unchanged and can still be edited in Site Content.",
+   "Website visits: the visitor's country now comes from Cloudflare, which sees each visitor directly, and search engines and other robots are no longer counted as visitors. Visits recorded before today are unchanged."
+  ]
+ },
+ {
+  "version": "2026-12-31f",
+  "date": "2026-12-31",
+  "title": "Website: the top menu is all solar",
+  "notes": [
+   "Automobile and Construction have left the website's top menu, on computers and phones, so visitors see solar first.",
+   "They are now in the footer, under the heading Other Empire businesses, each linking to its own page. Their pages are unchanged."
+  ]
+ },
+ {
+  "version": "2026-12-31e",
+  "date": "2026-12-31",
+  "title": "Automobile: everyone is told when it is their turn",
+  "notes": [
+   "Buyers: a quotation sent as a link, their invoice (10 minutes after its last change) and each payment received now reach their portal, with the balance still to pay.",
+   "Fleet operators: each payment received is confirmed in their portal. Car owners: told when Empire pays them, and when their monthly statement is ready.",
+   "Marketers: told how their referral is going (contacted, car sold, contract signed, or did not go ahead).",
+   "Cars: Operations is told when a car reaches the port; Sales when it is in the showroom, with how many open enquiries mention that make.",
+   "A car sale typed in directly (not from an accepted quote) tells Automobile finance to invoice it and collect the payment.",
+   "Fleet contracts: Automobile staff are told 30 days and 7 days before a fleet car's contract ends."
+  ]
+ },
+ {
   "version": "2026-12-31d",
   "date": "2026-12-31",
   "title": "Everyone is told when it is their turn: 10 hand-offs added",

@@ -86,6 +86,17 @@ healthy() {
   return 1
 }
 
+# the checks must work on the version running now, or a good deploy could be rolled back by a broken check
+if ! command -v curl >/dev/null 2>&1; then
+  rm -f /root/investments-1.0.0.jar.new; say "STOPPED: curl is not installed, so the app cannot be checked. Nothing was changed."; exit 1
+fi
+if ! healthy 15; then
+  rm -f /root/investments-1.0.0.jar.new
+  say "STOPPED: the version running now does not pass the checks, so they cannot judge the new one. Nothing was changed."
+  say "If the site is down, use deploy.sh."
+  exit 1
+fi
+
 # 3. database backup before anything changes (kept: the last 10 of these)
 DUMP=~/backup/db-before-deploy-$STAMP.sql.gz
 if mysqldump --single-transaction --routines empire_investments 2>/dev/null | gzip > "$DUMP" && gzip -t "$DUMP" && [ "$(stat -c %s "$DUMP")" -gt 10000 ]; then

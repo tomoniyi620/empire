@@ -136,6 +136,16 @@ public class DocViewService {
                 }
             });
         }
+        if ("Auto_Quotations".equals(sheet)) {
+            // Automobile: the buyer sees the quotation in their portal (Documents); staff record the outcome
+            ops.computedAll().getOrDefault(sheet, List.of()).stream().filter(r -> key.equals(r.get("_key"))).findFirst().ifPresent(q -> {
+                String out = q.get("outcome") == null ? "" : String.valueOf(q.get("outcome")).trim();
+                String customer = q.get("customer_name") == null ? "" : String.valueOf(q.get("customer_name")).trim();
+                if (out.isEmpty() && !customer.isEmpty())
+                    notifier.send(notifier.portalOf(User.Role.AUTO_CUSTOMER, customer), null, "Your quotation " + key + " is ready",
+                            "Open Documents in your portal to read it. To go ahead, message us here or call us.", "/portal/documents/");
+            });
+        }
         Audit.note("Sent a document as a view link", sheet + " " + key, d.getDocName() + " " + d.getFileName());
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("token", token);

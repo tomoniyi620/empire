@@ -68,7 +68,9 @@ public class CustomerNotices {
         for (Map.Entry<String, Long> e : new ArrayList<>(pending.entrySet())) {
             if (now - e.getValue() < QUIET_MS) continue;
             if (!pending.remove(e.getKey(), e.getValue())) continue;  // changed again meanwhile: wait more
-            try { fresh.executeWithoutResult(s -> invoice(e.getKey())); } catch (Exception x) { log.warn("Customer invoice notice: {}", x.toString()); }
+            String k = e.getKey();
+            try { fresh.executeWithoutResult(s -> { if (k.startsWith("A|")) autoInvoice(k.substring(2)); else invoice(k); }); }
+            catch (Exception x) { log.warn("Customer invoice notice: {}", x.toString()); }
         }
     }
 
@@ -78,6 +80,95 @@ public class CustomerNotices {
         boolean was = "Confirmed".equalsIgnoreCase(str(before, "payment_status")) && !voided(before);
         if (!confirmed || was || num(now, "amount") <= 0) return;
         afterCommit(() -> payment(key));
+    }
+
+    // ------------------------------------------------------------------ Automobile (owner, 2026-12-31)
+
+    /**
+     * Automobile: the buyer, fleet operator or car owner hears in their portal about their invoice (10 minutes after
+     * its last change), a payment received from them, a payment Empire made to them, and their monthly statement.
+     * Portal notices only: the solar mailboxes do not send for the Automobile business.
+     */
+    public void autoSaved(String sheet, String key, Map<String, Object> now) {
+        switch (sheet) {
+            case "Auto_Invoices" -> {
+                String no = str(now, "invoice_no").isEmpty() ? key : str(now, "invoice_no");
+                pending.put("A|" + no, System.currentTimeMillis());
+            }
+            case "Auto_Buyer_Payments", "Auto_Vendor_Payments", "Auto_Client_Payments", "Auto_Client_Statements" -> afterCommit(() -> autoRecord(sheet, key));
+            default -> { }
+        }
+    }
+
+    void autoInvoice(String invoiceNo) {
+        Map<String, List<Map<String, Object>>> d = service.computedAll();
+        Map<String, Object> inv = d.getOrDefault("Auto_Invoices", List.of()).stream()
+                .filter(r -> invoiceNo.equalsIgnoreCase(str(r, "invoice_no")) || invoiceNo.equals(r.get("_key"))).findFirst().orElse(null);
+        if (inv == null || num(inv, "amount") <= 0 || !recent(str(inv, "invoice_date"))) return;
+        String to = str(inv, "bill_to"), no = str(inv, "invoice_no");
+        if (to.isEmpty() || told("auto-invoice", no)) return;
+        String type = str(inv, "type");
+        List<User.Role> roles = "Car Sale".equalsIgnoreCase(type) ? List.of(User.Role.AUTO_CUSTOMER)
+                : "Fleet Monthly".equalsIgnoreCase(type) ? List.of(User.Role.AUTO_VENDOR)
+                : List.of(User.Role.AUTO_CUSTOMER, User.Role.AUTO_VENDOR, User.Role.AUTO_CLIENT);
+        Set<String> logins = new LinkedHashSet<>();
+        for (User.Role r : roles) logins.addAll(notifier.portalOf(r, to));
+        String due = str(inv, "due_date");
+        notifier.send(logins, null, "Your invoice " + no + " is ready",
+                String.format(Locale.ROOT, "Invoice %s for ₦%,.0f is ready%s. Open Documents in your portal to view, download or print it.",
+                        no, num(inv, "amount"), due.isEmpty() ? "" : ", due " + due), "/portal/documents/");
+        mark("auto-invoice", no);
+    }
+
+    void autoRecord(String sheet, String key) {
+        Map<String, List<Map<String, Object>>> d = service.computedAll();
+        Map<String, Object> r = d.getOrDefault(sheet, List.of()).stream().filter(x -> key.equals(x.get("_key"))).findFirst().orElse(null);
+        if (r == null) return;
+        // kept short: customer_notices.kind holds 20 characters
+        String kind = switch (sheet) {
+            case "Auto_Buyer_Payments" -> "a-buyer-pay";
+            case "Auto_Vendor_Payments" -> "a-vendor-pay";
+            case "Auto_Client_Payments" -> "a-client-pay";
+            default -> "a-statement";
+        };
+        switch (sheet) {
+            case "Auto_Buyer_Payments" -> {
+                double amt = num(r, "amount_received");
+                String buyer = str(r, "buyer_name");
+                if (amt <= 0 || buyer.isEmpty() || !recent(str(r, "payment_date")) || told(kind, key)) return;
+                notifier.send(notifier.portalOf(User.Role.AUTO_CUSTOMER, buyer), null, String.format(Locale.ROOT, "Payment received: ₦%,.0f", amt),
+                        String.format(Locale.ROOT, "We received your payment of ₦%,.0f%s. Thank you.%s Your receipt is in Documents in your portal.", amt,
+                                str(r, "car_id").isEmpty() ? "" : " for " + str(r, "car_id"),
+                                num(r, "balance_after_this") >= 1 ? String.format(Locale.ROOT, " Balance still to pay: ₦%,.0f.", num(r, "balance_after_this")) : ""),
+                        "/portal/documents/");
+            }
+            case "Auto_Vendor_Payments" -> {
+                double amt = num(r, "amount_received");
+                String vendor = str(r, "vendor_operator");
+                if (amt <= 0 || vendor.isEmpty() || !recent(str(r, "date_received")) || told(kind, key)) return;
+                notifier.send(notifier.portalOf(User.Role.AUTO_VENDOR, vendor), null, String.format(Locale.ROOT, "Payment received: ₦%,.0f", amt),
+                        String.format(Locale.ROOT, "We received your payment of ₦%,.0f for %s%s. Thank you.", amt, str(r, "fleet_car_id"),
+                                str(r, "for_month").isEmpty() ? "" : " (" + str(r, "for_month") + ")"), "/portal/");
+            }
+            case "Auto_Client_Payments" -> {
+                double amt = num(r, "amount_paid_to_client");
+                String client = str(r, "client_owner");
+                if (amt <= 0 || client.isEmpty() || !recent(str(r, "date_paid")) || told(kind, key)) return;
+                notifier.send(notifier.portalOf(User.Role.AUTO_CLIENT, client), null, String.format(Locale.ROOT, "Empire paid you ₦%,.0f", amt),
+                        String.format(Locale.ROOT, "Empire paid you ₦%,.0f for %s%s%s. The details are in your portal.", amt, str(r, "fleet_car_id"),
+                                str(r, "for_month").isEmpty() ? "" : " (" + str(r, "for_month") + ")",
+                                num(r, "deductions") >= 1 ? String.format(Locale.ROOT, ", after deductions of ₦%,.0f", num(r, "deductions")) : ""), "/portal/");
+            }
+            case "Auto_Client_Statements" -> {
+                String client = str(r, "client");
+                if (!"Yes".equalsIgnoreCase(str(r, "sent")) || client.isEmpty() || told(kind, key)) return;
+                String month = str(r, "month");
+                notifier.send(notifier.portalOf(User.Role.AUTO_CLIENT, client), null, "Your statement" + (month.length() >= 7 ? " for " + month.substring(0, 7) : "") + " is ready",
+                        "Your monthly statement" + (str(r, "statement_no").isEmpty() ? "" : " " + str(r, "statement_no")) + " is in your portal.", "/portal/");
+            }
+            default -> { return; }
+        }
+        mark(kind, key);
     }
 
     private void afterCommit(Runnable r) {

@@ -12,8 +12,6 @@ const NAV_LINKS = [
   { href: '/solar-energy', label: 'Solar Energy' },
   { href: '/services', label: 'Solutions' },
   { href: '/about', label: 'Company' },
-  { href: '/automobile', label: 'Automobile' },
-  { href: '/construction', label: 'Construction' },
   { href: '/portfolio', label: 'Projects' },
   { href: '/contact', label: 'Contact' },
 ]

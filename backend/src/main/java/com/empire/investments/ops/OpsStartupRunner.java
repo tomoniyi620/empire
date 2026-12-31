@@ -88,6 +88,7 @@ public class OpsStartupRunner implements ApplicationRunner {
         missionVisionOnce();
         companyPictureOnce();
         constructionPictureOnce();
+        contactHoursNoEstOnce();
         buildRulesOnce();
         mercyViewItemsOnce();
         notOrderedAndLongiOnce();
@@ -365,6 +366,40 @@ public class OpsStartupRunner implements ApplicationRunner {
         } catch (Exception e) {
             log.error("Staff app: could not add the starting build rules", e);
         }
+    }
+
+    /**
+     * The website's opening hours said "EST" (American Eastern time): this is a Nigerian website, so the time zone word is
+     * taken out once (owner, 2026-12-31). The hours themselves are kept, and can still be changed in Site Content.
+     */
+    private void contactHoursNoEstOnce() {
+        String name = "contact-hours-no-est-2026-12-31";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT, done_at DATETIME)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = 0;
+            for (Map<String, Object> r : jdbc.queryForList("SELECT id, value FROM site_content WHERE content_key = 'hours' AND value IS NOT NULL")) {
+                String v = String.valueOf(r.get("value"));
+                String fixed = withoutEst(v);
+                if (!fixed.equals(v)) n += jdbc.update("UPDATE site_content SET value = ? WHERE id = ?", fixed, r.get("id"));
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Website: EST taken out of the opening hours ({} rows)", n);
+        } catch (Exception e) {
+            log.error("Website: could not take EST out of the opening hours", e);
+        }
+    }
+
+    /** "8:00 AM - 6:00 PM EST" -> "8:00 AM - 6:00 PM"; also "(EST)", "EST," and "Eastern Time". Other words are kept. */
+    static String withoutEst(String v) {
+        return v.replaceAll("\\s*\\(\\s*(?:EST|EDT|ET)\\s*\\)", "")
+                .replaceAll("(?i)\\s*\\beastern(?:\\s+standard)?\\s+time\\b", "")
+                .replaceAll("\\s*\\b(?:EST|EDT)\\b", "")
+                .replaceAll("\\s{2,}", " ")
+                .replaceAll("\\s+([,.;])", "$1")
+                .trim();
     }
 
     /** The Construction page shows a copy of the Company page's buildings (Shelter) photo (once; changeable in Site Settings). */

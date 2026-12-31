@@ -23,8 +23,10 @@ public class AnalyticsService {
 
     @Async
     @Transactional
-    public void recordVisit(VisitRequest req, String ip, String userAgent) {
+    public void recordVisit(VisitRequest req, String ip, String userAgent, String cfCountry) {
         // ip and userAgent are read in the request: the request is gone by the time this runs in the background
+        // search engines and link previews are not visitors: counting them filled the map with American data centres
+        if (isRobot(userAgent)) return;
         VisitorLog log = new VisitorLog();
         log.setIpAddress(ip);
         log.setPagePath(req.getPagePath());
@@ -40,8 +42,21 @@ public class AnalyticsService {
             log.setLatitude(geo.latitude());
             log.setLongitude(geo.longitude());
         });
+        // Cloudflare's own country for the visitor comes first: it sees the visitor directly
+        String cc = cfCountry == null ? "" : cfCountry.trim().toUpperCase(java.util.Locale.ROOT);
+        if (cc.matches("[A-Z]{2}") && !cc.equals("XX") && !cc.equals("T1")) {
+            if (!cc.equals(log.getCountryCode())) { log.setCity(null); log.setRegion(null); log.setLatitude(null); log.setLongitude(null); }
+            log.setCountryCode(cc);
+            String name = new java.util.Locale("", cc).getDisplayCountry(java.util.Locale.ENGLISH);
+            log.setCountry(name == null || name.isBlank() || name.equals(cc) ? cc : name);
+        }
 
         visitorLogRepository.save(log);
+    }
+
+    static boolean isRobot(String ua) {
+        if (ua == null || ua.isBlank()) return true;
+        return ua.toLowerCase(java.util.Locale.ROOT).matches(".*(bot|crawl|spider|slurp|headless|lighthouse|python-requests|curl/|wget|httpclient|java/).*");
     }
 
     public Map<String, Object> getDashboardStats() {
@@ -114,6 +129,9 @@ public class AnalyticsService {
     }
 
     public String getClientIp(HttpServletRequest request) {
+        // the visitor's own address as Cloudflare saw it (X-Forwarded-For can start with an address the browser made up)
+        String cf = request.getHeader("CF-Connecting-IP");
+        if (cf != null && !cf.isBlank()) return cf.trim();
         String ip = request.getHeader("X-Forwarded-For");
         if (ip == null || ip.isBlank()) ip = request.getHeader("X-Real-IP");
         if (ip == null || ip.isBlank()) ip = request.getRemoteAddr();

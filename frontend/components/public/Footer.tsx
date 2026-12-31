@@ -68,10 +68,13 @@ const NAV_LINKS = [
   { href: '/about',     label: 'About Us' },
   { href: '/services',  label: 'Services' },
   { href: '/solar-energy', label: 'Solar Energy' },
-  { href: '/automobile', label: 'Automobile' },
-  { href: '/construction', label: 'Construction' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/contact',   label: 'Contact' },
+]
+
+const OTHER_BUSINESSES = [
+  { href: '/automobile', label: 'Automobile' },
+  { href: '/construction', label: 'Construction' },
 ]
 
 const SERVICES = [
@@ -150,6 +153,16 @@ export default function Footer({ content, contactContent }: Readonly<FooterProps
             <h4 className="font-heading font-semibold text-white mb-4">Quick Links</h4>
             <ul className="space-y-2">
               {NAV_LINKS.map(({ href, label }) => (
+                <li key={href}>
+                  <Link href={href} className="text-gray-400 hover:text-empire-gold transition-colors text-sm">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <h4 className="font-heading font-semibold text-white mt-6 mb-3 text-sm">Other Empire businesses</h4>
+            <ul className="space-y-2">
+              {OTHER_BUSINESSES.map(({ href, label }) => (
                 <li key={href}>
                   <Link href={href} className="text-gray-400 hover:text-empire-gold transition-colors text-sm">
                     {label}
