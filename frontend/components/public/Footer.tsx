@@ -68,6 +68,7 @@ const NAV_LINKS = [
   { href: '/about',     label: 'About Us' },
   { href: '/services',  label: 'Services' },
   { href: '/solar-energy', label: 'Solar Energy' },
+  { href: '/solar-installation', label: 'Solar installation in Abuja' },
   { href: '/portfolio', label: 'Portfolio' },
   { href: '/contact',   label: 'Contact' },
 ]

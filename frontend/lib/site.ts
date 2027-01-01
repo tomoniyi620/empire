@@ -1,3 +1,5 @@
+import { AREAS } from '@/lib/areas'
+
 // Public facts about the business, used for search engines (page titles,
 // sitemap, robots.txt and the business details Google reads).
 // If the website moves to a new address, change SITE_URL here and rebuild.
@@ -31,6 +33,11 @@ export const PUBLIC_PAGES: { path: string; priority: number; changeFrequency: 'w
   { path: '/about/', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/empire-international/', priority: 0.6, changeFrequency: 'monthly' },
   { path: '/contact/', priority: 0.6, changeFrequency: 'monthly' },
+  { path: '/solar-installation/', priority: 0.8, changeFrequency: 'monthly' },
+  ...AREAS.map((a) => ({ path: `/solar-installation/${a.slug}/`, priority: 0.7, changeFrequency: 'monthly' as const })),
+  { path: '/get-app/', priority: 0.4, changeFrequency: 'monthly' },
+  { path: '/privacy/', priority: 0.3, changeFrequency: 'monthly' },
+  { path: '/terms/', priority: 0.3, changeFrequency: 'monthly' },
 ]
 
 /** Title, description and link preview for one public page. */

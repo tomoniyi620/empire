@@ -1,5 +1,15 @@
 [
  {
+  "version": "2027-01-01b",
+  "date": "2027-01-01",
+  "title": "Website: area pages for Google, sitemap and one web address",
+  "notes": [
+   "New public pages for people searching for solar in their part of Abuja: Solar installation in Abuja, and one page each for Gwarinpa, Kubwa, Lugbe, Maitama, Asokoro, Wuse, Garki, Jabi, Kado, Life Camp, Katampe, Lokogoma, Apo and Guzape. They show the live package prices, what is included and common questions, and are linked from the footer.",
+   "The sitemap Google reads now lists every public page, including the new area pages, Privacy, Terms and Get the app.",
+   "The website has one address: pages opened on empireinvestmentsintl.com now move to www.empireinvestmentsintl.com, so Google counts one site, not two. Anyone signed in on the address without www signs in once more."
+  ]
+ },
+ {
   "version": "2027-01-01a",
   "date": "2027-01-01",
   "title": "Consultants, and sign-ins that end with the contract",
