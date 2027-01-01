@@ -55,8 +55,10 @@ export async function turnPushOn(): Promise<string | null> {
   if (!pushSupported()) return needsHomeScreen()
     ? 'On iPhone, first add the app to your home screen (Share, then Add to Home Screen) and open it from there.'
     : 'This browser cannot show notifications.'
-  const permission = await Notification.requestPermission()
-  if (permission !== 'granted') return 'Notifications are blocked. Allow them for this site in your phone or browser settings.'
+  const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
+  if (permission === 'denied') return 'Notifications are blocked. Allow them for this site in your phone or browser settings.'
+  // 'default': the question was closed without an answer, or the browser held it back (a bell with a line in the address bar)
+  if (permission !== 'granted') return 'Notifications were not allowed yet. Tap Turn on again and choose Allow (if the browser shows a crossed-out bell in the address bar, tap it and choose Allow).'
   const reg = await registration()
   await navigator.serviceWorker.ready
   const { publicKey } = (await api.get<{ publicKey: string }>('/push/key')).data
@@ -69,6 +71,31 @@ export async function turnPushOn(): Promise<string | null> {
   try { localStorage.removeItem(PUSH_OFF_KEY); localStorage.removeItem(PUSH_LATER_KEY) } catch { /* private mode */ }
   await api.post('/push/subscribe', sub.toJSON())
   return null
+}
+
+/** The browser's answer right now: 'granted', 'denied', 'default', or 'unsupported'. */
+export function permissionNow(): NotificationPermission | 'unsupported' {
+  return pushSupported() ? Notification.permission : 'unsupported'
+}
+
+/**
+ * Calls back whenever the answer may have changed: when someone allows notifications in the phone or browser
+ * settings and comes back to the app. Returns the stop function.
+ */
+export function watchPermission(changed: () => void) {
+  if (typeof window === 'undefined') return () => {}
+  const onVisible = () => { if (document.visibilityState === 'visible') changed() }
+  document.addEventListener('visibilitychange', onVisible)
+  window.addEventListener('focus', changed)
+  let status: PermissionStatus | null = null
+  navigator.permissions?.query({ name: 'notifications' as PermissionName })
+    .then((s) => { status = s; s.onchange = changed })
+    .catch(() => { /* not supported: focus and visibility still work */ })
+  return () => {
+    document.removeEventListener('visibilitychange', onVisible)
+    window.removeEventListener('focus', changed)
+    if (status) status.onchange = null
+  }
 }
 
 /** Set when someone turns notifications off on this device themselves: stop asking them. */

@@ -1,5 +1,14 @@
 [
  {
+  "version": "2027-01-01c",
+  "date": "2027-01-01",
+  "title": "Notifications: no longer shown as blocked after you allow them",
+  "notes": [
+   "If you allowed notifications in your phone or browser settings and came back, the app kept saying they were blocked until it was closed and opened again. It now checks again when you come back, turns notifications on for the device by itself, and the card goes away.",
+   "If the Allow question was closed without an answer, the app now says so and asks you to tap Turn on again, instead of saying notifications are blocked."
+  ]
+ },
+ {
   "version": "2027-01-01b",
   "date": "2027-01-01",
   "title": "Website: area pages for Google, sitemap and one web address",

@@ -5,8 +5,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellRing, CheckCheck, Smartphone, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
-  getNoticeCount, getNotices, needsHomeScreen, pushIsOn, pushSupported, readAllNotices, readNotice, relinkPush, PUSH_LATER_KEY, PUSH_OFF_KEY,
-  sendTestNotice, setIconBadge, turnPushOff, turnPushOn, type Notice,
+  getNoticeCount, getNotices, needsHomeScreen, permissionNow, pushIsOn, pushSupported, readAllNotices, readNotice, relinkPush, PUSH_LATER_KEY, PUSH_OFF_KEY,
+  sendTestNotice, setIconBadge, turnPushOff, turnPushOn, watchPermission, type Notice,
 } from '@/lib/notify'
 
 function ago(iso: string) {
@@ -50,6 +50,25 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
     }).catch(() => setPushOn(false)))
   }, [])
 
+  // the browser's answer, read again whenever someone comes back from the phone or browser settings
+  const [permission, setPermission] = useState<string>('default')
+  useEffect(() => {
+    // on opening, relinkPush (above) does the linking; this links when the answer changes later
+    const check = async (link = true) => {
+      const now = permissionNow()
+      setPermission(now)
+      if (now !== 'granted' || !link) return
+      try {
+        if (await pushIsOn()) { setPushOn(true); setAsk(false); return }
+        // allowed in settings just now: link this device without asking again (not if they turned it off here themselves)
+        if (localStorage.getItem(PUSH_OFF_KEY) === '1') return
+        if (!(await turnPushOn())) { setPushOn(true); setAsk(false) }
+      } catch { /* try again on the next visit */ }
+    }
+    check(false)
+    return watchPermission(() => { check() })
+  }, [])
+
   function notNow() {
     setAsk(false)
     try { localStorage.setItem(PUSH_LATER_KEY, String(Date.now() + 3 * 24 * 3600 * 1000)) } catch { /* private mode */ }
@@ -86,6 +105,7 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
     setBusy(true)
     try {
       const problem = await turnPushOn()
+      setPermission(permissionNow())
       if (problem) { toast.error(problem, { duration: 7000 }); return }
       setPushOn(true)
       setAsk(false)
@@ -106,7 +126,7 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
   const btn = tone === 'dark' ? 'text-gray-300 hover:text-empire-gold' : 'text-gray-500 hover:text-empire-navy'
   const items = list?.items || []
 
-  const blocked = typeof window !== 'undefined' && pushSupported() && Notification.permission === 'denied'
+  const blocked = permission === 'denied'
   // on the walkie-talkie the card goes to the top, clear of the Hold to talk button
   const onTalk = (usePathname() || '').includes('/talk')
   const card = ask && !pushOn && (
