@@ -9,7 +9,7 @@ import {
   Radio,
   Lightbulb,
   LayoutDashboard, FileText, ImageIcon, BarChart2, Users,
-  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard, Megaphone, Camera, HardHat } from 'lucide-react'
+  LogOut, ChevronLeft, Menu, Briefcase, Globe, Settings, Bell, Sun, Car, TrendingUp, FolderOpen, ScrollText, Wallet, Trash2, Clapperboard, Megaphone, Camera, HardHat, Landmark } from 'lucide-react'
 import { getAuthUser, clearAuth, isSuperAdmin, needsWelcome } from '@/lib/auth'
 import { logout } from '@/lib/api'
 import type { AuthUser } from '@/lib/types'
@@ -45,6 +45,7 @@ const NAV = [
   { href: '/admin/talk-log', label: 'Walkie-talkie log & report', icon: Radio },
   { href: '/staff/report/?r=payroll', label: 'Payroll', icon: Wallet },
   { href: '/admin/settings',  label: 'Site Settings',  icon: Settings },
+  { href: '/admin/loan-letter', label: 'Loan letter',  icon: Landmark, superAdminOnly: true },
   { href: '/admin/audit',     label: 'Audit Log',      icon: ScrollText, superAdminOnly: true },
   { href: '/admin/users',     label: 'Users',          icon: Users, superAdminOnly: true },
 ]

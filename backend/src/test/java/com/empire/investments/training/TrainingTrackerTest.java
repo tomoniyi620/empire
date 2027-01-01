@@ -47,6 +47,17 @@ class TrainingTrackerTest {
     }
 
     @Test
+    void scumlSlidesAreForFinanceStaffOnly() {
+        TrainingTracker.Video v = TrainingTracker.find("scuml_aml").orElseThrow();
+        assertTrue(v.slides());
+        assertEquals(40 * TrainingTracker.SECONDS_PER_SLIDE, v.readingSeconds());
+        for (User.Department d : List.of(User.Department.FINANCE, User.Department.AUTO_FINANCE))
+            assertTrue(TrainingTracker.required(staff("fin", d)).contains(v), d + " must read the SCUML slides");
+        assertFalse(TrainingTracker.required(staff("sam", User.Department.SALES)).contains(v));
+        assertFalse(TrainingTracker.find("onboarding").orElseThrow().slides());
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void reportAndAlert() {
         List<User> staff = List.of(staff("bola", User.Department.SAFETY), staff("chidi", User.Department.SALES));

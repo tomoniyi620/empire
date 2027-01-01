@@ -23,8 +23,19 @@ public class TrainingTracker {
     static final ZoneId LAGOS = ZoneId.of("Africa/Lagos");
     static final double WATCHED = 0.9;
 
-    /** A training video. depts: the departments that must watch it ("*" everyone, "MANAGERS" admins and managers). */
-    public record Video(String key, String title, String group, Set<String> depts) {}
+    /**
+     * A training item. depts: the departments that must take it ("*" everyone, "MANAGERS" admins and managers).
+     * pages: 0 for a video; for slides read in the app, the number of slides (page images in
+     * resources/training-private/&lt;key&gt;/page-01.jpg ...), each counting {@link #SECONDS_PER_SLIDE} seconds of reading.
+     */
+    public record Video(String key, String title, String group, Set<String> depts, int pages) {
+        public Video(String key, String title, String group, Set<String> depts) { this(key, title, group, depts, 0); }
+        public boolean slides() { return pages > 0; }
+        /** Slides: the reading time that counts as done (the player's own length is not trusted). */
+        public double readingSeconds() { return pages * (double) SECONDS_PER_SLIDE; }
+    }
+
+    public static final int SECONDS_PER_SLIDE = 20;
 
     /** Videos approved for the app, in the order shown. Add one here only after it has been reviewed and approved. */
     public static final List<Video> VIDEOS = List.of(
@@ -41,7 +52,12 @@ public class TrainingTracker {
             new Video("construction", "Empire Construction", "Construction", Set.of("*")),
             new Video("hse_solar", "Health and safety: solar work", "Company-wide", Set.of("OPERATIONS", "SAFETY")),
             new Video("harassment", "Prevention of harassment", "Company-wide", Set.of("*")),
-            new Video("safety", "Health, Safety and Environment department", "Company-wide", Set.of("SAFETY")));
+            new Video("safety", "Health, Safety and Environment department", "Company-wide", Set.of("SAFETY")),
+            // owner, 2026-12-31: SCUML (EFCC) sensitization slides, compulsory for Solar and Automobile finance staff
+            new Video("scuml_aml", "Anti-money laundering: SCUML sensitization (slides)", "Company-wide",
+                    Set.of("FINANCE", "AUTO_FINANCE"), 40));
+
+    public static Optional<Video> find(String key) { return VIDEOS.stream().filter(v -> v.key().equals(key)).findFirst(); }
 
     private final VideoWatchRepository watches;
     private final UserRepository users;
@@ -79,6 +95,8 @@ public class TrainingTracker {
             m.put("title", v.title());
             m.put("group", v.group());
             m.put("required", req.contains(v.key()));
+            m.put("kind", v.slides() ? "slides" : "video");
+            if (v.slides()) m.put("pages", v.pages());
             m.put("percent", x == null ? 0 : (int) Math.floor(x.share() * 100));
             m.put("watched", x != null && x.getCompletedAt() != null);
             out.add(m);
@@ -93,7 +111,8 @@ public class TrainingTracker {
     @Transactional
     public Map<String, Object> progress(User u, String key, double seconds, double duration) {
         if (!staffOrAdmin(u)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Staff only");
-        if (VIDEOS.stream().noneMatch(v -> v.key().equals(key))) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown video");
+        Video video = find(key).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown video"));
+        if (video.slides()) duration = video.readingSeconds();
         if (!(duration > 0) || duration > 4 * 3600) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Bad video length");
         double add = Double.isFinite(seconds) ? Math.max(0, Math.min(30, seconds)) : 0;
         LocalDateTime now = LocalDateTime.now(LAGOS);

@@ -885,6 +885,7 @@ public class OpsService {
             case "Every 6 months" -> java.time.Period.ofMonths(6);
             case "Yearly" -> java.time.Period.ofYears(1);
             case "Every 2 years" -> java.time.Period.ofYears(2);
+            case "Every 3 years" -> java.time.Period.ofYears(3);
             default -> null;
         };
         if (step == null) return;

@@ -48,6 +48,11 @@ yarn-error.log*
 /echo/
 /IMG_2821.jpg
 
+# Training slides from outside bodies (e.g. SCUML, all rights reserved): in the jar, served to staff only, not in git
+backend/src/main/resources/training-private/
+# one-time entries with real names or figures (added to the live books at start-up); bundled in the jar, never in git
+backend/src/main/resources/one-time-private/
+
 # Business documents and local backups: keep out of git (private data)
 /Documents/
 /_backup_*/

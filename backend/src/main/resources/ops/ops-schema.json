@@ -7733,7 +7733,8 @@
      "options": [
       "Full-time",
       "Part-time",
-      "Contract"
+      "Contract",
+      "Consultant"
      ],
      "type": "select"
     },

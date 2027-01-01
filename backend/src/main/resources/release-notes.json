@@ -1,5 +1,32 @@
 [
  {
+  "version": "2027-01-01a",
+  "date": "2027-01-01",
+  "title": "Consultants, and sign-ins that end with the contract",
+  "notes": [
+   "Employees (solar and Automobile): a new employment type, Consultant, next to Full-time, Part-time and Contract.",
+   "Contract and Consultant staff: once the end date on their Employees row has passed, their staff sign-in is switched off automatically the next morning and super admins are told. Their records stay. For a renewed contract, move the end date on, then switch the sign-in back on in Users."
+  ]
+ },
+ {
+  "version": "2026-12-31i",
+  "date": "2026-12-31",
+  "title": "Loan letter for the whole company (super admins)",
+  "notes": [
+   "Super admins: a new Loan letter page in the admin menu. Choose a lender (or all lenders) and a period, then download one letter, as a PDF or Word document, confirming every loan the company received in that period from the solar and Automobile Loans tabs together: each loan's date, purpose, amount, interest and term, the totals, what was repaid by the end of the period and what was still owed then, with lines for the company and the lender to sign."
+  ]
+ },
+ {
+  "version": "2026-12-31h",
+  "date": "2026-12-31",
+  "title": "Anti-money laundering (SCUML): compliance register and Finance training",
+  "notes": [
+   "Compliance register: 15 SCUML obligations added under a new area, Anti-money laundering (SCUML): the registration certificate (upload it to its entry), the Compliance Officer, the written policy and its review every three years, customer checks and sanctions screening, the cash limits, reports to SCUML and the NFIU, record keeping, staff training and internal audit. Each shows its deadline and the fine in SCUML's checklist.",
+   "Training: Solar Finance and Automobile Finance staff must read the SCUML anti-money laundering sensitization slides in the app (Training, on the account page). Each slide must stay on screen for a short while to count, and the training report shows who has finished.",
+   "The compliance register can now repeat an item every 3 years."
+  ]
+ },
+ {
   "version": "2026-12-31g",
   "date": "2026-12-31",
   "title": "Website: Privacy Policy, Terms of Service, and Nigerian time",

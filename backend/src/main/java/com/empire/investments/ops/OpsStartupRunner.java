@@ -73,6 +73,8 @@ public class OpsStartupRunner implements ApplicationRunner {
         }
         importAutoWorkbookOnce();
         importLegalRegisterOnce();
+        scumlObligationsOnce();
+        privateEntriesOnce();
         autoPartiesOnce();
         autoEmailOnce();
         cashFlierOnce();
@@ -846,6 +848,133 @@ public class OpsStartupRunner implements ApplicationRunner {
             // no auto-seed.json in this build
         } catch (Exception e) {
             log.error("Staff app: could not add Automobile parties", e);
+        }
+    }
+
+    /**
+     * One-time entries the owner gives that carry real names or figures (a director's loan, the expense it paid for):
+     * each file in one-time-private/ (bundled in the jar, kept out of git) is added once, under its "name". A row is
+     * skipped when its tab already has a row matching every "same_if" field, so it is never entered twice. In a later
+     * row of the same file, {{row1}} is the ID the first row was given (e.g. the loan an expense was paid with).
+     */
+    private void privateEntriesOnce() {
+        org.springframework.core.io.Resource[] files;
+        try {
+            files = new org.springframework.core.io.support.PathMatchingResourcePatternResolver().getResources("classpath*:one-time-private/*.json");
+        } catch (Exception e) { return; }
+        ObjectMapper om = new ObjectMapper();
+        for (org.springframework.core.io.Resource f : files) {
+            String name = f.getFilename();
+            try (InputStream in = f.getInputStream()) {
+                JsonNode doc = om.readTree(in);
+                name = doc.path("name").asText(name);
+                jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                        "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+                Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+                if (done != null && done > 0) continue;
+                int n = 0;
+                List<String> keys = new java.util.ArrayList<>();
+                for (JsonNode r : doc.path("rows")) {
+                    String sheet = r.path("sheet").asText();
+                    Map<String, Object> same = om.convertValue(r.path("same_if"), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() { });
+                    String existing = null;
+                    for (com.empire.investments.ops.OpsRecord x : repo.findBySheetOrderByRowNoAsc(sheet)) {
+                        Map<String, Object> v = om.readValue(x.getDataJson() == null ? "{}" : x.getDataJson(),
+                                new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() { });
+                        if (!same.isEmpty() && same.entrySet().stream().allMatch(e -> sameValue(e.getValue(), v.get(e.getKey())))) { existing = x.getRecordKey(); break; }
+                    }
+                    if (existing != null) { keys.add(existing); continue; }
+                    Map<String, Object> values = om.convertValue(r.path("values"), new com.fasterxml.jackson.core.type.TypeReference<Map<String, Object>>() { });
+                    for (Map.Entry<String, Object> e : values.entrySet())
+                        if (e.getValue() instanceof String t && t.contains("{{row1}}") && !keys.isEmpty()) e.setValue(t.replace("{{row1}}", keys.get(0)));
+                    keys.add(service.systemCreate(sheet, values, "owner-entry"));
+                    n++;
+                }
+                jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+                log.info("One-time entries {}: {} rows added ({})", name, n, String.join(", ", keys));
+            } catch (Exception e) {
+                log.error("One-time entries {}: could not add them", name, e);
+            }
+        }
+    }
+
+    /** Same text (case and spaces ignored) or the same number. */
+    static boolean sameValue(Object want, Object have) {
+        if (want == null || have == null) return want == have;
+        String a = String.valueOf(want).trim(), b = String.valueOf(have).trim();
+        if (a.equalsIgnoreCase(b)) return true;
+        try { return Math.abs(Double.parseDouble(a) - Double.parseDouble(b)) < 0.005; } catch (NumberFormatException e) { return false; }
+    }
+
+    /**
+     * SCUML (EFCC) anti-money laundering obligations for the Compliance register, once (owner, 2026-12-31), from SCUML's
+     * sensitization slides and AML/CFT compliance checklist for DNFBPs (automotive dealers and construction companies are
+     * designated). Fines quoted are the checklist's figures for businesses. Skipped if the register already has SCUML rows.
+     */
+    static final String[][] SCUML_ROWS = {
+        // obligation, frequency, when it is due, notes
+        {"SCUML registration certificate", "Once",
+         "Register online at scuml.org (free); declare any new business line to SCUML",
+         "Automotive dealers (ML(P&P)A 2022 s.30) and construction companies (EFCC DNFBP regulations) are designated businesses; the declaration is under s.6. Keep the certificate displayed; upload it to this entry. Checklist fine: N100,000."},
+        {"Compliance Officer for anti-money laundering, at management level", "Once", "Appoint, with written AML/CFT/CPF duties",
+         "ML(P&P)A 2022 s.10. Checklist fine: N150,000 where there is no evidence of the appointment; N500,000 a month after six months."},
+        {"Written anti-money laundering (AML/CFT/CPF) policy and procedures", "Once", "Write it, and tell every employee",
+         "ML(P&P)A 2022 s.10. Checklist fine: N1,000,000 (no policy and controls); N100,000 (not communicated to employees)."},
+        {"Review and update the AML/CFT/CPF policy", "Every 3 years", "Every three years",
+         "Checklist item 23. Fine: N100,000. Set the next due date three years after the policy is approved."},
+        {"Register with the Nigeria Sanctions Committee alert system", "Once", "Register at nigsac.com (free) and watch its alerts",
+         "Checklist item 9. Fine: N300,000 for failure to register."},
+        {"Screen customers against the UN and Nigeria sanctions lists", "Each time it happens", "Before taking on a customer, and for their transactions",
+         "Checklist item 8. Fine: N500,000 per violation."},
+        {"Identify and verify each customer (KYC), and the beneficial owner", "Each time it happens", "Before any transaction, with valid official ID; keep copies",
+         "ML(P&P)A 2022 s.4. Also classify customers by risk and apply enhanced checks to politically exposed persons (PEPs). Checklist fine: N1,000,000."},
+        {"No cash payment above N10,000,000 (company) or N5,000,000 (individual)", "Each time it happens", "Larger amounts only through a bank or other licensed financial institution",
+         "ML(P&P)A 2022 s.2; splitting a payment to avoid the limit is also an offence. Checklist fine: N2,000,000."},
+        {"Report cash transactions above US$1,000 (or the Naira equivalent) to SCUML", "Each time it happens", "Within 7 days of the transaction",
+         "ML(P&P)A 2022 s.6. Checklist fine: N50,000 per unreported transaction."},
+        {"Report a transaction above N10,000,000 (company) or N5,000,000 (individual) to SCUML", "Each time it happens", "Within 7 days, online at scuml.org",
+         "ML(P&P)A 2022 s.11. Checklist fine: N100,000 per unreported transaction."},
+        {"Report a transfer to or from abroad above US$10,000", "Each time it happens", "Within 1 day, in writing, to SCUML, the CBN and the SEC",
+         "ML(P&P)A 2022 s.3: the nature and amount, and the names and addresses of the sender and receiver."},
+        {"Suspicious transaction reports to the NFIU", "Each time it happens", "Promptly, to dnfbp@nfiu.gov.ng, through the Compliance Officer",
+         "ML(P&P)A 2022 s.7: unusual frequency or complexity, or no economic or lawful purpose. Keep a record of every report filed. Checklist fine: N1,000,000."},
+        {"Keep customer (KYC) and transaction records", "Each time it happens", "At least 5 years after the business relationship ends",
+         "ML(P&P)A 2022 s.8; give them to law enforcement on demand (s.9). Checklist fine: N200,000."},
+        {"Anti-money laundering training for staff", "Each time it happens", "Every new Finance staff member; all staff periodically",
+         "ML(P&P)A 2022 s.10. Finance staff must read the SCUML sensitization slides in the app (Training); the training report shows who has. Checklist fine: N150,000."},
+        {"Periodic AML/CFT/CPF compliance review by internal audit", "Yearly", "Yearly (SCUML asks for periodic reviews; change if needed)",
+         "Checklist items 18, 21 and 22: record the gaps found and the fixes made. Fines: N50,000 to N150,000."},
+    };
+
+    private void scumlObligationsOnce() {
+        String name = "scuml-obligations-2026-12-31";
+        try {
+            jdbc.execute("CREATE TABLE IF NOT EXISTS ops_one_time_imports (name VARCHAR(100) PRIMARY KEY, " +
+                    "rows_added INT NOT NULL, done_at DATETIME NOT NULL)");
+            Integer done = jdbc.queryForObject("SELECT COUNT(*) FROM ops_one_time_imports WHERE name = ?", Integer.class, name);
+            if (done != null && done > 0) return;
+            int n = 0;
+            boolean has = repo.findBySheetOrderByRowNoAsc("Compliance_Register").stream()
+                    .anyMatch(r -> r.getDataJson() != null && r.getDataJson().contains("SCUML"));
+            if (!has) {
+                for (String[] r : SCUML_ROWS) {
+                    Map<String, Object> v = new java.util.LinkedHashMap<>();
+                    v.put("obligation", r[0]);
+                    v.put("area", "Anti-money laundering (SCUML)");
+                    v.put("regulator", r[0].contains("abroad") ? "SCUML, CBN and SEC" : r[0].contains("NFIU") ? "NFIU" : r[0].contains("sanctions") || r[0].contains("Sanctions") ? "Nigeria Sanctions Committee / SCUML" : "SCUML (EFCC)");
+                    v.put("applies_to", "Whole company");
+                    v.put("applicable_now", "Applies");
+                    v.put("frequency", r[1]);
+                    v.put("due_rule", r[2]);
+                    v.put("notes", r[3]);
+                    service.systemCreate("Compliance_Register", v, "scuml-obligations");
+                    n++;
+                }
+            }
+            jdbc.update("INSERT INTO ops_one_time_imports (name, rows_added, done_at) VALUES (?, ?, NOW())", name, n);
+            log.info("Compliance register: {} SCUML obligations added", n);
+        } catch (Exception e) {
+            log.error("Compliance register: could not add the SCUML obligations", e);
         }
     }
 

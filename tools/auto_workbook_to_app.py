@@ -308,7 +308,7 @@ sheets += [
      'cards': ['job_title', 'status'], 'columns': [
         a('employee_id', 'Employee ID', 'A', 'text', False, id=True), a('full_name', 'Full name', 'B', 'text'),
         a('job_title', 'Job title', 'C', 'text'),
-        a('employment_type', 'Employment type', 'D', 'select', options=['Full-time', 'Part-time', 'Contract']),
+        a('employment_type', 'Employment type', 'D', 'select', options=['Full-time', 'Part-time', 'Contract', 'Consultant']),
         a('start_date', 'Start date', 'E', 'date'), a('status', 'Status', 'F', 'select', options=['Active', 'On leave', 'Left']),
         a('phone', 'Phone', 'G', 'text'), a('email', 'Email', 'H', 'text'),
         a('monthly_basic_salary', 'Monthly basic salary (₦)', 'I', 'money', adminOnly=True),
