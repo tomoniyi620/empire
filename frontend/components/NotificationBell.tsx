@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, BellRing, CheckCheck, Smartphone, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import {
-  getNoticeCount, getNotices, needsHomeScreen, permissionNow, pushIsOn, pushSupported, readAllNotices, readNotice, relinkPush, PUSH_LATER_KEY, PUSH_OFF_KEY,
+  blockHelp, failHelp, getNoticeCount, getNotices, needsHomeScreen, permissionNow, pushIsOn, pushSupported, readAllNotices, readNotice, relinkPush, PUSH_LATER_KEY, PUSH_OFF_KEY,
   sendTestNotice, setIconBadge, turnPushOff, turnPushOn, watchPermission, type Notice,
 } from '@/lib/notify'
 
@@ -39,6 +39,8 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
 
   useEffect(() => { setIconBadge(unread) }, [unread])
   const [ask, setAsk] = useState(false)
+  // why turning on failed, with the steps for this phone or browser
+  const [help, setHelp] = useState<string | null>(null)
   useEffect(() => {
     relinkPush().finally(() => pushIsOn().then((on) => {
       setPushOn(on)
@@ -57,17 +59,27 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
     const check = async (link = true) => {
       const now = permissionNow()
       setPermission(now)
+      if (await pushIsOn().catch(() => false)) { setPushOn(true); setAsk(false); setHelp(null); return }
       if (now !== 'granted' || !link) return
       try {
-        if (await pushIsOn()) { setPushOn(true); setAsk(false); return }
+        if (await pushIsOn()) { setPushOn(true); setAsk(false); setHelp(null); return }
         // allowed in settings just now: link this device without asking again (not if they turned it off here themselves)
         if (localStorage.getItem(PUSH_OFF_KEY) === '1') return
-        if (!(await turnPushOn())) { setPushOn(true); setAsk(false) }
+        const problem = await turnPushOn()
+        if (!problem) { setPushOn(true); setAsk(false); setHelp(null) }
+        else setHelp(problem)   // allowed now, but a later step failed: say which, not "blocked" any more
       } catch { /* try again on the next visit */ }
     }
     check(false)
     return watchPermission(() => { check() })
   }, [])
+
+  // the list under the bell already shows the same advice: once it is closed, the card does not pop up again this visit
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (wasOpen.current && !open) setAsk(false)
+    wasOpen.current = open
+  }, [open])
 
   function notNow() {
     setAsk(false)
@@ -106,13 +118,15 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
     try {
       const problem = await turnPushOn()
       setPermission(permissionNow())
-      if (problem) { toast.error(problem, { duration: 7000 }); return }
+      // the steps stay on the card (a pop-up would vanish before they can be followed), unless the phone is linked anyway
+      if (problem && !(await pushIsOn().catch(() => false))) { setHelp(problem); setAsk(true); return }
+      setHelp(null)
       setPushOn(true)
       setAsk(false)
-      await sendTestNotice(home)
       toast.success('Notifications are on for this device. A test is on its way.')
-    } catch {
-      toast.error('Could not turn notifications on. Try again in a moment.')
+      sendTestNotice(home).catch(() => toast.error('Notifications are on, but the test could not be sent. Tap Test in the bell later.'))
+    } catch (e) {
+      setHelp(failHelp('start', e)); setAsk(true)
     } finally {
       setBusy(false)
     }
@@ -126,10 +140,10 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
   const btn = tone === 'dark' ? 'text-gray-300 hover:text-empire-gold' : 'text-gray-500 hover:text-empire-navy'
   const items = list?.items || []
 
-  const blocked = permission === 'denied'
+  const blocked = permission === 'denied' && !pushOn
   // on the walkie-talkie the card goes to the top, clear of the Hold to talk button
   const onTalk = (usePathname() || '').includes('/talk')
-  const card = ask && !pushOn && (
+  const card = ask && !pushOn && !open && (
     <div role="dialog" aria-label="Turn on notifications"
       className="fixed inset-x-3 z-50 sm:inset-x-auto sm:right-4 sm:w-96 bg-white text-gray-800 rounded-2xl shadow-2xl border border-empire-gold/40 p-4 print:hidden"
       style={onTalk ? { top: '4.25rem' } : { bottom: 'calc(5.5rem + env(safe-area-inset-bottom))' }}>
@@ -140,17 +154,17 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
             <p className="font-heading font-semibold text-sm text-empire-navy">Turn on notifications</p>
             <button onClick={notNow} aria-label="Close" className="-mt-1 -mr-1 p-1 text-gray-400 hover:text-gray-600"><X size={16} /></button>
           </div>
-          <p className="text-[12px] text-gray-600 mt-0.5">
+          <p className="text-[12px] text-gray-600 mt-0.5 whitespace-pre-line break-words">
             {needsHomeScreen() && !pushSupported()
               ? 'On iPhone: tap Share, then Add to Home Screen, open the app from there, and turn notifications on.'
-              : blocked
-                ? 'Notifications are blocked for this app. Allow them in your phone or browser settings (Site settings, Notifications), then come back.'
-                : 'Get payments due, approvals and jobs on your lock screen, even when the app is closed.'}
+              : help || (blocked
+                ? blockHelp()
+                : 'Get payments due, approvals and jobs on your lock screen, even when the app is closed.')}
           </p>
           <div className="mt-3 flex gap-2">
-            {pushSupported() && !blocked && (
+            {pushSupported() && (
               <button onClick={enable} disabled={busy} className="btn-navy flex-1 justify-center py-2 text-xs">
-                {busy ? 'Turning on…' : 'Turn on'}
+                {busy ? 'Turning on…' : blocked ? 'I have allowed it: try again' : help ? 'Try again' : 'Turn on'}
               </button>
             )}
             <button onClick={notNow} className="px-3 py-2 text-xs text-gray-500 border border-gray-200 rounded-md">Not now</button>
@@ -194,11 +208,11 @@ export default function NotificationBell({ tone = 'dark', home = '/' }: { tone?:
               <p className="flex items-start gap-2"><Smartphone size={16} className="shrink-0 text-empire-navy mt-0.5" />
                 {needsHomeScreen() && !pushSupported()
                   ? 'On iPhone: tap Share, then Add to Home Screen, open the app from there, and turn notifications on.'
-                  : 'Get these on this phone’s lock screen, even when the app is closed.'}
+                  : <span className="whitespace-pre-line break-words">{help || (blocked ? blockHelp() : 'Get these on this phone’s lock screen, even when the app is closed.')}</span>}
               </p>
               {pushSupported() && (
                 <button onClick={enable} disabled={busy} className="btn-navy w-full justify-center py-2 text-xs">
-                  {busy ? 'Turning on…' : 'Turn on notifications'}
+                  {busy ? 'Turning on…' : blocked ? 'I have allowed it: try again' : help ? 'Try again' : 'Turn on notifications'}
                 </button>
               )}
             </div>

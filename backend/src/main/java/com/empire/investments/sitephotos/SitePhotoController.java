@@ -27,6 +27,11 @@ public class SitePhotoController {
         return service.view(ops.user(p.getUsername()), wo);
     }
 
+    @GetMapping("/{wo}/system")
+    public Map<String, Object> system(@PathVariable String wo, @AuthenticationPrincipal UserDetails p) {
+        return service.system(ops.user(p.getUsername()), wo);
+    }
+
     public record Shot(String image, Double lat, Double lng, Double accuracyM, String noGps, Boolean uploaded, String takenAt) {}
 
     @PostMapping("/{wo}/{phase}/{step}")

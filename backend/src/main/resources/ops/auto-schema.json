@@ -503,6 +503,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test car (training: left out of stock and the books)",
      "col": "",
      "input": true,
@@ -2233,6 +2234,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test account (training: left out of the books)",
      "col": "",
      "input": true,
@@ -2353,6 +2355,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test account (training: left out of the books)",
      "col": "",
      "input": true,
@@ -2473,6 +2476,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test account (training: left out of the books)",
      "col": "",
      "input": true,
@@ -3079,6 +3083,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test account (training: left out of the books)",
      "col": "",
      "input": true,

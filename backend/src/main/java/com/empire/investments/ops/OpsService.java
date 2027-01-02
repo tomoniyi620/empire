@@ -378,6 +378,24 @@ public class OpsService {
     /** Typed by a super admin to replace the worked-out VAT on a row (see OpsCalculator.vatOverride). */
     static final String VAT_OVERRIDE = "vat_override";
 
+    /**
+     * Columns only a super admin sets or changes (schema "superAdminOnly", e.g. Test account): anyone else saving the
+     * record may leave them as they are (blank counts as No), but not change them.
+     */
+    static void checkSuperAdminOnly(OpsSchema schema, String sheet, Map<String, Object> before, Map<String, Object> after, User user) {
+        if (user.getRole() == User.Role.SUPER_ADMIN) return;
+        for (String k : schema.superAdminOnlyKeys(sheet)) {
+            String was = plainValue(before.get(k)), now = plainValue(after.get(k));
+            if (!was.equalsIgnoreCase(now))
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only a super admin can change \"" + schema.label(sheet, k) + "\".");
+        }
+    }
+
+    private static String plainValue(Object v) {
+        String t = v == null ? "" : String.valueOf(v).trim();
+        return t.equalsIgnoreCase("No") ? "" : t;
+    }
+
     private static final Set<String> FIGURE_TYPES = Set.of("money", "number", "percent", "date");
 
     /** "2026-11" when the books are closed through November 2026, or "" when no month is closed. */
@@ -611,6 +629,7 @@ public class OpsService {
         if (!access.canEdit(user, sheet)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can view but not add to " + sheet);
         Map<String, Object> clean = cleanInputs(sheet, values);
         if (user.getRole() != User.Role.SUPER_ADMIN) clean.remove(VAT_OVERRIDE); // only a super admin overrides VAT
+        checkSuperAdminOnly(schema, sheet, Map.of(), clean, user); // e.g. Test account: only a super admin sets it
         if (!access.isAdmin(user)) schema.hiddenKeys(sheet, dept(user)).forEach(clean::remove); // columns staff cannot see, they cannot fill in
         workflow.prefill(sheet, clean, user.getUsername());
         checkBooksOpen(sheet, Map.of(), clean, false);
@@ -689,6 +708,7 @@ public class OpsService {
             if (before.containsKey(VAT_OVERRIDE)) current.put(VAT_OVERRIDE, before.get(VAT_OVERRIDE));
             else current.remove(VAT_OVERRIDE);
         }
+        checkSuperAdminOnly(schema, sheet, before, current, user); // e.g. Test account: only a super admin changes it
         if (!access.isAdmin(user)) {
             // staff never see admin-only columns, so keep what is stored
             for (String k : schema.hiddenKeys(sheet, dept(user))) {

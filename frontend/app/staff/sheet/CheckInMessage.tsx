@@ -6,11 +6,24 @@ import toast from 'react-hot-toast'
 import { getRows, type OpsMeta } from '@/lib/ops'
 import { waNumber } from '@/lib/docPdf'
 import { copyText } from '@/lib/share'
+import api from '@/lib/api'
+import { greeting } from '@/lib/greeting'
 
 type Msg = { key: string; label: string; text: string }
 
 /** The customer's first name, as the standard messages greet them. */
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there'
+
+/**
+ * For a backup-only customer (inverter and batteries, no solar panels): leave out every sentence about panels and say
+ * "backup power system" for "solar system". The same rule as the app's own check-ins (backend CheckInText.forBackup).
+ */
+export function forBackup(text: string): string {
+  const kept = text.trim().split(/(?<=[.!?])\s+/).filter((s) => !/panel/i.test(s))
+  return kept.join(' ')
+    .replace(/solar systems/g, 'backup power systems').replace(/Solar systems/g, 'Backup power systems')
+    .replace(/solar system/g, 'backup power system').replace(/Solar system/g, 'Backup power system')
+}
 
 /** The check-in point nearest to the days since installation (7, 30, 90, 180 or 365). */
 function nearestKey(msgs: Msg[], since: number | null): string {
@@ -25,9 +38,15 @@ function nearestKey(msgs: Msg[], since: number | null): string {
  * by WhatsApp or SMS, or copy it. The wording comes from Settings (checkInMessages), the same text the app sends
  * to the customer's portal at each check-in point, so every customer hears the same thing.
  */
-export default function CheckInMessage({ meta, customer, completedOn }: { meta: OpsMeta; customer: string; completedOn?: string }) {
+export default function CheckInMessage({ meta, customer, completedOn, woNo }: { meta: OpsMeta; customer: string; completedOn?: string; woNo?: string }) {
   const msgs: Msg[] = useMemo(() => (Array.isArray(meta.settings?.checkInMessages) ? meta.settings.checkInMessages : []), [meta])
   const { data: customers = [] } = useQuery({ queryKey: ['ops-rows', 'Customers'], queryFn: () => getRows('Customers'), staleTime: 60_000 })
+  // what the job installed: a backup-only customer gets no panel tips
+  const { data: system } = useQuery({
+    queryKey: ['wo-system', woNo], enabled: !!woNo, staleTime: 300_000,
+    queryFn: () => api.get<{ panels: boolean; known: boolean }>(`/site-photos/${encodeURIComponent(woNo || '')}/system`).then((r) => r.data),
+  })
+  const backupOnly = !!system?.known && !system.panels
   const phone = String(customers.find((c) => String(c.full_name || '').toLowerCase() === customer.toLowerCase())?.phone || '')
   const since = completedOn ? Math.floor((Date.now() - new Date(completedOn.slice(0, 10)).getTime()) / 86_400_000) : null
   const [key, setKey] = useState('')
@@ -35,8 +54,12 @@ export default function CheckInMessage({ meta, customer, completedOn }: { meta: 
   useEffect(() => { if (!key && msgs.length) setKey(nearestKey(msgs, since)) }, [msgs, since, key])
   useEffect(() => {
     const m = msgs.find((x) => x.key === key)
-    if (m) setText(m.text.replace(/\{name\}/g, firstName(customer)))
-  }, [key, msgs, customer])
+    if (m) {
+      // Good morning / afternoon / evening by Lagos time (Good day for a foreign number), not "Hello"
+      const t = m.text.replace(/\{name\}/g, firstName(customer)).replace(/^\s*hello\b/i, greeting(phone))
+      setText(backupOnly ? forBackup(t) : t)
+    }
+  }, [key, msgs, customer, backupOnly, phone])
   if (!msgs.length || !customer) return null
 
   const wa = waNumber(phone)
@@ -47,6 +70,7 @@ export default function CheckInMessage({ meta, customer, completedOn }: { meta: 
       <p className="text-[11px] text-gray-500">
         {customer}{phone ? ` · ${phone}` : ' · no phone number on the customer record'}
         {since !== null && since >= 0 ? ` · installed ${since} day${since === 1 ? '' : 's'} ago` : ''}
+        {backupOnly ? ' · backup only (no panels): panel tips left out' : ''}
       </p>
       <select value={key} onChange={(e) => setKey(e.target.value)}
         className="w-full border border-gray-200 rounded-md px-3 py-2.5 text-sm bg-white focus:outline-none focus:border-empire-gold">

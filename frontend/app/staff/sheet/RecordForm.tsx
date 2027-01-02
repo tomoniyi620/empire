@@ -526,6 +526,17 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
               if (!can) return <p key={c.key} className="text-xs text-gray-700"><span className="font-medium">{c.label}:</span> {values[c.key] || 'Not yet'}</p>
             }
             const v = values[c.key] ?? ''
+            // set or changed by a super admin only (e.g. Test account): others see it, locked
+            if (c.superAdminOnly && getAuthUser()?.role !== 'SUPER_ADMIN') {
+              return (
+                <div key={c.key} className="block">
+                  <span className="block text-xs font-medium text-gray-700 mb-1">{c.label}</span>
+                  <p className="text-sm text-gray-800 rounded-md bg-gray-50 border border-gray-200 px-3 py-2">
+                    {v || 'No'} <span className="text-gray-500">(only a super admin can change this)</span>
+                  </p>
+                </div>
+              )
+            }
             // a financed sale's installation authorisation: set by a super admin only; who and when is the app's stamp
             if (sheet.name === 'Sales' && (c.key === 'install_authorised' || c.key === 'install_authorised_by')) {
               if (values.sale_type !== 'Financed') return null
@@ -770,7 +781,7 @@ export default function RecordForm({ meta, sheet, row, defaults = {}, onClose, o
               onChange={(t) => setValues((p) => ({ ...p, checks_done: t }))} />
           )}
           {isWo && !isNew && row?.wo_no && <WoStock woNo={String(row.wo_no)} dirty={linesDirty} />}
-          {isWo && !isNew && row?.customer && <CheckInMessage meta={meta} customer={String(row.customer)} completedOn={row.actual_completion ? String(row.actual_completion) : undefined} />}
+          {isWo && !isNew && row?.customer && <CheckInMessage meta={meta} customer={String(row.customer)} completedOn={row.actual_completion ? String(row.actual_completion) : undefined} woNo={row.wo_no ? String(row.wo_no) : undefined} />}
           {isPo && !isNew && row?.po_no && <PoReceive poNo={String(row.po_no)} dirty={linesDirty} />}
           {sheet.name === 'Shutdown_Boxes' && !isNew && row && <BoxLink row={row} />}
 

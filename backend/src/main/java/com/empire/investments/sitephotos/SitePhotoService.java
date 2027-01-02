@@ -75,8 +75,12 @@ public class SitePhotoService {
 
     /** From the work order's parts, else the sale's quotation or package list, by item category. */
     Kit kit(Map<String, Object> wo) {
+        return kitOf(ops.computedAll(), schema.packages(), wo);
+    }
+
+    /** The same, from data already read (for jobs that go through many work orders at once). */
+    public static Kit kitOf(Map<String, List<Map<String, Object>>> all, com.fasterxml.jackson.databind.JsonNode packages, Map<String, Object> wo) {
         try {
-            Map<String, List<Map<String, Object>>> all = ops.computedAll();
             Map<String, String> cat = new HashMap<>();
             for (Map<String, Object> it : all.getOrDefault("Items", List.of())) cat.putIfAbsent(s(it, "item_code").toLowerCase(Locale.ROOT), s(it, "category").toLowerCase(Locale.ROOT));
             String woNo = s(wo, "wo_no");
@@ -85,7 +89,7 @@ public class SitePhotoService {
                 if (!woNo.isEmpty() && woNo.equalsIgnoreCase(s(l, "wo_no"))) codes.add(s(l, "item_code"));
             String from = "the work order's parts";
             if (codes.isEmpty() && !s(wo, "sale_id").isEmpty()) {
-                Map<String, Object> parts = WorkOrderStock.partsFor(all, schema.packages(), s(wo, "sale_id"));
+                Map<String, Object> parts = WorkOrderStock.partsFor(all, packages, s(wo, "sale_id"));
                 Object lines = parts.get("lines");
                 if (lines instanceof List<?> ls) for (Object o : ls) if (o instanceof Map<?, ?> m && m.get("item_code") != null) codes.add(String.valueOf(m.get("item_code")));
                 from = String.valueOf(parts.getOrDefault("source", "the sale"));
@@ -126,6 +130,14 @@ public class SitePhotoService {
     boolean canSee(User u, Map<String, Object> wo) {
         if (canTake(u, wo)) return true;
         return u != null && u.getRole() == User.Role.STAFF && access.canView(u, "Work_Orders");
+    }
+
+    /** What a work order installs, for the check-in message (backup-only customers are not told about panels). */
+    public Map<String, Object> system(User u, String woNo) {
+        Map<String, Object> wo = workOrder(woNo);
+        if (!canSee(u, wo)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You cannot see this work order");
+        Kit k = kit(wo);
+        return Map.of("panels", k.panels(), "storage", k.storage(), "known", k.known(), "what", k.what());
     }
 
     public Map<String, Object> view(User u, String woNo) {

@@ -43,8 +43,10 @@ public class DueReminderJob {
     private final DueReminderRepository repo;
     private final ReferralPayouts referrals;
     private final WarrantyRegister register;
+    private final OpsSchema schema;
 
-    public DueReminderJob(OpsService ops, Notifier notifier, DueReminderRepository repo, ReferralPayouts referrals, WarrantyRegister register) {
+    public DueReminderJob(OpsService ops, Notifier notifier, DueReminderRepository repo, ReferralPayouts referrals, WarrantyRegister register, OpsSchema schema) {
+        this.schema = schema;
         this.register = register;
         this.ops = ops;
         this.notifier = notifier;
@@ -217,11 +219,18 @@ public class DueReminderJob {
                         : day % 30 == 0 ? (day / 30) + " month" + (day == 30 ? "" : "s")
                         : day % 7 == 0 ? (day / 7) + " week" + (day == 7 ? "" : "s") : day + " days";
                 String standard = checkInMessage(set, String.valueOf(day), str(wo, "customer"));
-                notifier.send(notifier.portalOf(User.Role.CUSTOMER, str(wo, "customer")), null, "Checking in: how is your solar system?",
-                        standard != null ? standard
-                                : "It is " + when + " since we installed your system. Is everything working well? Reply in your portal or call 09066059936"
-                                + " if anything needs attention, and keep the panels clear of dust and shade.", "/portal/");
                 String phone = phones.getOrDefault(str(wo, "customer").toLowerCase(Locale.ROOT), "");
+                String first = str(wo, "customer").split("\\s+")[0];
+                String text = standard != null ? standard
+                        : "Hello" + (first.isEmpty() ? "" : " " + first) + ", it is " + when + " since we installed your system. Is everything working well? Reply in your portal or call 09066059936"
+                        + " if anything needs attention. Keep the panels clear of dust and shade.";
+                // backup only (inverter and batteries, no panels): no panel tips, and not called a solar system
+                boolean backupOnly = backupOnly(d, wo);
+                if (backupOnly) text = CheckInText.forBackup(text);
+                // Good morning / afternoon / evening by Lagos time (Good day for a foreign number), not "Hello"
+                text = CheckInText.withGreeting(text, phone, java.time.ZonedDateTime.now(LAGOS));
+                notifier.send(notifier.portalOf(User.Role.CUSTOMER, str(wo, "customer")), null,
+                        backupOnly ? "Checking in: how is your backup power system?" : "Checking in: how is your solar system?", text, "/portal/");
                 forStaff.add(str(wo, "customer") + (phone.isEmpty() ? "" : " (" + phone + ")") + ", " + when + " after " + str(wo, "wo_no"));
                 mark(key);
             }
@@ -300,6 +309,12 @@ public class DueReminderJob {
                 mark(key);
             }
         }
+    }
+
+    /** Known to have no solar panels: only an inverter and batteries, from the work order's parts or the sale. */
+    private boolean backupOnly(Map<String, List<Map<String, Object>>> d, Map<String, Object> wo) {
+        com.empire.investments.sitephotos.SitePhotoService.Kit k = com.empire.investments.sitephotos.SitePhotoService.kitOf(d, schema.packages(), wo);
+        return k.known() && !k.panels();
     }
 
     /** The standard check-in message (Settings, checkInMessages) for a key such as "30", with the customer's first name in it. */

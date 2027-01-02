@@ -906,6 +906,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test account (training: left out of the books, reports and dashboards)",
      "col": "",
      "input": true,
@@ -2567,6 +2568,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test account (training: left out of the books; never sees or hears of a portal job)",
      "col": "",
      "input": true,
@@ -6746,6 +6748,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test account (training: left out of the books; never sees or hears of a portal job)",
      "col": "",
      "input": true,
@@ -6920,6 +6923,7 @@
     },
     {
      "key": "test_account",
+     "superAdminOnly": true,
      "label": "Test account (training: left out of the books; never sees or hears of a portal job)",
      "col": "",
      "input": true,

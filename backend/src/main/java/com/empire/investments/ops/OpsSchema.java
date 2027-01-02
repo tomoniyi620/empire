@@ -90,6 +90,19 @@ public class OpsSchema {
         return keys;
     }
 
+    /** A column's label (its key when it has none). */
+    public String label(String sheet, String key) {
+        for (JsonNode c : sheet(sheet).get("columns")) if (key.equals(c.path("key").asText())) return c.path("label").asText(key);
+        return key;
+    }
+
+    /** Columns only a super admin sets or changes (e.g. Test account): others' edits to them are ignored. */
+    public Set<String> superAdminOnlyKeys(String sheet) {
+        Set<String> keys = new HashSet<>();
+        for (JsonNode c : sheet(sheet).get("columns")) if (c.path("superAdminOnly").asBoolean()) keys.add(c.get("key").asText());
+        return keys;
+    }
+
     public Set<String> adminOnlyKeys(String sheet) {
         Set<String> keys = new HashSet<>();
         for (JsonNode c : sheet(sheet).get("columns")) if (c.path("adminOnly").asBoolean()) keys.add(c.get("key").asText());

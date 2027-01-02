@@ -38,6 +38,8 @@ export interface OpsColumn {
   id?: boolean
   hidden?: boolean
   adminOnly?: boolean
+  /** Only a super admin sets or changes it (e.g. Test account); others see it, locked */
+  superAdminOnly?: boolean
 }
 
 export interface OpsSheet {

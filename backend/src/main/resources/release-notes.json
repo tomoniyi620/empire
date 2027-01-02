@@ -1,5 +1,55 @@
 [
  {
+  "version": "2027-01-02b",
+  "date": "2027-01-02",
+  "title": "Home-screen app: notifications work again from the address without www",
+  "notes": [
+   "Apps added to a phone's home screen from empireinvestmentsintl.com (without www) were being moved to www.empireinvestmentsintl.com, where the iPhone treats notifications as blocked. Only the public website pages now move to www; the app stays on the address it was added from, so its notifications and sign-in work again.",
+   "After you close the notifications list, the Turn on notifications card no longer pops up again with the same advice."
+  ]
+ },
+ {
+  "version": "2027-01-02a",
+  "date": "2027-01-02",
+  "title": "Test accounts: only a super admin can change them",
+  "notes": [
+   "\"Test account (training: left out of the books)\" on customers, suppliers, technicians, marketers and the Automobile customers, vendors, clients, marketers and vehicles can now be switched on or off only by a super admin.",
+   "Admins still see the setting on the record, locked, with \"only a super admin can change this\". They can save the record as usual; a change to the setting itself is refused."
+  ]
+ },
+ {
+  "version": "2027-01-01f",
+  "date": "2027-01-01",
+  "title": "Notifications: the \"turn on\" card goes away once they work",
+  "notes": [
+   "On some Android phones the Turn on notifications card stayed on screen even though notifications were arriving, because the phone told the app they were not allowed. The app now goes by whether the phone is actually linked for notifications, so the card goes away once they work.",
+   "When notifications cannot be turned on, the card now says which step failed instead of repeating the same message: the browser still says blocked, the phone does not let Chrome show notifications, the phone cannot reach the notification service (for example phones without Google Play services), the sign-in has ended, or there is no internet.",
+   "A small Details line under the message shows the step and the phone type. Send a screenshot of it to support if it still does not work.",
+   "Once notifications are allowed and a later step fails, the card no longer says they are blocked."
+  ]
+ },
+ {
+  "version": "2027-01-01e",
+  "date": "2027-01-01",
+  "title": "Check-ins: greeting by time of day, and no panel tips for backup-only customers",
+  "notes": [
+   "Check-in messages now start with Good morning, Good afternoon or Good evening by the time in Lagos (Good day for a foreign number) instead of Hello, both the ones the app sends to the portal and the ones staff send by WhatsApp or SMS.",
+   "Customers who installed only a backup system (inverter and batteries, no solar panels) no longer get check-in messages about cleaning or shading panels. Their messages leave out the panel tips and say \"backup power system\" instead of \"solar system\".",
+   "The same applies to the check-in message staff send by WhatsApp or SMS from a work order: for a backup-only job it shows \"backup only (no panels)\" and the panel tips are left out.",
+   "What a job installed is read from the work order's parts, or the sale's quotation or package. When the app cannot tell, the usual solar wording is kept."
+  ]
+ },
+ {
+  "version": "2027-01-01d",
+  "date": "2027-01-01",
+  "title": "Notifications blocked: the app now shows exactly how to allow them",
+  "notes": [
+   "When turning on notifications is refused, the card now shows the exact steps for your phone or browser (Android app, Chrome, Samsung Internet, iPhone, Edge, Firefox, Safari), and stays on screen while you follow them.",
+   "It also spots when the browser has stopped asking by itself (the question was closed a few times, or it is a private tab), or when the page is open inside WhatsApp or Facebook, and says what to do.",
+   "After allowing, tap \"I have allowed it: try again\", or just come back to the app: it turns notifications on by itself."
+  ]
+ },
+ {
   "version": "2027-01-01c",
   "date": "2027-01-01",
   "title": "Notifications: no longer shown as blocked after you allow them",
