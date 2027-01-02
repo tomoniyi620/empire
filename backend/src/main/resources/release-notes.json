@@ -1,5 +1,25 @@
 [
  {
+  "version": "2027-01-02d",
+  "date": "2027-01-02",
+  "title": "Automobile: Tax ID for e-invoices",
+  "notes": [
+   "Automobile customers, vendors (fleet operators) and clients (car owners) now all have a Tax ID: their TIN, CAC RC number (RC- and the number) or NIN. Nigerian e-invoicing starts on 1 July 2027 and every invoice must carry the buyer's Tax ID.",
+   "Each record and each Automobile invoice shows \"Tax ID for e-invoices\": Ready, or what is missing. Collect the missing ones now.",
+   "From 1 July 2027 an Automobile invoice cannot be issued to someone with no Tax ID on their record (test accounts excepted)."
+  ]
+ },
+ {
+  "version": "2027-01-02c",
+  "date": "2027-01-02",
+  "title": "Automobile: payments due to clients, on the dashboard",
+  "notes": [
+   "Clients (car owners) have a new Payment due day. A client's share for a month is due on that day the month after (blank: the car's vendor due day), whether or not the vendor has paid: the monthly rate less our fee and any VAT on it, less that month's instalments for payments made on their behalf.",
+   "The Automobile home page lists every payment due to clients, with the month, due date and amount. Tap Pay to record it: the date, car, month, amount and the first instalment to recover are filled in.",
+   "The dashboard tile is now Payments due to clients, the same figure as the list, and opens Payments to clients."
+  ]
+ },
+ {
   "version": "2027-01-02b",
   "date": "2027-01-02",
   "title": "Home-screen app: notifications work again from the address without www",

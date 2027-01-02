@@ -1435,6 +1435,13 @@
      "input": false,
      "appOnly": true,
      "type": "text"
+    },
+    {
+     "key": "einvoice_missing",
+     "label": "Bill-to's Tax ID (invoices from 1 July 2027 need it)",
+     "col": "",
+     "type": "text",
+     "appOnly": true
     }
    ],
    "trigger": "invoice_date"
@@ -2226,7 +2233,7 @@
     },
     {
      "key": "tax_id",
-     "label": "Tax ID (NIN for a person, CAC RC number for a company; for e-invoices)",
+     "label": "Tax ID (TIN, CAC RC number or NIN; for e-invoices)",
      "col": "",
      "input": true,
      "appOnly": true,
@@ -2294,6 +2301,13 @@
      "col": "P",
      "input": false,
      "type": "money"
+    },
+    {
+     "key": "einvoice_missing",
+     "label": "Tax ID for e-invoices",
+     "col": "",
+     "type": "text",
+     "appOnly": true
     }
    ]
   },
@@ -2351,6 +2365,14 @@
      "label": "Address",
      "col": "F",
      "input": true,
+     "type": "text"
+    },
+    {
+     "key": "tax_id",
+     "label": "Tax ID (TIN, CAC RC number or NIN; for e-invoices)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
      "type": "text"
     },
     {
@@ -2422,6 +2444,13 @@
      "col": "N",
      "input": false,
      "type": "money"
+    },
+    {
+     "key": "einvoice_missing",
+     "label": "Tax ID for e-invoices",
+     "col": "",
+     "type": "text",
+     "appOnly": true
     }
    ]
   },
@@ -2475,6 +2504,14 @@
      "type": "text"
     },
     {
+     "key": "tax_id",
+     "label": "Tax ID (TIN, CAC RC number or NIN; for e-invoices)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "text"
+    },
+    {
      "key": "test_account",
      "superAdminOnly": true,
      "label": "Test account (training: left out of the books)",
@@ -2517,6 +2554,14 @@
      "type": "text"
     },
     {
+     "key": "payment_due_day",
+     "label": "Payment due day (day of month; blank = the car's vendor due day)",
+     "col": "",
+     "input": true,
+     "appOnly": true,
+     "type": "number"
+    },
+    {
      "key": "address_email",
      "label": "Address / email (for documents)",
      "col": "K",
@@ -2550,6 +2595,13 @@
      "col": "N",
      "input": false,
      "type": "money"
+    },
+    {
+     "key": "einvoice_missing",
+     "label": "Tax ID for e-invoices",
+     "col": "",
+     "type": "text",
+     "appOnly": true
     }
    ]
   },

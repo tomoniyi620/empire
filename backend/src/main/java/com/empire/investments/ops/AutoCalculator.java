@@ -99,6 +99,8 @@ public class AutoCalculator {
 
     public void run() {
         double vat = vat(), fx = setting("autoFxRate", 1395);
+        // Tax ID (TIN, RC number or NIN) on customers, vendors and clients, and each invoice's bill-to, for e-invoices
+        EInvoiceData.mark(d);
 
         // ---- Expenses: I input VAT, J amount excl. VAT
         for (Map<String, Object> r : rows("Auto_Expenses")) {

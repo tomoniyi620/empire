@@ -110,6 +110,87 @@ final class AutoReports {
         return c.rows(sheet).stream().filter(test).count();
     }
 
+    /**
+     * Payments due to clients (car owners). A client's share for a month is due on their payment due day (Clients tab;
+     * blank = the car's vendor due day) in the following month, whether or not the vendor has paid: the monthly rate less
+     * our management fee and any VAT on it. This month's instalments for payments made on their behalf (deducted from the
+     * monthly share) are taken off, unless a payment for that month was already recorded (it carries its own deductions);
+     * what was already paid, deducted or recovered for the month is taken off too. The last 12 months are looked at
+     * (months are matched by name, as on Payments to clients). Each row opens a new payment, filled in.
+     */
+    static Map<String, Object> clientPaymentsDue(Ctx c) {
+        AutoCalculator calc = new AutoCalculator(Map.of(), c.settings, c.today);
+        double vat = calc.vat();
+        Map<String, Map<String, Object>> clients = new HashMap<>();
+        for (Map<String, Object> cl : c.rows("Auto_Clients")) if (has(cl, "client_name")) clients.put(str(cl, "client_name").toLowerCase(Locale.ROOT), cl);
+        Map<String, Double> settled = new HashMap<>();
+        Set<String> recorded = new HashSet<>();
+        for (Map<String, Object> p : c.rows("Auto_Client_Payments")) {
+            if (!has(p, "fleet_car_id") || !has(p, "for_month")) continue;
+            String k = str(p, "fleet_car_id").toLowerCase(Locale.ROOT) + "|" + AutoCalculator.monthKey(str(p, "for_month"));
+            settled.merge(k, num(p, "deductions") + num(p, "loan_repayment") + num(p, "amount_paid_to_client"), Double::sum);
+            recorded.add(k);
+        }
+        // payments made on a client's behalf, recovered from the monthly share: what is left to recover on each
+        Map<String, List<Map<String, Object>>> loansByCar = new HashMap<>();
+        Map<String, Double> left = new HashMap<>();
+        for (Map<String, Object> l : c.rows("Auto_Client_Loans")) {
+            if (!has(l, "loan_no") || !has(l, "fleet_car_id") || !"Deducted from monthly share".equalsIgnoreCase(str(l, "repayment_method"))) continue;
+            if (num(l, "balance") <= 0.5) continue;
+            loansByCar.computeIfAbsent(str(l, "fleet_car_id").toLowerCase(Locale.ROOT), x -> new ArrayList<>()).add(l);
+            left.put(str(l, "loan_no"), num(l, "balance"));
+        }
+        java.time.format.DateTimeFormatter label = java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH);
+        List<Map<String, Object>> rows = new ArrayList<>();
+        double total = 0;
+        for (Map<String, Object> f : c.rows("Auto_Fleet_Cars")) {
+            if (!has(f, "fleet_car_id") || AutoCalculator.companyCar(f) || num(f, "monthly_rate_from_vendor") <= 0) continue;
+            LocalDate start = date(f, "start_date"), end = date(f, "end_date");
+            if (start == null) continue;
+            Map<String, Object> client = clients.getOrDefault(str(f, "client_car_owner").toLowerCase(Locale.ROOT), Map.of());
+            int day = (int) num(client, "payment_due_day");
+            if (day < 1 || day > 31) day = (int) num(f, "payment_due_day");
+            if (day < 1 || day > 31) day = 1;
+            String car = str(f, "fleet_car_id"), carKey = car.toLowerCase(Locale.ROOT);
+            java.time.YearMonth first = java.time.YearMonth.from(start), earliest = java.time.YearMonth.from(c.today).minusMonths(12);
+            if (first.isBefore(earliest)) first = earliest;
+            for (java.time.YearMonth m = first; !m.isAfter(java.time.YearMonth.from(c.today)); m = m.plusMonths(1)) {
+                if (end != null && m.isAfter(java.time.YearMonth.from(end))) break;
+                java.time.YearMonth next = m.plusMonths(1);
+                LocalDate due = next.atDay(Math.min(day, next.lengthOfMonth()));
+                if (due.isAfter(c.today)) break;
+                double rate = num(f, "monthly_rate_from_vendor"), fee = rate * num(f, "mgmt_fee");
+                double feeVat = "yes".equalsIgnoreCase(str(f, "charge_vat_on_fee_yes_no")) && !calc.vatOffOn(due) ? fee * vat : 0;
+                double share = rate - fee - feeVat;
+                String k = carKey + "|" + AutoCalculator.monthKey(m.format(label));
+                List<Map<String, Object>> take = new ArrayList<>();
+                double instalments = 0;
+                if (!recorded.contains(k))
+                    for (Map<String, Object> l : loansByCar.getOrDefault(carKey, List.of())) {
+                        LocalDate from = date(l, "first_repayment_month");
+                        if (from != null && java.time.YearMonth.from(from).isAfter(m)) continue;
+                        double amt = Math.min(num(l, "monthly_instalment"), left.getOrDefault(str(l, "loan_no"), 0d));
+                        if (amt <= 0.5) continue;
+                        left.merge(str(l, "loan_no"), -amt, Double::sum);
+                        take.add(row("loan_no", str(l, "loan_no"), "amount", Math.round(amt * 100) / 100.0));
+                        instalments += amt;
+                    }
+                double owed = Math.round((share - instalments - settled.getOrDefault(k, 0d)) * 100) / 100.0;
+                if (owed < 0.5) continue;
+                rows.add(row("fleet_car_id", car, "client", str(f, "client_car_owner"),
+                        "vehicle", (str(f, "vehicle_year_make_model") + " " + str(f, "plate_number")).trim(),
+                        "for_month", m.format(label), "due_date", due.toString(), "share", Math.round(share * 100) / 100.0,
+                        "instalments", Math.round(instalments * 100) / 100.0, "recover", take, "owed", owed));
+                total += owed;
+            }
+        }
+        rows.sort(Comparator.comparing((Map<String, Object> r) -> String.valueOf(r.get("due_date"))).thenComparing(r -> String.valueOf(r.get("client"))));
+        return table("Payments due to clients", List.of(col("client", "Client", "text"), col("fleet_car_id", "Fleet car", "text"),
+                col("for_month", "For month", "text"), col("due_date", "Due", "date"), col("share", "Share", "money"),
+                col("instalments", "Less instalments", "money"), col("owed", "Due to client", "money")),
+                rows, row("client", "Total", "owed", Math.round(total * 100) / 100.0));
+    }
+
     /** Workbook Dashboard figures used here and by Company performance. */
     static Map<String, Double> figures(Ctx c) {
         Map<String, Double> f = new LinkedHashMap<>();
@@ -199,6 +280,9 @@ final class AutoReports {
                 "Deductions recovered from clients", sum(c, "Auto_Fleet_Cars", "deductions"), "money",
                 "Paid to clients", sum(c, "Auto_Fleet_Cars", "paid_to_client"), "money",
                 "Still owed to clients", f.get("owedToClients"), "money"));
+        Map<String, Object> due = clientPaymentsDue(c);
+        blocks(r).add(kv("Payments due to clients", "Payments due to clients", ((Map<?, ?>) due.get("total")).get("owed"), "money"));
+        blocks(r).add(due);
         List<Map<String, Object>> loans = new ArrayList<>();
         for (Map<String, Object> l : c.rows("Auto_Loans")) {
             if (!has(l, "loan_id")) continue;

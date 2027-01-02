@@ -33,7 +33,7 @@ const SECTIONS: { title: string; kpis: Kpi[] }[] = [
       { label: 'Active fleet cars', from: 'Active fleet cars', sheet: 'Auto_Fleet_Cars' },
       { label: 'Vendor arrears', from: 'Vendor arrears', money: true, alert: true, sheet: 'Auto_Fleet_Cars' },
       { label: 'Fleet payments overdue', from: 'Fleet payments overdue', alert: true, sheet: 'Auto_Fleet_Cars' },
-      { label: 'Still owed to clients', from: 'Still owed to clients', money: true, alert: true, sheet: 'Auto_Client_Payments' },
+      { label: 'Payments due to clients', from: 'Payments due to clients', money: true, alert: true, sheet: 'Auto_Client_Payments' },
       { label: 'Management fees earned', from: 'Management fees earned', money: true, sheet: 'Auto_Fleet_Cars' },
     ],
   },
@@ -59,6 +59,22 @@ export default function AutoHome() {
     if (b.type === 'kv') for (const it of b.items) if (!values.has(it.label)) values.set(it.label, it.value)
   }
   const sheetsByName = new Map<string, OpsSheet>((meta?.sheets || []).map((s): [string, OpsSheet] => [s.name, s]))
+  // payments due to clients (car owners), by car and month: each opens a new payment to them, filled in
+  const dueBlock = ((dash?.blocks || []) as ReportBlock[]).find((b) => b.type === 'table' && b.title === 'Payments due to clients')
+  const clientsDue = dueBlock && dueBlock.type === 'table' ? dueBlock.rows : []
+  const clientsDueTotal = clientsDue.reduce((t, r) => t + Number(r.owed || 0), 0)
+  const canPayClients = !!sheetsByName.get('Auto_Client_Payments')?.canEdit
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos' }).format(new Date())
+  // one payment line recovers one payment made on their behalf: the first is filled in, any others are named in the notes
+  const payLink = (r: Record<string, any>) => {
+    const rec: { loan_no: string; amount: number }[] = Array.isArray(r.recover) ? r.recover : []
+    const more = rec.slice(1).map((x) => `${x.loan_no} (${fmtMoney(x.amount)})`).join(', ')
+    return `/auto/sheet/?s=Auto_Client_Payments&new=1&pf=${encodeURIComponent(JSON.stringify({
+      date_paid: today, fleet_car_id: r.fleet_car_id, for_month: r.for_month, amount_paid_to_client: r.owed,
+      ...(rec[0] ? { loan_no: rec[0].loan_no, loan_repayment: rec[0].amount } : {}),
+      ...(more ? { notes: `Also recover ${more}: record each on its own payment line (amount paid 0).` } : {}),
+    }))}`
+  }
   const canFleet = sheetsByName.has('Auto_Fleet_Cars')
   const { data: fleet = [] } = useQuery({ queryKey: ['ops-rows', 'Auto_Fleet_Cars'], queryFn: () => getRows('Auto_Fleet_Cars'), enabled: canFleet })
   const late = fleet.filter((f) => Number(f.overdue_amount) > 0 && (!f.status || f.status === 'Active'))
@@ -84,6 +100,39 @@ export default function AutoHome() {
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {clientsDue.length > 0 && (
+        <section className="bg-white rounded-lg border border-amber-200 p-3">
+          <div className="flex items-baseline justify-between gap-2 mb-1">
+            <h2 className="text-sm font-semibold text-empire-navy">Payments due to clients</h2>
+            <b className="text-amber-700 text-sm">{fmtMoney(clientsDueTotal)}</b>
+          </div>
+          <p className="text-[11px] text-gray-500 mb-2">
+            Each month's share is due on the client's payment due day the month after, whether or not the vendor has paid:
+            the monthly rate less our fee, less this month's instalments for payments made on their behalf.
+            {canPayClients ? ' Tap Pay to record the payment: the car, month and amount are filled in.' : ''}
+          </p>
+          <ul className="divide-y divide-gray-100">
+            {clientsDue.map((r) => (
+              <li key={`${r.fleet_car_id}|${r.for_month}`} className="py-2 flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0">
+                  <span className="block text-empire-navy">{r.client || 'Client not named'}</span>
+                  <span className="block text-[11px] text-gray-500">{r.fleet_car_id}{r.vehicle ? ` · ${r.vehicle}` : ''} · {r.for_month} · due {fmtDate(r.due_date)}</span>
+                  {Number(r.instalments) > 0 && (
+                    <span className="block text-[11px] text-gray-500">Share {fmtMoney(r.share)} less instalments {fmtMoney(r.instalments)}
+                      {Array.isArray(r.recover) && r.recover.length ? ` (${r.recover.map((x: any) => x.loan_no).join(', ')})` : ''}</span>
+                  )}
+                </span>
+                <span className="flex items-center gap-2 shrink-0">
+                  <b className="text-empire-navy">{fmtMoney(r.owed)}</b>
+                  {canPayClients && <Link href={payLink(r)} className="btn-navy px-3 py-1.5 text-xs">Pay</Link>}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link href="/auto/sheet/?s=Auto_Client_Payments" className="block text-center text-xs text-empire-navy underline mt-2">Open Payments to clients</Link>
         </section>
       )}
 

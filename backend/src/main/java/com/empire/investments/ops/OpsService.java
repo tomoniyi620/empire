@@ -419,6 +419,23 @@ public class OpsService {
     }
 
     /** Refuses a change that would alter a closed month (see BOOK_DATE). */
+    /**
+     * E-invoicing (from 1 July 2027, Settings eInvoiceStart): an Automobile invoice dated on or after the start cannot be
+     * issued, or moved to another bill-to, while the bill-to has no Tax ID (TIN, RC number or NIN) on their record.
+     */
+    private void checkEInvoice(String sheet, Map<String, Object> before, Map<String, Object> after) {
+        if (!"Auto_Invoices".equals(sheet)) return;
+        String billTo = OpsCalculator.str(after, "bill_to");
+        LocalDate date = OpsCalculator.date(after, "invoice_date");
+        // an invoice already issued is left alone unless its bill-to or date changes
+        if (!before.isEmpty() && billTo.equalsIgnoreCase(OpsCalculator.str(before, "bill_to"))
+                && Objects.equals(date, OpsCalculator.date(before, "invoice_date"))) return;
+        LocalDate start = EInvoiceData.start(settings());
+        if (date == null || date.isBefore(start)) return;
+        String why = EInvoiceData.refuse(computedAll(), billTo, date, start);   // test accounts included: they are let through
+        if (why != null) throw new ResponseStatusException(HttpStatus.CONFLICT, why);
+    }
+
     private void checkBooksOpen(String sheet, Map<String, Object> before, Map<String, Object> after, boolean deleting) {
         String dateKey = BOOK_DATE.get(sheet);
         if (dateKey == null) return;
@@ -637,6 +654,7 @@ public class OpsService {
         checkPayment(sheet, Map.of(), clean, user, true);
         checkPowerOverride(sheet, Map.of(), clean, user);
         checkBonusAward(sheet, Map.of(), clean, user);
+        checkEInvoice(sheet, Map.of(), clean);
         checkSitePhotos(sheet, null, Map.of(), clean, user);
         checkVatMonth(sheet, Map.of(), clean);
         rollComplianceDue(sheet, Map.of(), clean);
@@ -723,6 +741,7 @@ public class OpsService {
         checkPayment(sheet, before, current, user, false);
         checkPowerOverride(sheet, before, current, user);
         checkBonusAward(sheet, before, current, user);
+        checkEInvoice(sheet, before, current);
         checkSitePhotos(sheet, key, before, current, user);
         checkVatMonth(sheet, before, current);
         rollComplianceDue(sheet, before, current);
